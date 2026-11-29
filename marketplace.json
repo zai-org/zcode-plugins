@@ -1673,6 +1673,29 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "odoo-file-manual",
+      "displayName": "odoo规范手册",
+      "displayName_i18n": {
+        "zh-CN": "odoo规范手册"
+      },
+      "description": "Initialize an 'odoo file manual' (odoo规范手册) folder in a project: file specification standards (incl. module creation, upgrade and install-test process templates), per-language entry-style usage summaries extracted from real project source, bundled Odoo default standards as a version-calibrated baseline, and a binding AGENTS.md section that makes future feature additions follow the manual.",
+      "description_i18n": {
+        "en": "Initialize an 'odoo file manual' folder in a project: file specification standards (incl. module creation, upgrade and install-test process templates), per-language entry-style usage summaries extracted from real project source, bundled Odoo default standards as a version-calibrated baseline, and a binding AGENTS.md section that makes future feature additions follow the manual.",
+        "zh-CN": "odoo规范手册：在项目中初始化「odoo规范手册」文件夹——生成项目文件规范标准文档（Odoo 项目含模块创建、模块升级与安装测试流程模版），扫描源码为每种实际使用的编程语言生成条目式用法汇总（已有知识库的语言不重复生成），内置 Odoo 默认标准（格式标准类、规范模版类、操作流程类、版本差异参考类）按项目实际版本校准，并在 AGENTS.md 写入约束段使后续功能添加遵守标准。"
+      },
+      "author": "何卜永",
+      "license": "MIT",
+      "keywords": [
+        "odoo",
+        "erp",
+        "documentation",
+        "standards"
+      ],
+      "category": "developer-tools",
+      "source": "./external_plugins/odoo-file-manual",
+      "version": "0.16.2"
     }
   ]
 }
