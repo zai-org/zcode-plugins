@@ -1,6 +1,6 @@
 {
   "name": "odoo-file-manual",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "description": "Initialize an 'odoo file manual' (odoo规范手册) folder in a project: file specification standards (incl. module creation, upgrade and install-test process templates), per-language entry-style usage summaries extracted from real project source, bundled Odoo default standards as a version-calibrated baseline, and a binding AGENTS.md section that makes future feature additions follow the manual.",
   "description_i18n": {
     "en": "Initialize an 'odoo file manual' folder in a project: file specification standards (incl. module creation, upgrade and install-test process templates), per-language entry-style usage summaries extracted from real project source, bundled Odoo default standards as a version-calibrated baseline, and a binding AGENTS.md section that makes future feature additions follow the manual.",
