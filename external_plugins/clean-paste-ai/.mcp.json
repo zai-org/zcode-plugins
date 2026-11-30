@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cleanpaste": {
+      "type": "http",
+      "url": "https://cleanpasteai.com/mcp"
+    }
+  }
+}

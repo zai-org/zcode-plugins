@@ -1,0 +1,30 @@
+{
+  "name": "clean-paste-ai",
+  "version": "1.0.0",
+  "description": "Detect and remove 450+ invisible Unicode characters, normalize em-dashes and smart quotes, strip Markdown while preserving code & LaTeX, and convert pasted rich HTML via free Clean Paste AI Remote MCP.",
+  "description_i18n": {
+    "en": "Detect and remove 450+ invisible Unicode characters, normalize em-dashes and smart quotes, strip Markdown while preserving code & LaTeX, and convert pasted rich HTML via free Clean Paste AI Remote MCP.",
+    "zh-CN": "通过 Clean Paste AI 免费远程 MCP 扫描与清理 450+ 隐形 Unicode 字符、破折号与智能引号，AST 级净化 Markdown（保护代码与公式）并将粘贴的富文本 HTML 转为干净 Markdown。"
+  },
+  "author": {
+    "name": "Clean Paste AI",
+    "email": "support@cleanpasteai.com",
+    "url": "https://cleanpasteai.com"
+  },
+  "homepage": "https://cleanpasteai.com",
+  "repository": "https://github.com/cleanpasteai/clean-paste-ai-mcp",
+  "license": "MIT",
+  "keywords": [
+    "clean-paste-ai",
+    "invisible-characters",
+    "unicode-cleaner",
+    "markdown-stripper",
+    "remove-em-dash",
+    "html-to-markdown",
+    "text-cleaner",
+    "mcp"
+  ],
+  "commands": "commands",
+  "skills": "skills",
+  "mcpServers": ".mcp.json"
+}
