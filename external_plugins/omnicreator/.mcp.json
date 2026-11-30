@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "omnicreator": {
+      "type": "http",
+      "url": "https://omnicreator.art/mcp"
+    }
+  }
+}
