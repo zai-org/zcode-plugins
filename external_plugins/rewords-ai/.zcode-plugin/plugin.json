@@ -1,0 +1,29 @@
+{
+  "name": "rewords-ai",
+  "version": "1.0.0",
+  "description": "Edit, translate, remove, and extract text inside finished images via ReWords AI Remote MCP while preserving original fonts, lighting, and backgrounds.",
+  "description_i18n": {
+    "en": "Edit, translate, remove, and extract text inside finished images via ReWords AI Remote MCP while preserving original fonts, lighting, and backgrounds.",
+    "zh-CN": "通过 ReWords AI 远程 MCP 无痕修改、翻译、擦除与提取图片中的文字，高度保留原有字体、光影与背景，并附带交互式原图/改后对比预览。"
+  },
+  "author": {
+    "name": "ReWords AI",
+    "email": "support@rewordsai.app",
+    "url": "https://rewordsai.app"
+  },
+  "homepage": "https://rewordsai.app",
+  "license": "MIT",
+  "keywords": [
+    "rewords-ai",
+    "image-text-editor",
+    "image-translator",
+    "ocr",
+    "replace-text-in-image",
+    "remove-text-from-image",
+    "localization",
+    "mcp"
+  ],
+  "commands": "commands",
+  "skills": "skills",
+  "mcpServers": ".mcp.json"
+}
