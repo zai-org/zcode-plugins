@@ -1,0 +1,16 @@
+{
+  "name": "ai-detector-guide",
+  "version": "1.0.2",
+  "description": "Audit essays, articles, and classroom assignments for AI-writing patterns, uniform sentence rhythm, repetitive phrasing, and citation gaps, with actionable human-editing checklists and verification guidance.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/ai-detector-guide"
+  },
+  "skills": "./skills/ai-detector-guide",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Audit essays, articles, and classroom assignments for AI-writing patterns, uniform sentence rhythm, repetitive phrasing, and citation gaps, with actionable human-editing checklists and verification guidance.",
+    "zh-CN": "检测文章、论文和作业中的 AI 写作模式、句式节奏与引用缺口，提供人工改写清单与检测核验建议。"
+  }
+}

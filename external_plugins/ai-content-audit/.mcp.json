@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ai-content-audit": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/ai-content-audit?source=zcode"
+    }
+  }
+}

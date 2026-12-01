@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "plagiarism-citation-pro": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/plagiarism-citation-pro?source=zcode"
+    }
+  }
+}

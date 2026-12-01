@@ -1,0 +1,16 @@
+{
+  "name": "screen-recorder-sop",
+  "version": "1.0.2",
+  "description": "Turn product demos, classroom walkthroughs, onboarding steps, and repeatable workflows into crisp screen-recording scripts and step-by-step SOP documentation.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/screen-recorder-sop"
+  },
+  "skills": "./skills/screen-recorder-sop",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Turn product demos, classroom walkthroughs, onboarding steps, and repeatable workflows into crisp screen-recording scripts and step-by-step SOP documentation.",
+    "zh-CN": "将软件操作流程整理为清晰的分步 SOP 文档、录屏分镜脚本与团队入职操作清单。"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tutorial-video-script": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/tutorial-video-script?source=zcode"
+    }
+  }
+}

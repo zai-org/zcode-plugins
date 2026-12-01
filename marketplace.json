@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -810,7 +813,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -833,7 +838,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -860,7 +867,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -887,7 +896,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -914,7 +925,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -941,7 +954,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -968,7 +983,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -995,7 +1012,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -1022,7 +1041,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -1049,7 +1070,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -1132,7 +1155,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1673,6 +1698,297 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "ai-detector-guide",
+      "source": "./external_plugins/ai-detector-guide",
+      "displayName": "AI Detector & Plagiarism Guide",
+      "description": "Audit essays, articles, and classroom assignments for AI-writing patterns, uniform sentence rhythm, repetitive phrasing, and citation gaps, with actionable human-editing checklists and verification guidance.",
+      "description_i18n": {
+        "en": "Audit essays, articles, and classroom assignments for AI-writing patterns, uniform sentence rhythm, repetitive phrasing, and citation gaps, with actionable human-editing checklists and verification guidance.",
+        "zh-CN": "检测文章、论文和作业中的 AI 写作模式、句式节奏与引用缺口，提供人工改写清单与检测核验建议。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/ai-detector-guide"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/ai-detector-guide/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "ai-detector",
+        "plagiarism",
+        "writing-audit",
+        "education",
+        "essay-check"
+      ],
+      "examplePrompts": [
+        "Check this paragraph for AI-writing patterns and show me how to make it sound more natural: 'In today's rapidly evolving digital landscape, artificial intelligence plays a pivotal role in reshaping modern education.'",
+        "I finished my undergraduate history paper. Give me a checklist to verify originality and avoid accidental plagiarism before I turn it in.",
+        "Now rewrite the conclusion so it varies sentence length and removes robotic transitions."
+      ]
+    },
+    {
+      "name": "ai-content-audit",
+      "source": "./external_plugins/ai-content-audit",
+      "displayName": "AI Content Check & Human Audit",
+      "description": "Inspect marketing copy, LinkedIn posts, newsletters, and web pages for robotic AI cadences, generic filler, and originality risks with crisp editorial rewrites.",
+      "description_i18n": {
+        "en": "Inspect marketing copy, LinkedIn posts, newsletters, and web pages for robotic AI cadences, generic filler, and originality risks with crisp editorial rewrites.",
+        "zh-CN": "审查营销文案、LinkedIn 帖子、简报与网页中的模板化 AI 腔与原创风险，输出精炼改写方案。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/ai-content-audit"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/ai-content-audit/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "ai-content-checker",
+        "content-audit",
+        "editorial",
+        "human-writing",
+        "copywriting"
+      ],
+      "examplePrompts": [
+        "Audit this newsletter intro for AI phrasing and rewrite it naturally: 'Unlock the power of seamless productivity and elevate your workflow to new heights in today's fast-paced world.'",
+        "Make this 150-word LinkedIn post sound less like ChatGPT and more like a direct human operator.",
+        "Check our SaaS hero headline and subheadline for generic AI buzzwords and propose 3 sharper alternatives."
+      ]
+    },
+    {
+      "name": "blog-originality-check",
+      "source": "./external_plugins/blog-originality-check",
+      "displayName": "SEO Article AI & Quality Check",
+      "description": "Audit SEO blog posts for Google E-E-A-T signals, thin AI-generated fluff, missing first-hand data, and originality risks before hitting publish.",
+      "description_i18n": {
+        "en": "Audit SEO blog posts for Google E-E-A-T signals, thin AI-generated fluff, missing first-hand data, and originality risks before hitting publish.",
+        "zh-CN": "针对 SEO 博客文章评估 Google E-E-A-T 信号、空洞套话与原创风险，发布前给出逐项优化建议。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/blog-originality-check"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/blog-originality-check/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "seo-article",
+        "eeat",
+        "ai-checker",
+        "blog-audit",
+        "content-quality"
+      ],
+      "examplePrompts": [
+        "Audit this SEO blog outline on 'Best Standing Desks for Home Offices' for E-E-A-T gaps and thin AI fluff.",
+        "Tell me which sentences in this draft add zero information gain and rewrite them to be tighter.",
+        "Give me a pre-publish editorial checklist for a team of freelance SEO writers to avoid thin AI content."
+      ]
+    },
+    {
+      "name": "essay-ai-check",
+      "source": "./external_plugins/essay-ai-check",
+      "displayName": "Essay AI Check & Citation Fix",
+      "description": "Review academic essays, literature reviews, and research papers for paraphrase originality risks, unsupported claims, and APA 7 / MLA 9 / Chicago citation formatting issues.",
+      "description_i18n": {
+        "en": "Review academic essays, literature reviews, and research papers for paraphrase originality risks, unsupported claims, and APA 7 / MLA 9 / Chicago citation formatting issues.",
+        "zh-CN": "检查学术论文与文献综述中的近似改写风险、论据缺失及 APA 7 / MLA 9 / Chicago 引用格式问题。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/essay-ai-check"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/essay-ai-check/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "essay-check",
+        "citation",
+        "plagiarism",
+        "apa",
+        "mla",
+        "academic-writing"
+      ],
+      "examplePrompts": [
+        "Format this source in APA 7th edition and give the in-text citation: Author Sarah Chen, 2024, Journal of Educational Psychology, title 'Active Recall in Hybrid Classrooms', vol 116, issue 2, pages 210-225.",
+        "Tell me which claims in this essay excerpt require academic citations and why.",
+        "Compare my paraphrase against this original sentence and tell me if it is too close to the original wording."
+      ]
+    },
+    {
+      "name": "plagiarism-citation-pro",
+      "source": "./external_plugins/plagiarism-citation-pro",
+      "displayName": "Plagiarism Check & APA/MLA Fix",
+      "description": "Fix accidental patchwriting, convert messy source notes into flawless APA 7, MLA 9, Chicago, or Harvard citations, and audit research papers for plagiarism risk.",
+      "description_i18n": {
+        "en": "Fix accidental patchwriting, convert messy source notes into flawless APA 7, MLA 9, Chicago, or Harvard citations, and audit research papers for plagiarism risk.",
+        "zh-CN": "修复无意拼凑改写，将零散来源整理为规范的 APA 7 / MLA 9 / Chicago / Harvard 引用并排查原创风险。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/plagiarism-citation-pro"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/plagiarism-citation-pro/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "plagiarism-checker",
+        "apa-citation",
+        "mla-citation",
+        "paraphrase",
+        "research-paper"
+      ],
+      "examplePrompts": [
+        "Check if my in-text citations (Smith, 2022; Patel & Kim, 2023) match my APA 7 reference list and fix any formatting errors.",
+        "Is my paraphrase of this psychology study too close to the original? Help me rewrite it properly with an MLA in-text citation.",
+        "Format this book into both a Chicago 17th footnote and bibliography entry: Eric Foner, Reconstruction, Harper Perennial, 2014, page 84."
+      ]
+    },
+    {
+      "name": "math-solver-tutor",
+      "source": "./external_plugins/math-solver-tutor",
+      "displayName": "Math Solver & Step Tutor",
+      "description": "Solve algebra, geometry, trigonometry, calculus, and statistics problems step by step with conceptual explanations, error diagnosis, and custom practice drills.",
+      "description_i18n": {
+        "en": "Solve algebra, geometry, trigonometry, calculus, and statistics problems step by step with conceptual explanations, error diagnosis, and custom practice drills.",
+        "zh-CN": "分步讲解代数、微积分、线性代数与统计学题目，附确定性公式验算与针对性变式练习。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/math-solver-tutor"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/math-solver-tutor/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "math-solver",
+        "calculus",
+        "algebra",
+        "statistics",
+        "homework-tutor"
+      ],
+      "examplePrompts": [
+        "Solve 3x^2 - 12x + 9 = 0 step by step and verify the answers.",
+        "I differentiated f(x) = (2x + 1)^3 and got 3(2x + 1)^2. What did I miss?",
+        "Give me 3 conditional probability practice problems for high school statistics with solutions hidden at the bottom."
+      ]
+    },
+    {
+      "name": "study-guide-flashcards",
+      "source": "./external_plugins/study-guide-flashcards",
+      "displayName": "Study Guide & Flashcard Coach",
+      "description": "Convert lecture notes, textbook chapters, and exam syllabi into structured study guides, active-recall flashcards, multiple-choice quizzes, and exam countdown schedules.",
+      "description_i18n": {
+        "en": "Convert lecture notes, textbook chapters, and exam syllabi into structured study guides, active-recall flashcards, multiple-choice quizzes, and exam countdown schedules.",
+        "zh-CN": "将讲义、教材与课程提纲提炼为重点复习指南、间隔重复记忆卡与主动回忆学习计划。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/study-guide-flashcards"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/study-guide-flashcards/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "study-guide",
+        "flashcards",
+        "exam-prep",
+        "active-recall",
+        "notes"
+      ],
+      "examplePrompts": [
+        "Create 8 active-recall flashcards and 3 multiple-choice questions covering mitosis vs. meiosis.",
+        "My AP Psychology exam is in 7 days covering Memory, Learning, Cognition, and Social Psychology. Build a daily study plan.",
+        "Condense these macroeconomics notes on monetary policy, open market operations, and reserve ratios into a scannable study guide."
+      ]
+    },
+    {
+      "name": "lecture-notes-quiz",
+      "source": "./external_plugins/lecture-notes-quiz",
+      "displayName": "Lecture Notes & Exam Quiz Pro",
+      "description": "Transform raw lecture transcripts, slide bullets, and dense readings into Cornell-style lecture notes, key-term glossaries, and timed mock exam quizzes.",
+      "description_i18n": {
+        "en": "Transform raw lecture transcripts, slide bullets, and dense readings into Cornell-style lecture notes, key-term glossaries, and timed mock exam quizzes.",
+        "zh-CN": "把课堂笔记转化为含解析的模拟测验、概念辨析题与考前薄弱点复盘清单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/lecture-notes-quiz"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/lecture-notes-quiz/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "lecture-notes",
+        "cornell-notes",
+        "exam-quiz",
+        "reading-summary",
+        "college-study"
+      ],
+      "examplePrompts": [
+        "Convert these lecture notes on the French Revolution (Estates-General, Bastille, Reign of Terror, Thermidorian Reaction) into Cornell Notes.",
+        "Write a 5-question college-level quiz on Supply & Demand elasticity with answer rationales.",
+        "Explain the difference between classical and operant conditioning in simple terms and give 3 quiz items to test me."
+      ]
+    },
+    {
+      "name": "screen-recorder-sop",
+      "source": "./external_plugins/screen-recorder-sop",
+      "displayName": "Screen Recorder & SOP Guide",
+      "description": "Turn product demos, classroom walkthroughs, onboarding steps, and repeatable workflows into crisp screen-recording scripts and step-by-step SOP documentation.",
+      "description_i18n": {
+        "en": "Turn product demos, classroom walkthroughs, onboarding steps, and repeatable workflows into crisp screen-recording scripts and step-by-step SOP documentation.",
+        "zh-CN": "将软件操作流程整理为清晰的分步 SOP 文档、录屏分镜脚本与团队入职操作清单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/screen-recorder-sop"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/screen-recorder-sop/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "screen-recorder",
+        "sop",
+        "walkthrough",
+        "tutorial-script",
+        "onboarding"
+      ],
+      "examplePrompts": [
+        "Turn this into an SOP and 60-second screen-recording script: invite team member, assign admin role, set up 2FA, verify email.",
+        "Write a 90-second product walkthrough script showing how to connect Stripe and create a first invoice.",
+        "Turn these rough troubleshooting notes about clearing browser cookies and resetting API keys into a clean help-center SOP."
+      ]
+    },
+    {
+      "name": "tutorial-video-script",
+      "source": "./external_plugins/tutorial-video-script",
+      "displayName": "Tutorial & Demo Script Maker",
+      "description": "Script clear software tutorials, flipped-classroom lessons, customer help videos, and async Loom-style demos with shot lists, visual cues, and crisp narration.",
+      "description_i18n": {
+        "en": "Script clear software tutorials, flipped-classroom lessons, customer help videos, and async Loom-style demos with shot lists, visual cues, and crisp narration.",
+        "zh-CN": "为产品演示与教程视频编写带时长估算的口播脚本、画面切换提示与清晰引导文案。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/tutorial-video-script"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tutorial-video-script/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "tutorial-script",
+        "demo-video",
+        "how-to-guide",
+        "screen-recording",
+        "training-video"
+      ],
+      "examplePrompts": [
+        "Write a 2-minute screen-recording tutorial script showing beginners how to create a Pivot Table in Google Sheets.",
+        "Script a 60-second feature launch walkthrough showing users how to export a CSV report and schedule weekly emails.",
+        "Turn these 5 steps for resetting student passwords into a friendly 90-second training video script for school staff."
+      ]
     }
   ]
 }

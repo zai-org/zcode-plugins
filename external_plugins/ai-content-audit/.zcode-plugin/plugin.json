@@ -1,0 +1,16 @@
+{
+  "name": "ai-content-audit",
+  "version": "1.0.2",
+  "description": "Inspect marketing copy, LinkedIn posts, newsletters, and web pages for robotic AI cadences, generic filler, and originality risks with crisp editorial rewrites.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/ai-content-audit"
+  },
+  "skills": "./skills/ai-content-audit",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Inspect marketing copy, LinkedIn posts, newsletters, and web pages for robotic AI cadences, generic filler, and originality risks with crisp editorial rewrites.",
+    "zh-CN": "审查营销文案、LinkedIn 帖子、简报与网页中的模板化 AI 腔与原创风险，输出精炼改写方案。"
+  }
+}

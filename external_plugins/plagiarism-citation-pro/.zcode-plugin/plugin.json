@@ -1,0 +1,16 @@
+{
+  "name": "plagiarism-citation-pro",
+  "version": "1.0.2",
+  "description": "Fix accidental patchwriting, convert messy source notes into flawless APA 7, MLA 9, Chicago, or Harvard citations, and audit research papers for plagiarism risk.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/plagiarism-citation-pro"
+  },
+  "skills": "./skills/plagiarism-citation-pro",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Fix accidental patchwriting, convert messy source notes into flawless APA 7, MLA 9, Chicago, or Harvard citations, and audit research papers for plagiarism risk.",
+    "zh-CN": "修复无意拼凑改写，将零散来源整理为规范的 APA 7 / MLA 9 / Chicago / Harvard 引用并排查原创风险。"
+  }
+}
