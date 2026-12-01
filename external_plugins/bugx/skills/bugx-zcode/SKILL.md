@@ -312,9 +312,9 @@ bugx engine --root . post               # 结算（log-only 模式允许保留�
 3. **写入通道先探 1 次再放量**：未验证的 MCP/CLI 通道并发批量调用，失败会
    成倍浪费回合（实测 fix_severity 因 schema 裸 const 被序列化问题连拒 6 次）。
    【引擎配套】build.423 起 tool_table 的布尔 const 均已带 `type: boolean`。
-4. **host 通道是单例**：宿主 MCP 已持项目 `controller.lock` 时，CLI
-   `supervisor rpc --role host` 的 serve 子进程拿不到主控租约即退出
-   （fail-closed 设计，非缺陷）——不要把 rpc 当 host 通道回退；host 写操作
+4. **host 写操作只走宿主 MCP 通道**：同一项目可由多个 host 通道经 `hosts.json` 并发注册，
+   但宿主会话才是当前轮次的控制面；不要拿 CLI `supervisor rpc --role host` 当 host 通道回退
+   （它只用于读取大响应，不能替代宿主已加载的会话身份）——host 写操作
    （findings 修复等）走宿主 MCP 工具，通道坏了先修 MCP 而不是绕行。
 5. **排查顺序：结构化日志 → 定点源码**：确认段被拒先读
    `state/verification/<id>/receipt.json`；judge 异常先读

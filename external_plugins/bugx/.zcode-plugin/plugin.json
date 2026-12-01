@@ -1,6 +1,6 @@
 {
   "name": "bugx",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Autonomous code review and testing agent. Catches hidden deep bugs for developers, automates black-box, functional, and performance testing for QA, and ensures rock-solid software delivery.",
   "description_i18n": {
     "en": "Autonomous code review and testing agent. Catches hidden deep bugs for developers, automates black-box, functional, and performance testing for QA, and ensures rock-solid software delivery.",
@@ -12,6 +12,7 @@
     "url": "https://bugx.dev"
   },
   "license": "MIT",
+  "icon": "https://bugx.dev/brand-mark.svg",
   "keywords": [
     "security",
     "code-audit",
