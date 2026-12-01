@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "m3u8-player": {
+      "type": "http",
+      "url": "https://m3u8-player.net/mcp"
+    }
+  }
+}
