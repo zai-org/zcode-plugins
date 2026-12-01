@@ -1,0 +1,25 @@
+{
+  "name": "zcode-automation-recommender",
+  "version": "0.2.0",
+  "description": "Analyze the current codebase and recommend ZCode automations tailored to the project: hooks, skills, commands, subagents, plugins and MCP servers. Read-only: outputs a report and never creates or modifies files.",
+  "description_i18n": {
+    "en": "Analyze the current codebase and recommend ZCode automations tailored to the project: hooks, skills, commands, subagents, plugins and MCP servers. Read-only: outputs a report and never creates or modifies files.",
+    "zh-CN": "分析当前代码库，推荐适配 ZCode 的自动化配置（Hooks、Skills、Commands、Subagents、Plugins、MCP），只读输出报告。"
+  },
+  "author": {
+    "name": "taohouchao",
+    "url": "https://github.com/taohouchao-new"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "zcode-setup",
+    "automation",
+    "hooks",
+    "skills",
+    "commands",
+    "subagents",
+    "mcp",
+    "onboarding"
+  ],
+  "skills": "./skills"
+}
