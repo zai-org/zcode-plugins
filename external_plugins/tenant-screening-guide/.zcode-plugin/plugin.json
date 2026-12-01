@@ -1,0 +1,16 @@
+{
+  "name": "tenant-screening-guide",
+  "version": "1.0.2",
+  "description": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/tenant-screening-guide"
+  },
+  "skills": "./skills/tenant-screening-guide",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",
+    "zh-CN": "为房东提供公平住房合规的租客筛选标准、入住验房清单，以及 28/30/31 天精确按日折算首月租金计算。"
+  }
+}

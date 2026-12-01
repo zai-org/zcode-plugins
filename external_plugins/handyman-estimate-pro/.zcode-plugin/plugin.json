@@ -1,0 +1,16 @@
+{
+  "name": "handyman-estimate-pro",
+  "version": "1.0.2",
+  "description": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/handyman-estimate-pro"
+  },
+  "skills": "./skills/handyman-estimate-pro",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
+    "zh-CN": "面向多任务维修清单与家装零工报价，精准计算工时、五金辅料加价、税费与定金尾款，附清晰变更单条款。"
+  }
+}

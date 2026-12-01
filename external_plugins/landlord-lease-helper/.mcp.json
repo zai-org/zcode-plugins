@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "landlord-lease-helper": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/landlord-lease-helper?source=zcode"
+    }
+  }
+}

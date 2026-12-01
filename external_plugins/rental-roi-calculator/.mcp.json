@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rental-roi-calculator": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/rental-roi-calculator?source=zcode"
+    }
+  }
+}

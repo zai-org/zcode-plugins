@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hvac-quote-calculator": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/hvac-quote-calculator?source=zcode"
+    }
+  }
+}
