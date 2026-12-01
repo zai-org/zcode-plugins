@@ -1,6 +1,6 @@
 {
   "name": "craft",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Craft Connector: read, search and create notes in Craft (craft.do) and maintain daily notes – via the official Craft API and the craftdocs:// URL scheme.",
   "description_i18n": {
     "en": "Craft Connector: read, search and create notes in Craft (craft.do) and maintain daily notes – via the official Craft API and the craftdocs:// URL scheme.",

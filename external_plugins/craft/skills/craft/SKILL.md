@@ -67,8 +67,11 @@ curl -sS -G -H "Authorization: Bearer ${CRAFT_API_KEY}" \
 Optional: `location=daily_notes|unsorted|templates|trash`, `folderId=`,
 `fetchBlocks=true`. Inspect the response list (top 20) and read matching documents
 individually. Known response fields: `items[].documentId`, `blockIds`, `markdown`
-excerpt, `createdAt`/`lastModifiedAt`. For searching daily notes across days there
-is additionally `GET /daily-notes/search` (`include`/`regexps`, `startDate`/`endDate`).
+excerpt, `createdAt`/`lastModifiedAt`. Daily-notes search across days: use
+`GET /documents/search` with `location=daily_notes` plus date filters (e.g.
+`dailyNoteDateGte/Lte`), or `GET /blocks?date=YYYY-MM-DD`. (The former
+`GET /daily-notes/search` endpoint was discontinued by Craft as of 2026-12-01 –
+live 404, do not use it.)
 
 ### 3. Read
 
