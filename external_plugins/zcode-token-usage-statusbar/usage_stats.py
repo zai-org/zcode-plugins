@@ -114,22 +114,78 @@ def request_stats(row, covers=frozenset()):
 
 
 def aggregate_requests(items):
-    """Weighted rate uses only rated output/windows, never all output as numerator."""
-    items = list(items)
-    rated = [item for item in items if item["tokPerSec"] is not None]
-    output = sum(item["outputTokens"] for item in items)
-    rated_output = sum(item["outputTokens"] for item in rated)
-    duration = sum(item["genMs"] for item in rated)
+    """Weighted rate uses only rated output/windows, never all output as numerator.
+    单趟累计（WP5，specs/perf-token-rate-aggregation.md）：不把 items 物化成列表，
+    rated 分量在同一循环内累加，2 万行长会话不再整帧驻留字典；求和顺序与逐行
+    列表版一致，整数/浮点结果逐位相同，返回键与形状不变。"""
+    requests = 0
+    total_output = 0
+    total_reasoning = 0
+    rated_output = 0
+    duration = 0
+    rated_n = 0
+    peak = None
+    for item in items:
+        requests += 1
+        output = item["outputTokens"]
+        total_output += output
+        total_reasoning += item["reasoningTokens"]
+        tps = item["tokPerSec"]
+        if tps is not None:
+            rated_n += 1
+            rated_output += output
+            duration += item["genMs"]
+            if peak is None or tps > peak:
+                peak = tps
     return {
-        "requests": len(items),
-        "rated": len(rated),
-        "unrated": len(items) - len(rated),
-        "totalOutput": output,
-        "totalReasoning": sum(item["reasoningTokens"] for item in items),
+        "requests": requests,
+        "rated": rated_n,
+        "unrated": requests - rated_n,
+        "totalOutput": total_output,
+        "totalReasoning": total_reasoning,
         "ratedOutput": rated_output,
-        "unratedOutput": output - rated_output,
-        "rateCoverage": rated_output / output if output > 0 else None,
+        "unratedOutput": total_output - rated_output,
+        "rateCoverage": rated_output / total_output if total_output > 0 else None,
         "genMs": duration,
-        "tokPerSec": round1(rated_output / duration * 1000) if rated else None,
-        "peak": max((item["tokPerSec"] for item in rated), default=None),
+        "tokPerSec": round1(rated_output / duration * 1000) if rated_n else None,
+        "peak": peak,
     }
+
+
+def scope_totals(rows, covers=frozenset(), hides_reasoning_fn=hides_reasoning):
+    """单趟累计一个 scope 的会话级总量与可评分分量（WP5，specs/perf-token-rate-aggregation.md；
+    token_rate.session_aggregate 消费，公式仍单源在本模块）：一次遍历同时给出原独立
+    SUM 查询的五组总量（count/output/reasoning/input/cache_read，与 SQL
+    count(*)/coalesce(sum(…),0) 在整数域逐值相等）与加权会话均的分子分母
+    （ratedOutput/ratedGenMs）。评分判定与 request_stats 同一内部实现
+    （_uses_started_window 选窗口、_number+完成晚于起点、MIN/MAX 界、正输出），
+    不在调用方复制公式分支；unrated 行只计总量不进窗口分量。
+    浮点等价性：求和按行序左折，与 request_stats+aggregate_requests 路径逐位一致。"""
+    requests = 0
+    total_output = 0
+    total_reasoning = 0
+    total_input = 0
+    total_cache_read = 0
+    rated_output = 0
+    rated_gen_ms = 0
+    for row in rows:
+        requests += 1
+        output = row["output_tokens"] or 0
+        total_output += output
+        total_reasoning += row["reasoning_tokens"] or 0
+        total_input += row["input_tokens"] or 0
+        total_cache_read += row["cache_read_input_tokens"] or 0
+        completed = row["completed_at"]
+        start = (row["started_at"]
+                 if _uses_started_window(row, covers, hides_reasoning_fn=hides_reasoning_fn)
+                 else row["first_token_at"])
+        if not (_number(completed) and _number(start) and completed > start):
+            continue
+        gen_ms = completed - start
+        if MIN_GEN_MS <= gen_ms < MAX_GEN_MS and _number(output) and output > 0:
+            rated_output += output
+            rated_gen_ms += gen_ms
+    return {"requests": requests, "totalOutput": total_output,
+            "totalReasoning": total_reasoning, "totalInput": total_input,
+            "totalCacheRead": total_cache_read,
+            "ratedOutput": rated_output, "ratedGenMs": rated_gen_ms}

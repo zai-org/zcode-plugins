@@ -10,6 +10,10 @@ const { resolvePluginStorage } = require("./plugin-storage.cjs");
 
 const PLUGIN_ID = "zcode-token-usage-statusbar@zusage-marketplace";
 const INTERVAL_MS = 60 * 60 * 1000;
+// issue #548：待同步意图里记录的安装进程只在意图足够新鲜时才算「安装仍在进行」。同一个 pid 在机器
+// 重启后可能被无关进程复用、孤儿安装也可能挂死，无条件采信会让「重启 ZCode」永久禁用
+// （specs/relaunch-after-pending-asar.md）。
+const INSTALL_ACTIVE_MAX_AGE_MS = 15 * 60 * 1000;
 // 仓库改名只会表现为这两类来源校验失败（plugin-release.cjs 的 validateRelease / githubReleaseFromCatalog），
 // 文案变动须同步；tests/plugin-release-updater.test.cjs 的改名用例走真实校验函数，失配会变红。
 const RENAME_SUSPECT = /GitHub Release 资产来源或大小无效|GitHub 渠道清单下载源与注册仓库或版本不一致/;
@@ -440,7 +444,19 @@ function createUpdater(options) {
     state.restartRequired = fs.existsSync(markerFile);
     state.markerAt = state.restartRequired ? markerMtime() : 0;
     state.markerVersion = state.restartRequired ? markerVersion() : "";
-    notify({ ...state, busy });
+    notify({ ...state, busy, installActive: installActive() });
+  }
+  /* issue #548：安装进程是否仍存活，读取时现探、不落盘。busy 只表示本更新器实例有操作在途：
+   * recoverPending 发现上一个实例留下的安装进程还活着时只置 phase=updating，check() 收尾照样清
+   * busy——重启门只看 busy 就会在安装仍在进行时放行。pid 探测与 recoverPending 同口径（ESRCH 以外
+   * 按存活）；意图超过 INSTALL_ACTIVE_MAX_AGE_MS 后不再采信，回到修复前的行为。 */
+  function installActive() {
+    if (!state.pendingSync || !Number.isSafeInteger(state.pendingPid) || state.pendingPid <= 0) return false;
+    // 时效从安装尝试开始算：checkedAt 在下载与安装之前写入，早于它的 lastAttempt 是检查开始，只作缺省
+    const since = Math.max(state.checkedAt || 0, state.lastAttempt || 0);
+    if (now() - since >= INSTALL_ACTIVE_MAX_AGE_MS) return false;
+    try { process.kill(state.pendingPid, 0); return true; }
+    catch (e) { return e.code !== "ESRCH"; }
   }
   function load() { Object.assign(state, readState(stateFile, now())); }
   function save() {
@@ -964,7 +980,7 @@ function createUpdater(options) {
     publish();
   }
   refreshLocal();
-  return { request, tick, status: () => ({ ...state, busy }), noteRuntimeAcked };
+  return { request, tick, status: () => ({ ...state, busy, installActive: installActive() }), noteRuntimeAcked };
 }
 
 async function runAutoCommand(argv) {

@@ -115,6 +115,7 @@ function createMobileRelay(options) {
       discardUplinkQueue();
       enabledEpoch++;
       enabledState = true;
+      startTimers();   // 规则 29：启用边沿才登记节拍
     }
     return enabled && !disposed;
   };
@@ -258,7 +259,22 @@ function createMobileRelay(options) {
     }
   }
 
-  const bridgeTimer = setInterval(() => {
+  /* 规则 29（specs/perf-lag-reduction.md）：关闭态零定时器。下面四个节拍只在启用边沿登记、关闭即
+   * 注销——缺省关的用户不再为此每秒醒一次。每条入口（inject-main 的目标发现 push、db 事件的
+   * pump、上行拦截 acceptUplink、能力公告 announce）都先经 isEnabled()，关闭期间错过不了开启边沿；
+   * 关闭态仍同步装一次上行安全拦截（关闭时拦截并吞掉 zuUp 帧，属安全门，不属节拍）。 */
+  let bridgeTimer = 0, remoteTimer = 0, dataTimer = 0, announceTimer = 0;
+  function stopTimers() {
+    if (bridgeTimer) clearInterval(bridgeTimer);
+    if (remoteTimer) clearInterval(remoteTimer);
+    if (dataTimer) clearInterval(dataTimer);
+    if (announceTimer) clearInterval(announceTimer);
+    bridgeTimer = remoteTimer = dataTimer = announceTimer = 0;
+  }
+  function startTimers() {
+    if (disposed || bridgeTimer) return;
+  /* 桥维护与兜底心跳：刷新活跃桥、维护上行拦截、排空上行队列 */
+  bridgeTimer = setInterval(() => {
     refreshBridges();
     wrapUplinkHooks();
     drainUplink();
@@ -266,7 +282,7 @@ function createMobileRelay(options) {
   }, FALLBACK_HEARTBEAT_MS);
   if (typeof bridgeTimer.unref === "function") bridgeTimer.unref();
   /* 能力公告节拍：只做握手（有桥就发，不管有没有 target/配置） */
-  const remoteTimer = setInterval(() => {
+  remoteTimer = setInterval(() => {
     if (currentTarget && currentTarget.workspaceIdentity && isEnabled()) {
       const configured = options && typeof options.getRemotePollMs === "function" ? Number(options.getRemotePollMs()) : 3000;
       const interval = Math.max(1000, Number.isFinite(configured) && configured > 0 ? configured : 3000, getMinIntervalMs());
@@ -279,7 +295,7 @@ function createMobileRelay(options) {
    * 30s 桥兜底——空闲时恰好踩页面的 30s 标灰阈值。10s tick 只做数据对账，配合
    * HEARTBEAT_MS 去重保证最坏间隔 <25s；桥维护与兜底心跳仍由 bridgeTimer（30s，通常
    * 被内容去重）负责。 */
-  const dataTimer = setInterval(() => {
+  dataTimer = setInterval(() => {
     if (disposed || !isEnabled()) return;
     refreshBridges();
     if (live.length === 1 && currentTarget && !currentTarget.workspaceIdentity && clientReady) {
@@ -287,8 +303,10 @@ function createMobileRelay(options) {
     }
   }, DATA_HEARTBEAT_MS);
   if (typeof dataTimer.unref === "function") dataTimer.unref();
-  const announceTimer = setInterval(() => { try { announce(); } catch (e) { } }, ANNOUNCE_MS);
+  announceTimer = setInterval(() => { try { announce(); } catch (e) { } }, ANNOUNCE_MS);
   if (typeof announceTimer.unref === "function") announceTimer.unref();
+  }
+  if (enabledState) startTimers();   // 创建即已启用（热换重建）：节拍照旧
   refreshBridges();
   wrapUplinkHooks();
 
@@ -700,6 +718,7 @@ function createMobileRelay(options) {
     clientReady = false; clientCfg = null; clientCfgGen = 0; readyBridge = null;
     activeQuery = null; queryBusy = false; queryPending = false;
     clearPump();
+    stopTimers();   // 规则 29：关闭态零定时器（重开由 isEnabled 的启用边沿重新登记）
     lastQueryAt = 0; lastSnapAt = 0; lastSnapKey = ""; lastAnnounceAt = 0;
     lastQueryRecord = null; lastMode = "";
     /* 重开允许重新检测上行代际；v1 裸帧仍只做识别，不会被当 v2 消费。 */
@@ -782,10 +801,7 @@ function createMobileRelay(options) {
         } catch (e) { }
       }
       uplinkHooks.clear();
-      if (bridgeTimer) clearInterval(bridgeTimer);
-      if (announceTimer) clearInterval(announceTimer);
-      if (remoteTimer) clearInterval(remoteTimer);
-      if (dataTimer) clearInterval(dataTimer);
+      stopTimers();
       live = [];
     },
   };

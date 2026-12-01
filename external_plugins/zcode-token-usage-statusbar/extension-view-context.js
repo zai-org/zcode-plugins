@@ -32,6 +32,28 @@
       --muted: var(--color-foreground-subtle, #9ca3af);
       --border: var(--color-border, rgba(255, 255, 255, 0.14));
     }
+    /* ZU 设计 Token 别名（specs/ui-design-system.md §2/§6）：映射页面既有变量，值随主题自动变；
+       不映射 --accent（宿主主操作语义冲突，审计 §4.1）。 */
+    :root {
+      --zu-ui-c-bg: var(--bg);
+      --zu-ui-c-surface: var(--card);
+      --zu-ui-c-text: var(--fg);
+      --zu-ui-c-text-subtle: var(--muted);
+      --zu-ui-c-border: var(--border);
+      --zu-ui-c-success: var(--ok);
+      --zu-ui-c-warning: var(--warn);
+      --zu-ui-c-danger: var(--err);
+    }
+    html[data-theme="dark"] {
+      --zu-ui-c-bg: var(--bg);
+      --zu-ui-c-surface: var(--card);
+      --zu-ui-c-text: var(--fg);
+      --zu-ui-c-text-subtle: var(--muted);
+      --zu-ui-c-border: var(--border);
+      --zu-ui-c-success: var(--ok);
+      --zu-ui-c-warning: var(--warn);
+      --zu-ui-c-danger: var(--err);
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0; padding: 12px 14px 24px; background: var(--bg); color: var(--fg);
@@ -148,6 +170,9 @@
     }
     html[data-theme="light"] pre { background: rgba(0,0,0,.05); }
     .empty { color: var(--muted); text-align: center; padding: 22px 12px; }
+    .credit { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 10.5px; color: var(--muted); text-align: center; }
+    .credit a { color: var(--accent); text-decoration: none; }
+    .credit a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -161,6 +186,7 @@
     <button class="tab" data-tab="events" id="tabEvents">事件 &amp; 活动</button>
   </div>
   <div id="content"><div class="card"><div class="empty">正在读取当前会话上下文…</div></div></div>
+  <div class="credit" id="credit"><span id="creditLabel">界面移植自开源项目</span> <a id="creditLink" href="https://github.com/bowenliang123/dsh-context" rel="noopener noreferrer" target="_blank">dsh-context</a> (Apache-2.0)</div>
   <div id="toast" class="toast"></div>
 
   <script>
@@ -718,6 +744,7 @@
         var badge = document.getElementById("tBadge");
         var zh = isZh(snap && snap.locale);
         document.getElementById("tTitle").textContent = zh ? "Context 上下文仪表板" : "Context Dashboard";
+        document.getElementById("creditLabel").textContent = zh ? "界面移植自开源项目" : "Ported from the open-source project";
         document.getElementById("tabStats").textContent = zh ? "Stats & 构成" : "Stats & Composition";
         document.getElementById("tabBrowser").textContent = zh ? "上下文浏览器" : "Context Browser";
         document.getElementById("tabEvents").textContent = zh ? "事件 & 活动" : "Events & Activity";

@@ -21,8 +21,13 @@ sync_plugin.py 生成的副本；本脚本把副本同步进稳定运行时目�
 
 自动安装（始终开启，SessionStart hook 自动执行安装/修复）：未注入时 hook 直接
 安装，不再有开关；安装失败才有故障提示。不想安装用 /uninstall-overlay
-（remove 写 .plugin-overlay-optout 豁免标记，hook 永久静默，不重注入不提示）；
-旧 .plugin-overlay-nudge 不再阻止提示，安装成功后清除。
+（remove 写 .plugin-overlay-optout 豁免标记，hook 不重注入，除下面的一次性运行模式
+说明外静默）；旧 .plugin-overlay-nudge 不再阻止提示，安装成功后清除。
+
+Zero-Patch 纯原生模式（specs/zero-patch-mode.md）：存在豁免标记、或目标明确无法注入时，
+插件只靠原生链路工作（上下文扩展、token_usage MCP、/usage /context /zusage-doctor）。
+原生链路就绪时 SessionStart 每个插件版本提示一次中性运行模式说明，.plugin-overlay-nudge
+记「已提示过的插件版本」；安装成功后随 clear_markers 清除，下次进入本模式会再提示一次。
 """
 import contextlib
 import hashlib
@@ -71,7 +76,7 @@ RUNTIME_FILES = [
     "release_unpack.py",
     "runtime_lock.py", "usage_stats.py", "turn-stats.js",
     "token_rate.py", "renderer_bridge.py", "token_pricing.py",
-    "pending_zip_patch.py",
+    "pending_zip_patch.py", "resmon_tool.py",
 ]
 
 
@@ -715,9 +720,13 @@ def _sync_runtime_locked(runtime, verify=lambda: None):
             continue
         data = src.read_bytes()
         src_hash = hashlib.sha256(data).hexdigest()
-        planned_targets[name] = hashlib.sha256(dst.read_bytes()).hexdigest() if dst.is_file() else None
-        if dst.is_file():
-            dst_hash = hashlib.sha256(dst.read_bytes()).hexdigest()
+        # 规划阶段同一次读取所得目标摘要全程复用（原实现对每个目标文件 read_bytes 两次、
+        # sha256 算两遍）；空文件 dst_data=b"" 走 is_file 分支（is not None 判据，不落 None）。
+        # 实际写入前的独立复验（下方 writes 循环的重读比对）不受影响、不得省。
+        dst_data = dst.read_bytes() if dst.is_file() else None
+        dst_hash = hashlib.sha256(dst_data).hexdigest() if dst_data is not None else None
+        planned_targets[name] = dst_hash
+        if dst_data is not None:
             if dst_hash == src_hash:
                 hashes[name] = src_hash
                 skipped.append(name)
@@ -802,10 +811,12 @@ def save_runtime_config(runtime, pi):
     return True
 
 
-def write_marker(marker):
+def write_marker(marker, content="1"):
+    """写标记文件（豁免标记恒为 1；Zero-Patch 的 nudge marker 记已提示过的插件版本）。
+    写不进去返回 False，不抛。"""
     try:
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text("1", encoding="utf-8")
+        _atomic_write(marker, content.encode("utf-8"))   # 同目录原子替换：截断的标记只会让提示多发一次
         return True
     except OSError:
         return False
@@ -1241,6 +1252,141 @@ def _notify_compat_once(runtime, pi, out, host_version):
         print(f"[zusage-plugin] 兼容性提示失败（已忽略）：{e}", file=sys.stderr)
 
 
+# ── Zero-Patch 纯原生模式（specs/zero-patch-mode.md）────────────────────────────────
+# 插件不向 app.asar 注入任何代码时的可用面：原生扩展、MCP 与三份命令都不读运行目录的
+# inject-main.cjs / config.json / ext-open-request.json。下面的检查只看插件目录里的 manifest
+# 与文件是否在位，不执行任何东西。
+ZERO_PATCH_NOTICE_HEAD = "Zero-Patch 纯原生模式"
+ZERO_PATCH_NOTICE = (
+    ZERO_PATCH_NOTICE_HEAD + "：zcode-token-usage-statusbar 插件当前没有向 ZCode 客户端注入任何代码，"
+    "桌面用量状态条与回答末尾的逐问速率行不显示；原生扩展（「上下文洞察」与「上下文组成」面板）、"
+    "/usage 与 /context 命令、token_usage MCP 工具照常可用。")
+ZERO_PATCH_CONTEXT = (
+    "【用户可见·运行模式说明】请在下一条最终回复正文的第一行，用 Markdown 引用块原样告知用户"
+    "（这是中性说明，不是故障：不要建议重试安装或重新开启注入，也不要自行退出或重启客户端）：\n> "
+    + ZERO_PATCH_NOTICE + "\n告知之后继续回答用户当前问题。")
+NATIVE_TITLES = (("extension", "上下文扩展"), ("mcp", "MCP"), ("commands", "命令"))
+# 视图页面由 extension-main.cjs 的 ctx.views.register 登记为 entry（manifest 的 contributes.views 只有 id）
+NATIVE_VIEW_ENTRIES = ("extension-view-insights.js", "extension-view-context.js")
+NATIVE_COMMANDS = ("usage.md", "context.md", "zusage-doctor.md")
+NATIVE_MCP_SCRIPT = "usage_mcp.py"
+NATIVE_MCP_TOOL = "token_usage"
+
+
+def _plugin_file(root, relative):
+    """插件目录下的文件是否在位；越出插件目录的相对路径、读不了的路径一律按不在位处理。"""
+    try:
+        target = (root / relative).resolve()
+        target.relative_to(root.resolve())
+        return target.is_file()
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
+def _mcp_launches_script(server):
+    """.mcp.json 的一个服务声明是否就是启动本插件 usage_mcp.py 的 stdio 命令。"""
+    if not isinstance(server, dict) or not isinstance(server.get("command"), str) or not server["command"]:
+        return False
+    args = server.get("args")
+    if not isinstance(args, list):
+        return False
+    for arg in args:
+        if isinstance(arg, str) and arg.replace("\\", "/").rsplit("/", 1)[-1] == NATIVE_MCP_SCRIPT:
+            return True
+    return False
+
+
+def native_chain(root=None):
+    """原生链路三项只读检查（specs/zero-patch-mode.md §2、§5），返回
+    {"extension": (就绪, 说明), "mcp": (就绪, 说明), "commands": (就绪, 说明)}。
+    上下文扩展 = manifest 声明了 extension 且入口与两个视图文件在位；MCP = .mcp.json 声明了启动
+    usage_mcp.py 的服务、脚本在位且其中声明 token_usage 工具；命令 = 三份命令文件在位。
+    任何一项读不出都按未就绪处理，不抛。"""
+    root = Path(root or PLUGIN_ROOT)
+    try:
+        manifest = None
+        for folder in (".zcode-plugin", ".claude-plugin"):
+            value, _error = _doctor_json(root / folder / "plugin.json")
+            if value is not None:
+                manifest = value
+                break
+        extension = manifest.get("extension") if isinstance(manifest, dict) else None
+        entry = extension.get("main") if isinstance(extension, dict) else None
+        entry = entry if isinstance(entry, str) and entry else ""
+        absent = [name for name in (entry, *NATIVE_VIEW_ENTRIES) if name and not _plugin_file(root, name)]
+        if not entry:
+            extension_state = (False, "插件 manifest 没有声明 extension")
+        elif absent:
+            extension_state = (False, "声明了扩展，但文件缺失：" + "、".join(absent))
+        else:
+            extension_state = (True, "manifest 已声明，入口与 %d 个视图文件在位" % len(NATIVE_VIEW_ENTRIES))
+
+        config, _error = _doctor_json(root / ".mcp.json")
+        servers = config.get("mcpServers") if isinstance(config, dict) else None
+        if not isinstance(servers, dict):
+            servers = config if isinstance(config, dict) else {}
+        declared = any(_mcp_launches_script(server) for server in servers.values())
+        script = root / NATIVE_MCP_SCRIPT
+        tool_named = False
+        try:
+            tool_named = script.is_file() and ('"%s"' % NATIVE_MCP_TOOL) in script.read_text(
+                encoding="utf-8", errors="replace")
+        except OSError:
+            tool_named = False
+        if not declared:
+            mcp_state = (False, ".mcp.json 没有声明启动 %s 的服务" % NATIVE_MCP_SCRIPT)
+        elif not tool_named:
+            mcp_state = (False, "%s 缺失，或其中没有声明 %s 工具" % (NATIVE_MCP_SCRIPT, NATIVE_MCP_TOOL))
+        else:
+            mcp_state = (True, ".mcp.json 已声明 %s（stdio，%s 在位）" % (NATIVE_MCP_TOOL, NATIVE_MCP_SCRIPT))
+
+        absent = [name for name in NATIVE_COMMANDS if not _plugin_file(root, "commands/" + name)]
+        if absent:
+            commands_state = (False, "命令文件缺失：" + "、".join("/" + name[:-3] for name in absent))
+        else:
+            commands_state = (True, "三份命令文件在位（/usage、/context、/zusage-doctor）")
+        return dict(zip((key for key, _title in NATIVE_TITLES),
+                        (extension_state, mcp_state, commands_state)))
+    except Exception as e:  # noqa: BLE001 — 检查自身出错按全部未就绪上报，不抛
+        return {key: (False, "这一项检查没能完成（%s）" % e.__class__.__name__) for key, _title in NATIVE_TITLES}
+
+
+def _native_ready(root=None):
+    return all(ok for ok, _detail in native_chain(root).values())
+
+
+def _zero_patch_hint_due(runtime):
+    """Zero-Patch 一次性运行模式说明该不该发（specs/zero-patch-mode.md §4）：原生链路就绪，且当前
+    插件版本还没提示过。该发时先把版本记进 nudge marker——记不了账就不发（否则每个会话都来
+    一遍）；任何失败都按不发处理，绝不影响 hook。"""
+    try:
+        if not _native_ready():
+            return False
+        version = _plugin_version()
+        if not version:
+            return False
+        marker = nudge_marker(runtime)
+        try:
+            shown = marker.read_text(encoding="utf-8").strip()
+        except OSError:
+            shown = ""
+        return shown != version and write_marker(marker, version)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _injection_blocked(pi):
+    """本轮自动安装明确无法注入（specs/zero-patch-mode.md §1「无法注入」）：目标只读 / 权限不足，
+    且没有在等客户端退出的待替换安装包——pending 会在完全退出后完成注入，不属于 Zero-Patch。
+    判定失败按「不成立」处理。"""
+    try:
+        if pi.ASAR is None or pi.pending_operation() == "install":
+            return False
+        return not pi.target_writable()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 LAST_DIAG = None   # 最近一次 run_hook 的兼容性诊断；session-start.py 读走记入 plugin-session-start.json
 
 
@@ -1283,6 +1429,13 @@ def run_hook():
         except Exception as e:
             print(f"[zusage-plugin] 后台更新启动失败（已忽略）：{e}", file=sys.stderr)
         if optout_marker(runtime).exists():
+            # Zero-Patch 纯原生模式的一次性运行模式说明（specs/zero-patch-mode.md §4）——optout 下
+            # 唯一允许的会话提示。没有桌面客户端（远端会话）或注入仍在位（状态条模式）时照旧静默。
+            if st is False and _zero_patch_hint_due(runtime):
+                LAST_DIAG["zeroPatch"] = True
+                out["systemMessage"] = ZERO_PATCH_NOTICE
+                out["hookSpecificOutput"] = {"hookEventName": "SessionStart",
+                                             "additionalContext": ZERO_PATCH_CONTEXT}
             return out
         if st is None:
             return out  # 本机没有可定位的桌面客户端（远程会话等），静默
@@ -1346,10 +1499,16 @@ def run_hook():
                          "然后完全退出 ZCode（所有窗口）并重新打开。"
                          "不需要请运行 /uninstall-overlay，之后不再提示。" + compat_tail))
         else:
-            _nudge(out, (PREFIX + "用量状态条自动安装未完成。"
-                         "请运行 /install-overlay 重试；"
-                         "不需要请运行 /uninstall-overlay，之后不再提示。"
-                         "如果仍然失败，请查看客户端插件日志。" + compat_tail))
+            retry_message = (PREFIX + "用量状态条自动安装未完成。"
+                             "请运行 /install-overlay 重试；"
+                             "不需要请运行 /uninstall-overlay，之后不再提示。"
+                             "如果仍然失败，请查看客户端插件日志。" + compat_tail)
+            if _injection_blocked(pi) and _zero_patch_hint_due(runtime):
+                # 目标明确无法注入（只读 / 权限不足，且没有待替换包）：同一条提醒里带一次 Zero-Patch
+                # 运行模式说明——故障指引原样保留，中性说明本身不含安装指引。
+                LAST_DIAG["zeroPatch"] = True
+                retry_message += "\n" + ZERO_PATCH_NOTICE
+            _nudge(out, retry_message)
         return out
     except Exception as e:  # noqa: BLE001 — hook 绝不能抛
         message = f"zusage 插件自检失败（已忽略）：{e}"
@@ -1411,7 +1570,8 @@ def _doctor_channel(source):
 
 def doctor(runtime, pi):
     """只读体检（/zusage-doctor 背后就是它，specs/zusage-doctor.md）：逐项给出
-    [OK]/[WARN]/[FAIL] 与建议动作。返回 (文本, 统计)；任何一项出错都只记成该组的 FAIL。"""
+    [OK]/[WARN]/[FAIL] 与建议动作。返回 (文本, 统计)；任何一项出错都只记成该组的 FAIL。
+    另有中性行 [INFO]（specs/zero-patch-mode.md §5）：不计入统计，也不进建议动作。"""
     lines, counts, ranked = [], {"OK": 0, "WARN": 0, "FAIL": 0}, []
     facts = {}
 
@@ -1420,6 +1580,9 @@ def doctor(runtime, pi):
         lines.append(f"  [{level}] {item}: {detail}")
         if action is not None and all(action != text for _, text in ranked):
             ranked.append((rank, action))
+
+    def info(item, detail):
+        lines.append(f"  [INFO] {item}：{detail}")
 
     def section(title, body):
         lines.extend(("", title))
@@ -1512,6 +1675,7 @@ def doctor(runtime, pi):
         if read_error is not None:
             raise read_error
         loader_lines = [match.group() for match in pi.ZUSAGE_LINE_RE.finditer(entry)]
+        facts["injected"] = bool(loader_lines)   # 「原生链路」那一组据此给运行模式结论行
         if loader_lines == [pi.INJECT_LINE.encode()]:
             add("OK", "状态条注入", "已注入，指向当前运行目录")
         elif loader_lines:
@@ -1521,9 +1685,16 @@ def doctor(runtime, pi):
             # 安装已排定时重跑 /install-overlay 只会复用同一个待替换包（issue #120）：注入行只报
             # 事实，该做的事由「待替换包」那一行给出
             staged = pi.pending_operation() == "install"
+            facts["staged"] = staged
+            # 卸载豁免下「新建或恢复会话也会自动安装」不成立（specs/zero-patch-mode.md）：只给手动入口
+            exempt = optout_marker(runtime).exists()
             add("FAIL", "状态条注入", "未注入（安装已排定，在等客户端退出，见下方待替换包）" if staged
-                else "未注入", None if staged else "运行 /install-overlay；新建或恢复会话也会自动安装", rank=2)
-        if pi.target_writable():
+                else "未注入（已豁免自动安装）" if exempt else "未注入",
+                None if staged else "需要状态条时运行 /install-overlay" if exempt
+                else "运行 /install-overlay；新建或恢复会话也会自动安装", rank=2)
+        writable = pi.target_writable()
+        facts["writable"] = writable
+        if writable:
             add("OK", "安装目录可写", "可写")
         else:
             add("FAIL" if not loader_lines else "WARN", "安装目录可写",
@@ -1631,8 +1802,14 @@ def doctor(runtime, pi):
             message = context.get("additionalContext") or result.get("systemMessage")
             when = (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(record["time"]))
                     if type(record.get("time")) in (int, float) else "时间未知")
-            if isinstance(message, str) and message:
+            # Zero-Patch 的一次性运行模式说明（systemMessage 以固定抬头起头）是中性说明，不是故障
+            notice = result.get("systemMessage")
+            neutral = isinstance(notice, str) and notice.startswith(ZERO_PATCH_NOTICE_HEAD)
+            if isinstance(message, str) and message and not neutral:
                 add("WARN", "会话启动记录", f"{when}（{record.get('source') or '?'}）带着故障提示：{message}")
+            elif neutral:
+                add("OK", "会话启动记录",
+                    f"{when}（{record.get('source') or '?'}）带着一次性的 Zero-Patch 纯原生模式运行说明")
             else:
                 host = record.get("host") if isinstance(record.get("host"), dict) else {}
                 add("OK", "会话启动记录",
@@ -1660,6 +1837,20 @@ def doctor(runtime, pi):
                 add("OK", "更新记录", f"当前 v{state.get('currentVersion')}，最新 v{state.get('latestVersion')}"
                     if state.get("currentVersion") else "尚无版本记录")
 
+    def native_link():
+        """原生链路（specs/zero-patch-mode.md §5）：全部只读，只看插件目录里的 manifest 与文件。"""
+        chain = native_chain()
+        for key, title in NATIVE_TITLES:
+            ok, detail = chain[key]
+            add("OK" if ok else "WARN", title, detail, None if ok else reinstall, rank=1)
+        # 运行模式结论行：注入不可用（用户豁免，或未注入且目标写不了、也没有在等客户端退出的待替换
+        # 安装包）且原生链路三项全 OK 才给。注入在位是状态条模式；原生链路未就绪时不谎称就绪。
+        # [INFO] 是中性行：不计入 OK/WARN/FAIL，也不进建议动作。
+        if facts.get("injected") is False and (optout_marker(runtime).exists()
+                or (facts.get("staged") is False and facts.get("writable") is False)) \
+                and all(ok for ok, _detail in chain.values()):
+            info("运行模式", "Zero-Patch 纯原生模式（原生扩展 / CLI / MCP 就绪）")
+
     lines.append(f"zcode-token-usage-statusbar 体检（只读）  {time.strftime('%Y-%m-%d %H:%M:%S')}")
     section("运行环境", environment)
     section("插件登记", registration)
@@ -1667,6 +1858,7 @@ def doctor(runtime, pi):
     section("待替换与重启", pending_work)
     section("运行目录", runtime_state)
     section("更新", updates)
+    section("原生链路", native_link)
     lines.extend(("", f"体检结果: OK {counts['OK']} / WARN {counts['WARN']} / FAIL {counts['FAIL']}"))
     if ranked:
         ranked.sort(key=lambda pair: pair[0])

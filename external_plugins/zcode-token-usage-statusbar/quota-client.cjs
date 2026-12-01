@@ -375,6 +375,7 @@ function normalizeQuotaBody(body) {
   }
   const windows = { fiveHour: null, weekly: null };
   let tools = null;
+  const toolLimits = [];   // 套餐额度消耗明细：TIME_LIMIT 原始条目（specs/quota-usage-details.md §3.1）
   const unknownUnits = [];
   const unclassified = [];
   const models = [];
@@ -383,6 +384,8 @@ function normalizeQuotaBody(body) {
     if (!limit || typeof limit !== "object") continue;
     const type = String(limit.type || "").toUpperCase();
     if (type === "TIME_LIMIT") {
+      toolLimits.push({ type: "TIME_LIMIT", unit: num(limit.unit), number: num(limit.number), usage: num(limit.usage), currentValue: num(limit.currentValue),
+        remaining: num(limit.remaining), percentage: num(limit.percentage), nextResetTime: resetOf(limit.nextResetTime), details: usageDetailsOf(limit) });
       if (!tools) {
         tools = {
           used: typeof limit.currentValue === "number" ? limit.currentValue : null,
@@ -413,7 +416,8 @@ function normalizeQuotaBody(body) {
     if (!windows.fiveHour) windows.fiveHour = entry;
     else if (!windows.weekly) windows.weekly = entry;
   }
-  return { level: typeof data.level === "string" ? data.level : "", windows, tools, models, unknownUnits };
+  const normalized = { level: typeof data.level === "string" ? data.level : "", windows, tools, models, unknownUnits };
+  return toolLimits.length ? Object.assign(normalized, { toolLimits }) : normalized;
 }
 /* Start Plan（ZCode 免费档，如 1024 Dev Day）归一化：zcode.z.ai billing/balance 的
  * plans[]（权益/订阅）+ balances[]（按模型分桶的 one_time 发放池）。过期判定与宿主
@@ -814,11 +818,17 @@ function resolveFamilyApiKey(family, providerId, readFile2, cfgPath, builtinCfgP
 }
 
 /* ---------- 适配器注册表 ----------
- * 契约：{id, label, kind, envKeys[], defaultOn, unverified?,
+ * 契约：{id, label, kind, envKeys[], defaultOn, unverified?, tier,
  *   detect(j, providerId) → ctx|null   （providerId 驱动的零配置发现；返回 null=不命中）
  *   resolveCred(j, ctx) → {token|cookie|ak|sk|none, fingerprint, source} | null | {decryptFailed}
  *   fetchOne(j, ctx, cred, ctl) → value | {noPlan:true}   （抛 qErr 分类错误）}
  * j = {env, now, fetchImpl, readFile, secrets, customCfgPath, customProviderOf, log, http} */
+/* tier = 证据等级（specs/quota-tier-circuit-breaker.md，依据见 docs/quota-support-audit.md）：
+ *   "verified" = Tier 1，真账号实测；"experimental" = Tier 2，仅夹具/源码证据、未真账号实测。
+ * tier 不是功能开关：Tier 2 适配器照常解析、照常展示，只在 ⚙ 面板带一枚中性徽标；它与既有
+ * unverified 标记并存，tier 是面向调度与展示的唯一等级字段。改等级先补证据再改表。
+ * defaultOn 只影响「凭据存在即自动激活」（仅 env 或 quota-secrets.json 填了 key）：false 的适配器
+ * 须用户在 ⚙ 面板显式打开；primary 解析命中与显式 enabled:true 不受它影响。 */
 const ADAPTERS = [];
 
 /* --- BigModel / Z.ai 内置套餐（主链，v96 同款） --- */
@@ -829,7 +839,7 @@ for (const fam of ["bigmodel", "zai"]) {
     : { credKey: "oauth:zai:access_token", origin: "https://api.z.ai", bearer: true,
         envKeys: [], envUrl: "", subPath: null };
   ADAPTERS.push({
-    id: fam, label: fam === "bigmodel" ? "BigModel" : "Z.ai", kind: "plan", defaultOn: false, envKeys: conf.envKeys,
+    id: fam, label: fam === "bigmodel" ? "BigModel" : "Z.ai", kind: "plan", defaultOn: false, tier: fam === "bigmodel" ? "verified" : "experimental", envKeys: conf.envKeys,
     detect(j, providerId) {
       if (providerId.indexOf("account:") !== 0) return null;
       if (isTeamProviderId(providerId)) return { team: true };
@@ -992,7 +1002,7 @@ for (const teamFam of ["bigmodel", "zai"]) {
   const teamBearer = teamFam === "zai";   // BigModel 业务 token 裸 Authorization，Z.ai 走 Bearer
   const teamCredKey = teamFam === "bigmodel" ? "oauth:bigmodel:access_token" : "oauth:zai:access_token";
   ADAPTERS.push({
-    id: teamFam + "-team", label: teamFam === "bigmodel" ? "BigModel 团队套餐" : "Z.ai 团队套餐", kind: "plan", defaultOn: false, envKeys: [],
+    id: teamFam + "-team", label: teamFam === "bigmodel" ? "BigModel 团队套餐" : "Z.ai 团队套餐", kind: "plan", defaultOn: false, tier: "experimental", envKeys: [],
     detect(j, providerId) { return teamFamilyOf(providerId) === teamFam ? { family: teamFam, team: true } : null; },
     resolveCred(j, ctx) {
       const sel = teamSelectionOf(j, teamFam);
@@ -1051,7 +1061,7 @@ function readZcodeDeviceMid(j) {   // 宿主设备号：与 credentials.json 同
   return "";
 }
 ADAPTERS.push({
-  id: "zcode-start", label: "ZCode Start Plan", kind: "plan", defaultOn: false, envKeys: [],
+  id: "zcode-start", label: "ZCode Start Plan", kind: "plan", defaultOn: false, tier: "verified", envKeys: [],
   detect(j, providerId) {
     return zcodeStartDetectOf(providerId) ? { family: "zcode-start" } : null;
   },
@@ -1081,7 +1091,7 @@ ADAPTERS.push({
 
 /* --- MiniMax Token Plan（零配置：api.minimaxi.com/.cn/.io 自定义供应商；可信域可配） --- */
 ADAPTERS.push({
-  id: "minimax", label: "MiniMax", kind: "plan", defaultOn: true, unverified: true,
+  id: "minimax", label: "MiniMax", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["MINIMAX_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1136,9 +1146,41 @@ ADAPTERS.push({
   },
 });
 
-/* --- Kimi Code（订阅 usages，401/403 回落 moonshot PAYG 余额） --- */
+/* --- Kimi Code（订阅 usages，401/403 回落 moonshot PAYG 余额） ---
+ * 窗口三来源（形状转写自 magpie planquota.go readKimiCode，MIT；kimi-cli / kimi-code 同源）：
+ * ① limits[] 计数窗：window.duration+timeUnit 定跨度，5 小时→fiveHour、7 天→weekly、月→monthly
+ *   （无 window 字段的 cc-switch 直挂形沿用旧行为归 5 小时窗；可识别但非这三档的跨度跳过）；
+ * ② usage：全周 allowance → weekly（kimi-cli /usage 同义）；
+ * ③ usages 占比窗（2026-09 起月度会员可能只给这份，此前解析不到即整源无窗口）：
+ *   limit_5h / limit_7d / limit_month_total / limit_month_code（含 camelCase 变体），
+ *   used_ratio（或 usedRatio）即已用占比；占比覆盖同键计数窗，limit_month_code 只在
+ *   无 limit_month_total 时充当月窗（有 total 时是 code 分项，不覆盖）。
+ * 重置时间 resetTime/resetAt/reset_at/reset_time 四写法，RFC3339 串或秒/毫秒数均收。 */
+function kimiResetOf(d) {
+  if (!d || typeof d !== "object") return null;
+  for (const k of ["resetTime", "resetAt", "reset_at", "reset_time"]) {
+    if (d[k] != null) {
+      const r = resetOf(d[k]);
+      if (r != null) return r;
+    }
+  }
+  return null;
+}
+function kimiLimitKey(e) {
+  const win = e && typeof e === "object" ? e.window : null;
+  if (!win || typeof win !== "object") return "fiveHour";   // cc-switch 直挂形：无 window 字段，沿用旧行为
+  const unit = String(win.timeUnit || "").toUpperCase();
+  const n = num(win.duration);
+  if (unit.indexOf("MONTH") >= 0) return "monthly";
+  if (!unit || n == null || n <= 0) return "";
+  const minutes = unit.indexOf("MINUTE") >= 0 ? n : unit.indexOf("HOUR") >= 0 ? n * 60
+    : unit.indexOf("DAY") >= 0 ? n * 1440 : unit.indexOf("WEEK") >= 0 ? n * 10080 : 0;
+  if (minutes === 300) return "fiveHour";
+  if (minutes === 10080) return "weekly";
+  return "";
+}
 ADAPTERS.push({
-  id: "kimi", label: "Kimi", kind: "plan", defaultOn: true, unverified: true,
+  id: "kimi", label: "Kimi", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["KIMI_CODING_API_KEY", "MOONSHOT_API_KEY", "KIMI_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1146,8 +1188,11 @@ ADAPTERS.push({
     if (!cp) return null;
     let u = "";
     try { u = new URL(cp.baseUrl); } catch (e) { return null; }
-    if (u.hostname === "api.kimi.com" || u.hostname === "api.moonshot.cn") {
-      return { key: cp.apiKey, origin: "cfg" };
+    if (u.hostname === "api.kimi.com" || u.hostname === "api.kimi.ai") {
+      return { key: cp.apiKey, origin: "cfg", host: u.hostname };   // 订阅链跟随供应商 host（magpie 同款两站同构）
+    }
+    if (u.hostname === "api.moonshot.cn") {
+      return { key: cp.apiKey, origin: "cfg" };   // 按量 Key：订阅链仍走 api.kimi.com，401 后回落 moonshot 余额
     }
     return null;
   },
@@ -1162,13 +1207,14 @@ ADAPTERS.push({
     return null;
   },
   async fetchOne(j, ctx, cred, ctl) {
+    const host = (ctx && typeof ctx.host === "string" && ctx.host) || "api.kimi.com";
     const headers = { authorization: "Bearer " + cred.token, "user-agent": "KimiCLI/1.6" };
     let body = null;
     let authish = false;
     let lastErr = null;
     for (const p of ["/coding/v1/usages", "/coding/v1/usage"]) {
       try {
-        body = await j.http.getJson("https://api.kimi.com" + p, headers, ctl);
+        body = await j.http.getJson("https://" + host + p, headers, ctl);
         break;
       } catch (e) {
         if (e && (e.code === "auth_failed")) { authish = true; break; }   // 该 Key 非订阅 Key/无订阅 → 回落 PAYG
@@ -1181,19 +1227,41 @@ ADAPTERS.push({
       const limits = Array.isArray(body.limits) ? body.limits : [];
       for (const e of limits) {   // 兼容 cc-switch（detail 直挂）与 dsh（window+detail）两形状
         if (!e || typeof e !== "object") continue;
-        const d = e.detail || e;
-        const limit = num(d.limit), remaining = num(d.remaining);
-        if (limit == null || remaining == null || limit <= 0) continue;
-        const pct = clampPct(((limit - remaining) / limit) * 100);
-        if (!windows.fiveHour) {   // cc-switch 语义：limits 各行均属 5 小时窗，取首条有效行
-          windows.fiveHour = { percent: Math.round(pct * 10) / 10, resetsAt: resetOf(d.resetTime) };
-        }
+        const key = kimiLimitKey(e);
+        if (!key || windows[key]) continue;   // 同窗多行取首条有效
+        const d = (e.detail && typeof e.detail === "object" ? e.detail : null)
+          || (e.window && typeof e.window === "object" ? e.window : null) || e;
+        const limit = num(d.limit), remaining = num(d.remaining), used = num(d.used);
+        if (limit == null || limit <= 0) continue;
+        let pct = null;
+        if (used != null) pct = clampPct((used / limit) * 100);
+        else if (remaining != null) pct = clampPct(((limit - remaining) / limit) * 100);
+        if (pct == null) continue;
+        windows[key] = { percent: Math.round(pct * 10) / 10, resetsAt: kimiResetOf(d) };
       }
       const u = body.usage && typeof body.usage === "object" ? body.usage : null;
-      if (u) {
-        const limit = num(u.limit), remaining = num(u.remaining);
-        if (limit != null && limit > 0 && remaining != null) {
-          windows.weekly = { percent: Math.round(clampPct(((limit - remaining) / limit) * 100) * 10) / 10, resetsAt: resetOf(u.resetTime) };
+      if (u && !windows.weekly) {   // usage 是全周 allowance；limits 已给出周窗时以计数行为准
+        const limit = num(u.limit), remaining = num(u.remaining), used = num(u.used);
+        if (limit != null && limit > 0) {
+          let pct = null;
+          if (used != null) pct = clampPct((used / limit) * 100);
+          else if (remaining != null) pct = clampPct(((limit - remaining) / limit) * 100);
+          if (pct != null) windows.weekly = { percent: Math.round(pct * 10) / 10, resetsAt: kimiResetOf(u) };
+        }
+      }
+      const usages = body.usages && typeof body.usages === "object" && !Array.isArray(body.usages) ? body.usages : null;
+      if (usages) {
+        let monthSeen = false;
+        for (const pair of [["limit_5h", "fiveHour"], ["limit_7d", "weekly"], ["limit_month_total", "monthly"], ["limit_month_code", "monthly"]]) {
+          if (pair[1] === "monthly" && monthSeen) continue;
+          const camel = pair[0].replace(/_([a-z0-9])/g, (m, c) => c.toUpperCase());
+          const raw = usages[pair[0]] != null ? usages[pair[0]] : usages[camel];
+          const d = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+          if (!d) continue;
+          const ratio = num(d.used_ratio != null ? d.used_ratio : d.usedRatio);
+          if (ratio == null) continue;
+          windows[pair[1]] = { percent: Math.round(clampPct(ratio * 100) * 10) / 10, resetsAt: kimiResetOf(d) };
+          if (pair[1] === "monthly") monthSeen = true;
         }
       }
       if (Object.keys(windows).length) return { windows };
@@ -1218,7 +1286,7 @@ ADAPTERS.push({
 
 /* --- CommandCode（控制面四连；credits 三分） --- */
 ADAPTERS.push({
-  id: "commandcode", label: "CommandCode", kind: "plan", defaultOn: true, unverified: true,
+  id: "commandcode", label: "CommandCode", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["COMMANDCODE_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1288,7 +1356,7 @@ ADAPTERS.push({
 
 /* --- Cline Pass（配置型：独立 Key；三窗口已用%） --- */
 ADAPTERS.push({
-  id: "cline", label: "Cline Pass", kind: "plan", defaultOn: false, unverified: true,
+  id: "cline", label: "Cline Pass", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["CLINE_API_KEY"],
   detect() { return null; },
   resolveCred(j) {
@@ -1313,7 +1381,7 @@ ADAPTERS.push({
 ADAPTERS.push({
   /* 显式启用（非零配置默认）：凭据自动发现读的是第三方应用 Claude Code 的凭据文件，
    * 属跨应用读取，必须用户在 ⚙ 单独打开（披露句随面板/README）。 */
-  id: "anthropic", label: "Anthropic", kind: "plan", defaultOn: false, unverified: true,
+  id: "anthropic", label: "Anthropic", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["ANTHROPIC_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"],
   detect() { return null; },
   resolveCred(j) {
@@ -1495,7 +1563,7 @@ function qianwenReadWindows(node) {
   return out;
 }
 ADAPTERS.push({
-  id: "qianwen", label: "千问 Token Plan", kind: "plan", defaultOn: true, unverified: true,
+  id: "qianwen", label: "千问 Token Plan", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["ZCODE_QIANWEN_ACCESS_TOKEN"],
   /* 官方域精确命中，或 qianwenaiapi.com 域内 + sk-sp- key 前缀（token-plan key 被用于
    * 同族其它网关路径时仍认领）；不按 provider 名判定（模板名与实际套餐常不一致，issue
@@ -1659,7 +1727,7 @@ function installQianwenFlow(client, j, o) {
 
 /* --- DeepSeek（官方域零配置；total/granted/topped_up 三分拆分） --- */
 ADAPTERS.push({
-  id: "deepseek", label: "DeepSeek", kind: "balance", defaultOn: true,
+  id: "deepseek", label: "DeepSeek", kind: "balance", defaultOn: true, tier: "experimental",
   envKeys: ["DEEPSEEK_API_KEY", "DEEPSEEK_BALANCE_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1713,7 +1781,7 @@ ADAPTERS.push({
 
 /* --- OpenRouter credits --- */
 ADAPTERS.push({
-  id: "openrouter", label: "OpenRouter", kind: "balance", defaultOn: true,
+  id: "openrouter", label: "OpenRouter", kind: "balance", defaultOn: true, tier: "experimental",
   envKeys: ["OPENROUTER_MANAGEMENT_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1744,7 +1812,7 @@ ADAPTERS.push({
 
 /* --- SiliconFlow（端点存在 410 废弃风险，失败中性引导） --- */
 ADAPTERS.push({
-  id: "siliconflow", label: "SiliconFlow", kind: "balance", defaultOn: true,
+  id: "siliconflow", label: "SiliconFlow", kind: "balance", defaultOn: true, tier: "experimental",
   envKeys: ["SILICONFLOW_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -1794,7 +1862,7 @@ function normalizeMimoCookie(raw) {
   return s;
 }
 ADAPTERS.push({
-  id: "mimo", label: "小米 MiMo", kind: "plan", defaultOn: false, unverified: true,
+  id: "mimo", label: "小米 MiMo", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["MIMO_COOKIE", "XIAOMI_MIMO_COOKIE"],
   detect() { return null; },
   resolveCred(j) {
@@ -1880,7 +1948,7 @@ async function volcCall(http, host, action, region, ak, sk) {
   return res;
 }
 ADAPTERS.push({
-  id: "volcano", label: "火山方舟", kind: "plan", defaultOn: false, unverified: true,
+  id: "volcano", label: "火山方舟", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["VOLCENGINE_ACCESS_KEY_ID", "VOLCENGINE_SECRET_ACCESS_KEY"],
   /* Ark Agent Plan 自定义供应商认领（issue #261）：官方域 + /api/plan 前缀才命中（/api/v3
    * 按量版无套餐查询语义，不认领）。只解析 provider baseUrl，不查凭据、不发请求——无 AK/SK
@@ -1948,7 +2016,7 @@ ADAPTERS.push({
 
 /* --- SCNet（账本估算，无网络；数据由 zusage 快照侧聚合注入） --- */
 ADAPTERS.push({
-  id: "scnet", label: "SCNet", kind: "ledger", defaultOn: false, unverified: true,
+  id: "scnet", label: "SCNet", kind: "ledger", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: [],
   detect() { return null; },
   resolveCred(j) {
@@ -2121,7 +2189,7 @@ function normalizeOpencodeGo(body) {
 }
 
 ADAPTERS.push({
-  id: "opencode", label: "OpenCode Go", kind: "plan", defaultOn: true,
+  id: "opencode", label: "OpenCode Go", kind: "plan", defaultOn: true, tier: "verified",
   envKeys: ["OPENCODE_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -2283,7 +2351,7 @@ function r4MetaUsable(body) {
   return true;
 }
 ADAPTERS.push({
-  id: "r4", label: "R4 Coder", kind: "plan", defaultOn: true,
+  id: "r4", label: "R4 Coder", kind: "plan", defaultOn: true, tier: "verified",
   envKeys: ["R4_API_KEY", "R4_CODER_API_KEY", "R4CODES_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -2401,7 +2469,7 @@ function normalizeOllama(body) {
   return out;
 }
 ADAPTERS.push({
-  id: "ollama", label: "Ollama Cloud", kind: "plan", defaultOn: true, unverified: true,
+  id: "ollama", label: "Ollama Cloud", kind: "plan", defaultOn: false, tier: "experimental", unverified: true,
   envKeys: ["OLLAMA_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -2489,7 +2557,7 @@ function normalizeStepfun(body) {
   return out;
 }
 ADAPTERS.push({
-  id: "stepfun", label: "StepFun", kind: "plan", defaultOn: true,
+  id: "stepfun", label: "StepFun", kind: "plan", defaultOn: true, tier: "verified",
   envKeys: ["STEPFUN_API_KEY"],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -2517,7 +2585,7 @@ ADAPTERS.push({
 
 /* --- 自定义中转（sub2api / OpenAI legacy；仅查询配置地址的同源） --- */
 ADAPTERS.push({
-  id: "custom", label: "中转站", kind: "balance", defaultOn: false,
+  id: "custom", label: "中转站", kind: "balance", defaultOn: false, tier: "verified",
   envKeys: [],
   detect(j, providerId) {
     if (providerId.indexOf("account:") === 0) return null;
@@ -2579,7 +2647,650 @@ const SOURCE_PRESETS = {
   ollama: { keyUrl: "https://ollama.com/settings/keys" },
 };
 
+/* ===========================================================================
+ * 套餐额度消耗明细（specs/quota-usage-details.md）
+ * 「工具调用」「ZCode MCP」两格详情的数据面：当前额度摘要、官方 MCP 日额度、服务端历史
+ * 与 MCP 额度观测快照。本分片只有纯函数与一个控制器工厂；装配在
+ * createQuotaClient 内（refresh / view / detailRequest 三个入口），不新建常驻轮询。
+ *   - 三个账本互相独立：工具额度 = quota/limit 的 TIME_LIMIT(unit 5, number 1)；ZCode MCP =
+ *     zcode.z.ai /api/v1/mcp/usage 的 total_usage；本机记录 = zusage.py tool-usage 子命令。
+ *     数字不相加，本机记录不标「已扣额度」。
+ *   - 缺失 / 失败 / 无权限一律 null + status，不是 0；percentage 是已用占比。
+ *   - 凭据只在内存：MCP 日额度用宿主 buildOfficialMcpAuthHeaders 同构的两个令牌
+ *     （zcodejwttoken 与 oauth:<fam>:access_token），都经既有解密入口取得，不新增解密链；
+ *     回渲染端、日志、快照文件都不含令牌、请求头与原始响应。
+ *   - 账号代际（epoch）：套餐源身份或凭据指纹变化即递增，在途结果带旧代际一律丢弃。
+ * =========================================================================== */
+const QD_MCP_USAGE_URL = "https://zcode.z.ai/api/v1/mcp/usage";
+const QD_MCP_TTL_MS = 5 * 60 * 1000;
+const QD_HIST_TTL_MS = 10 * 60 * 1000;
+const QD_SNAPSHOT_VV = 1;   // 快照行校验版本：读侧只认已知版本的行
+const QD_PARSE_RETRY_MS = 30 * 60 * 1000;
+const QD_SNAPSHOT_FILE = "quota-mcp-snapshots.json";
+const QD_SNAPSHOT_MAX = 2000;
+const QD_SNAPSHOT_OBS_MAX = 48;   // 每周期行保留的日内观测点上限（今日累计曲线用）
+const QD_EXPORT_MAX_ROWS = 5000;
+const QD_PLAN_IDS = ["bigmodel", "zai", "bigmodel-team", "zai-team"];
+const QD_PLAN_ORIGIN = { bigmodel: "https://bigmodel.cn", zai: "https://api.z.ai" };
+const QD_RANGES = { today: { days: 1, granularity: "hour" }, "7d": { days: 7, granularity: "day" }, "30d": { days: 30, granularity: "day" } };
+/* 服务端工具类别展示名：原始 code 原样保留，不在名单里的用服务端 toolName */
+const QD_TOOL_LABELS = { "search-prime": ["联网搜索", "Web search"], "web-reader": ["网页读取", "Web reader"], zread: ["开源仓库", "Repo reader"] };
+function qdNum(v) { return typeof v === "number" && Number.isFinite(v) ? v : null; }
+function qdIsPlanState(st) { return !!(st && st.ctx && QD_PLAN_IDS.indexOf(String(st && st.id).split(":")[0]) >= 0); }
+function qdFamilyOf(st) {
+  const id = String((st && st.id) || "").split(":")[0];
+  if (id === "bigmodel" || id === "bigmodel-team") return "bigmodel";
+  if (id === "zai" || id === "zai-team") return "zai";
+  return "";
+}
+function qdIsTeam(st) { return /-team$/.test(String((st && st.id) || "").split(":")[0]) || !!(st && st.ctx && st.ctx.team); }
+function qdPad2(n) { return (n < 10 ? "0" : "") + n; }
+function qdDayKey(d) { return d.getFullYear() + "-" + qdPad2(d.getMonth() + 1) + "-" + qdPad2(d.getDate()); }
+
+/* 当前额度摘要：只认同一条目内的已确认不变量，不凭字段名把 usage 当总量。
+ * usage 作总量须 currentValue + remaining === usage；remaining 缺失但 currentValue 为 0 时，
+ * 「未用则剩余即总量」同样成立，按 total − 0 补 remaining（有意启发式，tests/quota-detail.test.cjs 有锁定）；
+ * 其它情况总量与补数一律 null，只保留原始 used / remaining。 */
+function qdToolSummary(limit) {
+  if (!limit || typeof limit !== "object") return null;
+  const used = qdNum(limit.currentValue), rawTotal = qdNum(limit.usage), rawRemaining = qdNum(limit.remaining);
+  let total = null, remaining = rawRemaining;
+  if (rawTotal != null && rawTotal >= 0) {
+    const consistent = used != null &&
+      ((rawRemaining != null && used + rawRemaining === rawTotal) || (rawRemaining == null && used === 0));
+    if (consistent) total = rawTotal;
+  }
+  if (total != null && remaining == null && used != null) remaining = total - used;
+  let usedPct = qdNum(limit.percentage);
+  if (usedPct != null && (usedPct < 0 || usedPct > 100) && !(used != null && total > 0 && used > total)) usedPct = null;
+  if (usedPct == null && used != null && total != null && total > 0) usedPct = (used / total) * 100;
+  const over = !!(used != null && total != null && total > 0 && used > total);
+  const ra = resetOf(limit.nextResetTime);
+  return { used, limit: total, remaining, usedPct, resetAtMs: typeof ra === "number" ? ra : null,
+    details: Array.isArray(limit.details) ? limit.details : usageDetailsOf(limit),   // 归一化条目带 details；原始条目才现算
+    over, unit: "calls", period: "month" };
+}
+/* 从 quota/limit 的 limits 里精确取工具月额度条目（TIME_LIMIT 且 unit 5 / number 1）。
+ * 其它 TIME_LIMIT（未知 unit/number）不顶替；多条时取首条并标 ambiguous。 */
+function qdSelectToolLimit(limits) {
+  const all = (Array.isArray(limits) ? limits : []).filter((l) => l && typeof l === "object" && String(l.type || "").toUpperCase() === "TIME_LIMIT");
+  const hits = all.filter((l) => l.unit === 5 && l.number === 1);
+  if (!hits.length) return { limit: null, ambiguous: false, others: all.length };
+  return { limit: hits[0], ambiguous: hits.length > 1, others: all.length - hits.length };
+}
+
+/* 官方 MCP 日额度信封：code 0/200（或缺省）且 data.total_usage 三个数有限才算成功。 */
+function normalizeMcpUsageBody(body) {
+  if (!body || typeof body !== "object") throw qErr("parse_error", "non-object body");
+  const code = body.code;
+  if (code !== undefined && code !== 0 && code !== 200) {
+    if (code === 401 || code === 403) throw qErr("auth_failed", "business " + code);
+    throw qErr("network_error", "business " + qdNum(code));
+  }
+  if (body.success === false) throw qErr("network_error", "business error");
+  const d = body.data;
+  if (!d || typeof d !== "object" || !d.total_usage) throw qErr("parse_error", "missing total_usage");
+  const t = d.total_usage;
+  const used = qdNum(t.used), limit = qdNum(t.limit), remaining = qdNum(t.remaining);
+  if (used == null || limit == null || remaining == null) throw qErr("parse_error", "invalid total_usage");
+  const serverTime = qdNum(d.server_time);
+  const refresh = qdNum(d.next_refresh_at);
+  return {
+    used, limit, remaining,
+    /* 与宿主 buildMcpQuotaAggregateLimit 同式：used% = 100 − remaining/limit×100 */
+    usedPct: limit > 0 ? Math.max(0, Math.min(100, 100 - (Math.min(Math.max(0, remaining), limit) / limit) * 100)) : null,
+    resetAtMs: refresh != null && refresh > 0 ? (refresh < 1e12 ? refresh * 1000 : refresh) : null,
+    serverTimeMs: serverTime != null && serverTime > 0 ? (serverTime < 1e12 ? serverTime * 1000 : serverTime) : null,
+    level: typeof d.level === "string" && d.level.trim() ? d.level.trim().slice(0, 32) : null,
+    noQuota: limit <= 0,
+    inconsistent: !(Math.abs(used + remaining - limit) < 0.000001),
+    unit: "calls", period: "day",
+  };
+}
+
+/* 服务端历史信封（credit-usage/usage-detail?usageType=MCP）：只取 mcpUsage；序列里的
+ * null / 非数 / 长度不齐一律保留为 null（缺失），绝不补 0。 */
+function normalizeCreditUsageDetail(body) {
+  if (!body || typeof body !== "object") throw qErr("parse_error", "non-object body");
+  if (body.success === false) {
+    if (isNoPlanMessage(String(body.msg || ""))) return { noPlan: true };
+    throw qErr("network_error", "business error: " + String(body.msg || "").slice(0, 80));
+  }
+  const code = body.code;
+  if (code !== undefined && code !== 0 && code !== 200) {
+    if (code === 401 || code === 403) throw qErr("auth_failed", "business " + code);
+    throw qErr("network_error", "business " + qdNum(code));
+  }
+  const d = body.data;
+  const mu = d && typeof d === "object" ? d.mcpUsage : null;
+  if (!mu || typeof mu !== "object" || !Array.isArray(mu.xTime)) throw qErr("parse_error", "missing mcpUsage");
+  const rows = [];
+  for (const r of (Array.isArray(mu.mcpDataList) ? mu.mcpDataList : [])) {
+    if (!r || typeof r !== "object") continue;
+    const toolCode = typeof r.toolCode === "string" && r.toolCode ? r.toolCode.slice(0, 64) : "";
+    const toolName = typeof r.toolName === "string" ? r.toolName.slice(0, 64) : "";
+    if (!toolCode && !toolName) continue;
+    rows.push({
+      toolCode, toolName,
+      usageCount: Array.isArray(r.usageCount) ? r.usageCount.map(qdNum) : null,
+      totalUsageCount: qdNum(r.totalUsageCount),
+    });
+  }
+  return { xTime: mu.xTime.map((x) => (typeof x === "string" ? x.slice(0, 32) : "")).slice(0, 400), rows };
+}
+/* 轴标签 → 本地时刻毫秒：日粒度 "YYYY-MM-DD" 取本地零点，小时粒度 "HH:00:00" 配 endKey。 */
+function qdAxisMs(labels, win) {
+  return labels.map((label) => {
+    if (!win || !label) return null;
+    if (win.granularity === "hour") {
+      const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(label);
+      if (!m) return null;
+      const p = win.endKey.split("-").map(Number);
+      return new Date(p[0], p[1] - 1, p[2], +m[1], +m[2], +m[3], 0).getTime();
+    }
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(label);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], 0, 0, 0, 0).getTime() : null;
+  });
+}
+
+/* 账号标识：JWT 里的用户声明（sub / id / user_id …）→ 截断哈希。取不到返回空串（不落持久历史）。
+ * 只在内存里算，不写令牌、不写令牌哈希。 */
+function qdJwtClaims(token) {
+  const part = String(token || "").split(".")[1];
+  if (!part || part.length > 8192) return null;
+  try {
+    const b = Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const o = JSON.parse(b);
+    return o && typeof o === "object" ? o : null;
+  } catch (e) { return null; }
+}
+function qdAccountKeyOf(fam, cred) {
+  const claims = qdJwtClaims(cred && cred.token);
+  let id = "";
+  for (const k of ["zcode_user_id", "zcodeUserId", "user_id", "userId", "customer_id", "customerId", "sub", "uid", "id"]) {
+    const v = claims ? claims[k] : undefined;
+    if ((typeof v === "string" && v) || typeof v === "number") { id = String(v); break; }
+  }
+  if (!fam || !id) return "";
+  const team = cred && cred.team ? "|" + cred.team.org + "|" + cred.team.project : "";
+  return "acct:" + sha16(fam + team + "|" + id);
+}
+
+/* 控制器：deps = { j, states, now, quotaOn, prefs(), primaryId(), fetchTimeoutMs } */
+function createQuotaDetailController(deps) {
+  const j = deps.j, states = deps.states, now = deps.now;
+  const mcp = { status: "idle", reason: "", value: null, fetchedAt: 0, nextAt: 0, backoffIdx: 0, inFlight: null,
+    fingerprint: "", scopeStamp: "", observed: 0 };
+  const hist = new Map();
+  const inflight = new Set();   // 在途请求的 AbortController：dispose 时统一中止
+  let scopeStamp = "", epoch = 1, accountKey = "";
+  let snap = { path: "", loaded: false, data: { v: 1, days: {} } };
+
+  function prefs() {
+    try { return deps.prefs() || {}; } catch (e) { return {}; }
+  }
+  function quotaOn() { try { return !!deps.quotaOn(); } catch (e) { return false; } }
+  /* 详情所依附的套餐源：chip 主源是套餐源就用它；否则取首个成功的 BigModel / Z.ai 套餐源 */
+  function planState() {
+    const prim = (() => { try { return deps.primaryId(); } catch (e) { return ""; } })();
+    const ps = prim ? states.get(prim) : null;
+    if (qdIsPlanState(ps)) return ps;
+    let first = null;
+    for (const id of QD_PLAN_IDS) {
+      for (const st of states.values()) {
+        if (String(st.id).split(":")[0] !== id || !qdIsPlanState(st)) continue;
+        if (!first) first = st;
+        if (st.status === "ok" && st.cred) return st;
+      }
+    }
+    return first && first.cred ? first : null;
+  }
+  /* 账号身份戳：凭据文件 mtime+size（读不到就退回内容哈希；再不行用源状态里的凭据指纹）。
+     身份戳一变即代际递增、清缓存，并直接重解析一次凭据得到新的账号标识——不等下一拍调度。 */
+  function credStamp() {
+    try { const st = fs.statSync(j.credsPath); if (st) return st.mtimeMs + ":" + st.size; } catch (e) { }
+    try { return "c:" + sha16(JSON.stringify(j.readFile(j.credsPath) || null)); } catch (e) { return ""; }
+  }
+  function resetAccountState() {
+    /* 账号 / 凭据切换：旧账号的值立刻退出当前视图 */
+    mcp.value = null; mcp.fetchedAt = 0; mcp.nextAt = 0; mcp.backoffIdx = 0; mcp.inFlight = null;
+    mcp.status = "idle"; mcp.reason = ""; mcp.fingerprint = ""; mcp.scopeStamp = "";
+  }
+  function reScope() {
+    const st = planState();
+    if (!st) {
+      if (scopeStamp) { scopeStamp = ""; epoch += 1; accountKey = ""; hist.clear(); resetAccountState(); }
+      return epoch;
+    }
+    const cs = credStamp();
+    const stamp = st.id + "|" + (cs || ((st.cred && st.cred.fingerprint) || ""));
+    if (stamp !== scopeStamp) {
+      scopeStamp = stamp;
+      epoch += 1;
+      let cred = st.cred || null;
+      if (cs && st.ctx) {
+        try {
+          const a = ADAPTER_BY_ID.get(String(st.id).split(":")[0]);
+          const c = a && typeof a.resolveCred === "function" ? a.resolveCred(j, st.ctx) : null;
+          if (c && c.token) cred = c;
+        } catch (e) { }
+      }
+      accountKey = qdAccountKeyOf(qdFamilyOf(st), cred);
+      hist.clear();
+      resetAccountState();
+    }
+    return epoch;
+  }
+  /* 缓存时长设置（§8）：5 / 10 / 30 分钟按比例缩放两处 TTL（10 = 现状）；只管新鲜度，退避 / retry-after / 冻结不经过这里 */
+  function ttlScale() { const m = qdNum(prefs().cacheMinutes); return m === 5 ? 0.5 : m === 30 ? 3 : 1; }
+  function mcpTtl() { return QD_MCP_TTL_MS * ttlScale(); }
+  function histTtl() { return QD_HIST_TTL_MS * ttlScale(); }
+  function staleAt(fetchedAt) { return !!(fetchedAt && now() - fetchedAt > Math.max(mcpTtl(), histTtl())); }
+
+  /* ---- 官方 MCP 日额度 ---- */
+  function mcpView() {
+    const v = mcp.value;
+    const stale = !!(v && mcp.fetchedAt && now() - mcp.fetchedAt > mcpTtl());
+    const status = mcp.status === "ready"
+      ? (v.noQuota ? "no_quota" : (stale ? "stale" : "ready"))
+      : (mcp.status === "error" && v ? "stale" : mcp.status);
+    return { status, reason: mcp.reason || null, fetchedAt: mcp.fetchedAt || null, stale,
+      summary: v ? Object.assign({}, v, { stale }) : null, pending: !!mcp.inFlight };
+  }
+  function mcpCredOf(st) {
+    if (!st || !st.cred) return { ok: false, reason: "not_configured" };
+    const fam = qdFamilyOf(st), team = qdIsTeam(st);
+    let raw;
+    try { raw = j.readFile(j.credsPath); } catch (e) { raw = null; }
+    const enc = raw && typeof raw === "object" ? raw.zcodejwttoken : null;
+    const jwt = typeof enc === "string" && enc ? decryptValue(enc, deriveCipherKey(j.env)) : "";
+    if (!jwt) return { ok: false, reason: "decrypt" };
+    const jwtExp = jwtExpMs(jwt);
+    if (jwtExp && jwtExp - now() < EXP_SOON_MS) return { ok: false, reason: "jwt_expiring" };
+    if (!team && st.cred.source !== "host") return { ok: false, reason: "unsupported_auth" };   // API Key / env 模式没有 MaaS 登录令牌
+    const planToken = String(st.cred.token || "").trim();
+    if (!planToken) return { ok: false, reason: "not_configured" };
+    const headers = { authorization: "Bearer " + jwt, "X-Bigmodel-Authorization": "Bearer " + planToken };
+    if (team) {
+      headers["Bigmodel-Target-Type"] = "TEAM";
+      headers["Bigmodel-Organization"] = st.cred.team.org;
+      headers["Bigmodel-Project"] = st.cred.team.project;
+    } else {
+      headers["Bigmodel-Target-Type"] = "PERSONAL";
+    }
+    return { ok: true, headers, fam, team, fingerprint: st.cred.fingerprint };
+  }
+  function settleMcpError(e, fp) {
+    const code = (e && e.code) || "network_error";
+    const t = now();
+    mcp.fingerprint = fp;
+    mcp.reason = code;
+    if (code === "auth_failed" || code === "parse_error") {
+      /* fail-closed：鉴权失败冻结到凭据指纹变化；结构不符 30 分钟后重试——两者都不留旧值 */
+      mcp.status = code === "auth_failed" ? "auth_failed" : "error";
+      mcp.value = null; mcp.fetchedAt = 0; mcp.backoffIdx = 0;
+      mcp.nextAt = code === "auth_failed" ? Infinity : t + QD_PARSE_RETRY_MS;
+      if (code === "parse_error") mcp.reason = "parse_error";
+      return;
+    }
+    mcp.status = "error";
+    mcp.nextAt = code === "rate_limited" ? t + (qdNum(e.retryAfterMs) || 60 * 1000) : t + BACKOFF_MS[Math.min(mcp.backoffIdx++, BACKOFF_MS.length - 1)];
+  }
+  /* mode：demand=弹框打开/刷新（TTL 内复用不发请求）；manual=chip 立即刷新顺带；settle=套餐源结算后（仅在开启快照记录时） */
+  async function refreshMcpUsage(mode, force) {
+    reScope();
+    if (!quotaOn()) return Object.assign(mcpView(), { status: "disabled", reason: "quota_disabled" });
+    const st = planState();
+    if (!st) return Object.assign(mcpView(), { status: "unavailable", reason: "not_configured" });
+    const t = now();
+    if (mcp.inFlight) { await mcp.inFlight; return mcpView(); }
+    if (mcp.status === "auth_failed" && mcp.fingerprint === (st.cred && st.cred.fingerprint)) return mcpView();
+    /* 显式刷新只越过 TTL，不越过退避 / retry-after / 冻结 */
+    if (t < mcp.nextAt) return mcpView();
+    if (mode === "demand" && !force && mcp.value && mcp.fetchedAt && t - mcp.fetchedAt < mcpTtl() && mcp.scopeStamp === scopeStamp) return mcpView();
+    const cred = mcpCredOf(st);
+    if (!cred.ok) {
+      mcp.status = "unavailable"; mcp.reason = cred.reason; mcp.value = null; mcp.fetchedAt = 0;
+      mcp.nextAt = t + QD_MCP_TTL_MS; mcp.fingerprint = "";
+      return mcpView();
+    }
+    const ep = epoch;
+    const ctl = new AbortController();
+    inflight.add(ctl);
+    const kill = setTimeout(() => { try { ctl.abort(); } catch (e) { } }, deps.fetchTimeoutMs || FETCH_TIMEOUT_MS);
+    if (kill && typeof kill.unref === "function") kill.unref();
+    if (ctl.signal && typeof ctl.signal.addEventListener === "function") ctl.signal.addEventListener("abort", () => clearTimeout(kill), { once: true });
+    const fp = st.cred.fingerprint;
+    const me = (async () => {
+      try {
+        const body = await j.http.getJson(QD_MCP_USAGE_URL, cred.headers, ctl);
+        const value = normalizeMcpUsageBody(body);
+        if (ep !== epoch) return;
+        mcp.value = value; mcp.status = "ready"; mcp.reason = ""; mcp.fetchedAt = now();
+        mcp.nextAt = 0; mcp.backoffIdx = 0; mcp.fingerprint = fp; mcp.scopeStamp = scopeStamp;
+        mcp.observed += 1;
+        if (prefs().snapshot) recordSnapshot(value, mcp.fetchedAt);
+      } catch (e) {
+        if (ep !== epoch) return;
+        settleMcpError(e, fp);
+      } finally { clearTimeout(kill); inflight.delete(ctl); if (mcp.inFlight === me) mcp.inFlight = null; }
+    })();
+    mcp.inFlight = me;
+    await me;
+    return mcpView();
+  }
+
+  /* ---- 服务端历史（工具调用） ---- */
+  function rangeWindow(rangeKey, t) {
+    const spec = QD_RANGES[rangeKey];
+    if (!spec) return null;
+    const end = new Date(t), start = new Date(t);
+    start.setDate(start.getDate() - (spec.days - 1));
+    const sp = [start.getFullYear(), start.getMonth(), start.getDate()];
+    return { startKey: qdDayKey(start), endKey: qdDayKey(end), granularity: spec.granularity,
+      fromMs: new Date(sp[0], sp[1], sp[2], 0, 0, 0, 0).getTime(),
+      toMsExclusive: new Date(sp[0], sp[1], sp[2] + spec.days, 0, 0, 0, 0).getTime(), rangeKey };
+  }
+  /* 自定义范围（§4）：渲染端给的边界不可信，按本机自然日重新对齐；超过 30 天保留最近 30 天并标 clamped；
+     恰好 1 天按小时。返回 null = 非法（缺失 / 非有限数 / fromMs >= toMs），调用方回 bad_range、不发请求。 */
+  function qdCustomWindow(fromMs, toMs) {
+    const f = qdNum(fromMs), e = qdNum(toMs);
+    if (!(f > 0) || !(e > f)) return null;
+    const fd = new Date(f), ed = new Date(e - 1);
+    if (isNaN(fd.getTime()) || isNaN(ed.getTime())) return null;
+    const y = ed.getFullYear(), m = ed.getMonth(), d = ed.getDate();
+    const fy = fd.getFullYear(), fm = fd.getMonth(), fday = fd.getDate();
+    const days = Math.round((Date.UTC(y, m, d) - Date.UTC(fy, fm, fday)) / 86400000) + 1;   // 用日历日数判跨度，夏令时日不多不少
+    const start = days > 30 ? new Date(y, m, d + 1 - 30) : new Date(fy, fm, fday);
+    return { startKey: qdDayKey(start), endKey: qdDayKey(ed), granularity: days === 1 ? "hour" : "day",
+      fromMs: start.getTime(), toMsExclusive: new Date(y, m, d + 1).getTime(), rangeKey: "custom", clamped: days > 30 };
+  }
+  function histView(h, win) {
+    const v = h.value;
+    const stale = !!(v && h.fetchedAt && now() - h.fetchedAt > histTtl());
+    return { status: h.status === "ok" ? (stale ? "stale" : (v && v.series.length ? "ready" : "empty")) : (h.status === "error" && v ? "stale" : h.status),
+      reason: h.reason || null, fetchedAtMs: h.fetchedAt || null, stale,
+      coverage: v ? { fromMs: win.fromMs, toMsExclusive: win.toMsExclusive, granularity: win.granularity, coverage: "complete", source: "server" } : null,
+      granularity: win.granularity, xTime: v ? v.xTime : [], xStartMs: v ? v.xStartMs : [],
+      series: v ? v.series : [], pending: !!h.inFlight };
+  }
+  async function fetchHistory(rangeKey, force, customWin) {
+    reScope();
+    if (!quotaOn()) return { status: "disabled", reason: "quota_disabled", series: [], xTime: [], xStartMs: [] };
+    const st = planState();
+    const win = rangeKey === "custom" ? customWin : rangeWindow(rangeKey, now());   // custom 的窗口只认调用方校验过的 qdCustomWindow 结果
+    if (!st || !st.cred) return { status: "unavailable", reason: "not_configured", series: [], xTime: [], xStartMs: [] };   // 凭据尚未解析不当 internal
+    if (!win) return { status: "unavailable", reason: "bad_range", series: [], xTime: [], xStartMs: [] };
+    const key = scopeStamp + "|" + (rangeKey === "custom" ? "custom:" + win.startKey + ":" + win.endKey : rangeKey + "|" + win.endKey);
+    let h = hist.get(key);
+    if (!h) {
+      h = { value: null, status: "idle", reason: "", fetchedAt: 0, nextAt: 0, backoffIdx: 0, inFlight: null, fingerprint: "" };
+      hist.set(key, h);
+      while (hist.size > 8) hist.delete(hist.keys().next().value);
+    }
+    const t = now();
+    if (h.inFlight) { await h.inFlight; return histView(h, win); }
+    if (h.status === "auth_failed" && h.fingerprint === st.cred.fingerprint) return histView(h, win);
+    if (t < h.nextAt) return histView(h, win);
+    if (!force && h.value && h.fetchedAt && t - h.fetchedAt < histTtl()) return histView(h, win);
+    const fam = qdFamilyOf(st), team = qdIsTeam(st);
+    const ep = epoch, fp = st.cred.fingerprint;
+    const ctl = new AbortController();
+    inflight.add(ctl);
+    const kill = setTimeout(() => { try { ctl.abort(); } catch (e) { } }, deps.fetchTimeoutMs || FETCH_TIMEOUT_MS);
+    if (kill && typeof kill.unref === "function") kill.unref();
+    if (ctl.signal && typeof ctl.signal.addEventListener === "function") ctl.signal.addEventListener("abort", () => clearTimeout(kill), { once: true });
+    const me = (async () => {
+      try {
+        /* 环境变量只在仍是 quota/limit 端点时采纳，否则回落官方域 */
+        const envUrl = fam === "bigmodel" ? String(j.env.ZCODE_BIGMODEL_USAGE_QUOTA_URL || "") : "";
+        const base = /\/usage\/quota\/limit$/.test(envUrl) ? envUrl : QD_PLAN_ORIGIN[fam] + QUOTA_PATH;
+        const url = base.replace(/\/usage\/quota\/limit$/, "/credit-usage/usage-detail") +
+          "?type=" + (team ? "3" : "1") + "&startTime=" + encodeURIComponent(win.startKey + " 00:00:00") +
+          "&endTime=" + encodeURIComponent(win.endKey + " 23:59:59") + "&usageType=MCP";
+        let headers;
+        if (team) {
+          const pat = await ensureTeamPat(j, fam, st.cred.team, st.cred.token, ctl);
+          if (ep !== epoch) return;
+          headers = { authorization: pat, "Bigmodel-Organization": st.cred.team.org, "Bigmodel-Project": st.cred.team.project, "set-language": "zh" };
+        } else {
+          headers = { authorization: (fam === "zai" ? "Bearer " : "") + st.cred.token, "set-language": "zh" };
+        }
+        const body = await j.http.getJson(url, headers, ctl);
+        const norm = normalizeCreditUsageDetail(body);
+        if (ep !== epoch) return;
+        if (norm.noPlan) { h.status = "no_plan"; h.reason = "no_plan"; h.value = null; h.nextAt = Infinity; return; }
+        const n = norm.xTime.length;
+        const map = new Map();
+        for (const row of norm.rows) {
+          const id = row.toolCode || row.toolName || "unknown";
+          if (map.has(id)) throw qErr("parse_error", "duplicate toolCode");
+          let s = map.get(id);
+          if (!s) { s = { id, zh: (QD_TOOL_LABELS[id] || [row.toolName || id, row.toolName || id])[0], en: (QD_TOOL_LABELS[id] || [row.toolName || id, row.toolName || id])[1], unit: "calls", values: [], totalUsageCount: row.totalUsageCount }; map.set(id, s); }
+          const src = row.usageCount || [];
+          for (let i = 0; i < n; i++) s.values.push(i < src.length ? src[i] : null);
+          if (!s.values.length && n) s.values = new Array(n).fill(null);
+        }
+        h.value = { xTime: norm.xTime, xStartMs: qdAxisMs(norm.xTime, win), series: Array.from(map.values()), unverified: team };
+        h.status = "ok"; h.reason = ""; h.fetchedAt = now(); h.backoffIdx = 0; h.fingerprint = fp;
+        h.nextAt = 0;
+      } catch (e) {
+        if (ep !== epoch) return;
+        const code = (e && e.code) || "network_error";
+        h.fingerprint = fp; h.reason = code;
+        if (code === "auth_failed" || code === "no_plan") { h.status = code; h.value = null; h.nextAt = Infinity; h.backoffIdx = 0; return; }
+        if (code === "parse_error") { h.status = "error"; h.value = null; h.nextAt = now() + QD_PARSE_RETRY_MS; return; }
+        h.status = "error";
+        h.nextAt = now() + (code === "rate_limited" ? (qdNum(e.retryAfterMs) || 60 * 1000) : BACKOFF_MS[Math.min(h.backoffIdx++, BACKOFF_MS.length - 1)]);
+      } finally { clearTimeout(kill); inflight.delete(ctl); if (h.inFlight === me) h.inFlight = null; }
+    })();
+    h.inFlight = me;
+    await me;
+    return histView(h, win);
+  }
+
+  /* ---- MCP 额度观测快照（只写插件自己的文件） ---- */
+  function snapshotPath() { try { return deps.runtimeDir ? path.join(String(deps.runtimeDir()), QD_SNAPSHOT_FILE) : ""; } catch (e) { return ""; } }
+  function loadSnapshots() {
+    const p = snapshotPath();
+    if (!p) return null;
+    if (!snap.loaded || snap.path !== p) {
+      let data = { v: 1, days: {} };
+      try {
+        const raw = JSON.parse(fs.readFileSync(p, "utf8"));
+        if (raw && raw.v === 1 && raw.days && typeof raw.days === "object" && !Array.isArray(raw.days)) data = { v: 1, days: raw.days };
+      } catch (e) { }
+      snap = { path: p, loaded: true, data };
+      pruneSnapshots(prefs().retentionDays);
+    }
+    return snap.data;
+  }
+  function pruneSnapshots(retentionDays) {
+    const days = Math.min(365, Math.max(7, qdNum(retentionDays) || 90));
+    const cutoff = now() - days * 24 * 3600 * 1000;
+    const keys = Object.keys(snap.data.days);
+    for (const k of keys) {
+      const row = snap.data.days[k];
+      if (!row || typeof row !== "object" || !(qdNum(row.fetchedAtMs) > cutoff)) delete snap.data.days[k];
+    }
+    const keep = Object.keys(snap.data.days).sort((a, b) => (snap.data.days[a].fetchedAtMs || 0) - (snap.data.days[b].fetchedAtMs || 0));
+    while (keep.length > QD_SNAPSHOT_MAX) delete snap.data.days[keep.shift()];
+    return keys.length !== Object.keys(snap.data.days).length;
+  }
+  function saveSnapshots() {
+    if (!snap.path) return false;
+    try {
+      pruneSnapshots(prefs().retentionDays);
+      const tmp = snap.path + ".tmp." + process.pid + "." + now();
+      fs.writeFileSync(tmp, JSON.stringify(snap.data), { encoding: "utf8", mode: 0o600 });
+      fs.renameSync(tmp, snap.path);
+      return true;
+    } catch (e) { return false; }
+  }
+  /* 日格每周期只留最后成功观测；同周期 used 下降或 limit 变化标 anomaly（不取最大、不算负增量）。
+     行内另记日内观测点 obs（[fetchedAtMs, used]，升序）：满了删第二个点——留住所内起点与最近一段，形状不失真。 */
+  function recordSnapshot(value, fetchedAt) {
+    if (!accountKey || !value || value.noQuota) return false;
+    loadSnapshots();
+    if (!snap.path) return false;
+    const periodKey = value.resetAtMs ? String(value.resetAtMs) : "day:" + qdDayKey(new Date(fetchedAt));
+    const key = accountKey + "|" + periodKey;
+    const prev = snap.data.days[key];
+    const row = { used: value.used, limit: value.limit, remaining: value.remaining, resetAtMs: value.resetAtMs || null,
+      serverTimeMs: value.serverTimeMs || null, fetchedAtMs: fetchedAt, level: value.level,
+      samples: prev ? Math.min(9999, (qdNum(prev.samples) || 0) + 1) : 1, anomaly: false, vv: QD_SNAPSHOT_VV,
+      obs: Array.isArray(prev && prev.obs) ? prev.obs.filter((p) => Array.isArray(p) && qdNum(p[0]) != null && qdNum(p[1]) != null).slice(-QD_SNAPSHOT_OBS_MAX) : [] };
+    if (qdNum(value.used) != null) {
+      row.obs.push([fetchedAt, value.used]);
+      if (row.obs.length > QD_SNAPSHOT_OBS_MAX) row.obs.splice(1, 1);
+    }
+    if (prev && qdNum(prev.used) != null && (value.used < prev.used || value.limit !== prev.limit)) row.anomaly = true;
+    snap.data.days[key] = row;
+    return saveSnapshots();
+  }
+  /* 线上 periodKey 一律折算成本地日历日（渲染端 dayKeyOf 只认 "YYYY-MM-DD"）：落盘键是周期终点 resetAtMs，
+     官方 MCP 日额度的终点在次日零点，所以取终点前 1ms 所在日——今天用的额度记在今天，不记在重置日。 */
+  function qdPeriodDayKey(pk, row, fetchedAt) {
+    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(pk)) return pk;
+    const resetAt = qdNum(row.resetAtMs);
+    if (resetAt > 0) return qdDayKey(new Date(resetAt - 1));
+    const m = /^day:(\d{4}-\d{1,2}-\d{1,2})$/.exec(pk);
+    return m ? m[1] : qdDayKey(new Date(fetchedAt || now()));
+  }
+  function snapshotsList(fromMs, toMs) {
+    const data = loadSnapshots();
+    if (!data) return [];
+    const days = [];
+    for (const key of Object.keys(data.days)) {
+      const r = data.days[key];
+      if (!r || typeof r !== "object" || key.indexOf(accountKey + "|") !== 0) continue;   // 账号隔离：只列当前账号
+      if (r.vv !== QD_SNAPSHOT_VV) continue;                                              // 校验版本不符（未来格式）的行不展示，不当成 0
+      const f = qdNum(r.fetchedAtMs) || 0;
+      if ((fromMs && f < fromMs) || (toMs && f >= toMs)) continue;
+      days.push({ periodKey: qdPeriodDayKey(key.slice(accountKey.length + 1), r, f), used: qdNum(r.used), limit: qdNum(r.limit), remaining: qdNum(r.remaining),
+        resetAtMs: qdNum(r.resetAtMs), serverTimeMs: qdNum(r.serverTimeMs), fetchedAtMs: f, level: typeof r.level === "string" ? r.level : null,
+        samples: qdNum(r.samples) || 1, anomaly: !!r.anomaly, vv: QD_SNAPSHOT_VV,
+        obs: (Array.isArray(r.obs) ? r.obs : []).filter((p) => Array.isArray(p) && qdNum(p[0]) != null && qdNum(p[1]) != null).map((p) => ({ t: p[0], used: p[1] })) });
+    }
+    days.sort((a, b) => a.fetchedAtMs - b.fetchedAtMs);
+    return days;
+  }
+
+  /* ---- 入口 ---- */
+  function toolDetailView() {
+    if (!quotaOn()) return { status: "disabled", reason: "quota_disabled", summary: null };
+    reScope();
+    const st = planState();
+    if (!st) return { status: "unavailable", reason: "not_configured", summary: null };
+    const base = { fetchedAt: st.fetchedAt || null, level: st.value && typeof st.value.level === "string" ? st.value.level : null,
+      plan: st.value && st.value.plan ? { productName: st.value.plan.productName || null, version: st.value.plan.version || null } : null,
+      unverified: qdIsTeam(st) };
+    if (st.status !== "ok" || !st.value) return Object.assign(base, { status: st.status === "no_plan" || st.status === "auth_failed" ? st.status : (st.status === "not_configured" ? "not_configured" : (st.value ? "stale" : "unavailable")), reason: st.reason || null, summary: null });
+    const sel = qdSelectToolLimit(st.value.toolLimits);
+    const summary = qdToolSummary(sel.limit);
+    return Object.assign(base, { status: summary ? (staleAt(st.fetchedAt) ? "stale" : "ready") : "unavailable",
+      reason: summary ? null : "no_tool_limit", ambiguous: sel.ambiguous, others: sel.others, summary });
+  }
+
+  async function detailRequest(req, io) {
+    try { deps.tick(); } catch (e) { }   // 常规一拍（非强制）：套餐源尚未解析凭据时先就绪，仍受 TTL / 退避约束
+    const action = String((req && req.action) || "").slice("quota-detail-".length);
+    const ep = reScope();
+    const p = prefs();
+    const caps = { v: 1, tool: p.tool !== false, mcp: p.mcp !== false, local: p.local !== false, compare: p.compare !== false,
+      snapshot: p.snapshot === true, retentionDays: qdNum(p.retentionDays) || 90, cacheMinutes: qdNum(p.cacheMinutes) || 10, quotaEnabled: quotaOn(),
+      locate: false, locateReason: "no_verified_navigation" };
+    try {
+      if (action === "caps") return { ok: true, v: 1, epoch: ep, caps, prefs: Object.assign({}, p) };
+      if (action === "summary") {
+        const kind = req.kind === "mcp" ? "mcp" : req.kind === "tool" ? "tool" : null;
+        if (!kind) return { ok: false, status: "bad_request", reason: "bad_kind", epoch: ep };
+        if (kind === "tool") {
+          if (p.tool === false) return { ok: true, epoch: ep, kind, status: "disabled", reason: "entry_disabled", summary: null };
+          const v = toolDetailView(); return { ok: true, epoch: ep, kind, status: v.status, reason: v.reason || null, summary: v.summary, meta: { fetchedAt: v.fetchedAt, level: v.level, plan: v.plan, unverified: v.unverified, ambiguous: !!v.ambiguous } }; }
+        if (p.mcp === false) return { ok: true, epoch: ep, kind, status: "disabled", reason: "entry_disabled", summary: null };
+        const v = await refreshMcpUsage("demand", req.force === true);
+        return { ok: true, epoch: ep, kind, status: v.status, reason: v.reason, summary: v.summary, fetchedAt: v.fetchedAt, stale: v.stale };
+      }
+      if (action === "mcp-usage") {
+        if (p.mcp === false) return { ok: true, epoch: ep, mcpUsage: { status: "disabled", reason: "entry_disabled", summary: null, stale: false, fetchedAt: null, pending: false } };
+        const v = await refreshMcpUsage("demand", req.force === true);
+        return { ok: true, epoch: ep, mcpUsage: v };
+      }
+      if (action === "history") {
+        let winArg = null;
+        if (req.range === "custom") {
+          winArg = qdCustomWindow(req.fromMs, req.toMs);
+          if (!winArg) return { ok: false, status: "bad_request", reason: "bad_range", epoch: ep };
+        } else if (!QD_RANGES[req.range]) return { ok: false, status: "bad_request", reason: "bad_range", epoch: ep };
+        if (p.tool === false) return { ok: true, epoch: ep, status: "disabled", reason: "entry_disabled", series: [], xTime: [], xStartMs: [] };
+        const v = await fetchHistory(req.range, req.force === true, winArg);
+        return Object.assign({ ok: true, epoch: ep, range: req.range }, winArg ? { clamped: winArg.clamped } : null, v);
+      }
+      if (action === "snapshots") {
+        const op = req.op === "clear" ? "clear" : req.op === "export" ? "export" : "list";
+        const fromMs = qdNum(req.fromMs), toMs = qdNum(req.toMs);
+        if (op === "list") {
+          const days = snapshotsList(fromMs, toMs);
+          return { ok: true, epoch: ep, days, recording: p.snapshot === true, retentionDays: caps.retentionDays,
+            persistent: !!accountKey, scopeKnown: !!accountKey };
+        }
+        if (op === "export") {
+          const days = snapshotsList(fromMs, toMs).slice(0, QD_EXPORT_MAX_ROWS);
+          return { ok: true, epoch: ep, name: "zcode-mcp-quota-snapshots.json", text: JSON.stringify({ v: 1, unit: "calls", note: "Last observed value per period; cumulative snapshots, do not sum.", days }, null, 2) };
+        }
+        /* 清理只动插件自己的快照文件，且只清当前账号的条目 */
+        loadSnapshots();
+        let removed = 0;
+        if (snap.path && accountKey) {
+          for (const k of Object.keys(snap.data.days)) if (k.indexOf(accountKey + "|") === 0) { delete snap.data.days[k]; removed += 1; }
+          saveSnapshots();
+        }
+        return { ok: true, epoch: ep, removed };
+      }
+      return { ok: false, status: "bad_request", reason: "unknown_action", epoch: ep };
+    } catch (e) {
+      const code = (e && e.code) === "bad_request" ? "bad_request" : "internal";
+      return { ok: code === "bad_request", status: code === "bad_request" ? "bad_request" : "unavailable", reason: code, epoch: ep };
+    }
+  }
+
+  return {
+    detailRequest, refreshMcpUsage, fetchHistory,
+    epochValue() { return reScope(); },   // 主桥给本机查询回包盖同一个账号代际（规格 §6）
+    toolDetailView,
+    mcpUsageView() { reScope(); return quotaOn() ? mcpView() : { status: "disabled", reason: "quota_disabled", summary: null }; },
+    /* 套餐源成功结算后：仅在用户开启快照记录时顺带取一次日额度（沿用既有节奏，不新建轮询） */
+    noteSettle(st) {
+      if (!qdIsPlanState(st) || st.status !== "ok" || !prefs().snapshot || !quotaOn()) return;
+      if (st !== planState()) return;   // 只认详情当前依附的那个套餐源
+      try { const p = refreshMcpUsage("settle", false); if (p && typeof p.catch === "function") p.catch(() => { }); } catch (e) { }
+    },
+    credentialsChanged() {   // 凭据文件 / 配置变更：代际立即递增，在途结果按旧代际丢弃；缓存与冻结一并复位
+      epoch += 1;
+      resetAccountState();
+      for (const h of hist.values()) { h.fingerprint = ""; h.nextAt = 0; }
+      reScope();
+    },
+    dispose() {   // 热换 / 卸载：旧实例的在途结果按代际丢弃，在途请求立即中止，不等超时
+      epoch += 1;
+      for (const c of inflight) { try { c.abort(); } catch (e) { } }
+      inflight.clear();
+      mcp.inFlight = null; for (const h of hist.values()) h.inFlight = null;
+    },
+  };
+}
 /* ---------- 多源调度器 ---------- */
+/* 单源熔断（specs/quota-tier-circuit-breaker.md）：同一源连续 CIRCUIT_THRESHOLD 次 network_error /
+ * parse_error 即熔断，按 CIRCUIT_MS 升档（15 分 → 1 小时 → 6 小时封顶）只暂停该源的自动查询，
+ * 不拖慢、不阻塞其它源；限流、鉴权、无订阅与成功都清零计数。状态只在内存，随主进程生灭，不落盘。 */
+const CIRCUIT_THRESHOLD = 3;
+const CIRCUIT_MS = [15 * 60 * 1000, 60 * 60 * 1000, 6 * 60 * 60 * 1000];
+const FIXED_PLAN_PROVIDERS = new Map([
+  ["bigmodel", "account:bigmodel-individual-coding-plan"], ["zai", "account:zai-individual-coding-plan"],
+  ["bigmodel-team", "account:bigmodel-team-coding-plan"], ["zai-team", "account:zai-team-coding-plan"],
+  ["zcode-start", "account:bigmodel-start-plan"],
+]);
 function createQuotaClient(opts) {
   const o = opts || {};
   const env = o.env || process.env;
@@ -2632,6 +3343,16 @@ function createQuotaClient(opts) {
     return qErr("network_error", "HTTP " + status, { httpStatus: status });
   }
   async function rawFetch(url, headers, ctl, method, body) {
+    /* 资源中心自有请求字节计量（specs/resource-center-interfaces.md §A.3 rcRelay）：采样器未部署时
+     * globalThis.__zusageResmon 为 undefined，守卫直通零开销；只记方向与字节数，不记 URL/头/内容。
+     * 钩子自吞异常：额度链路不依赖 relay 实现恒不抛。 */
+    const resmon = globalThis.__zusageResmon;
+    const resmonTx = resmon && typeof resmon.tx === "function" ? (n) => { try { resmon.tx(n); } catch (e) { } } : null;
+    const resmonRx = resmon && typeof resmon.rx === "function" ? (n) => { try { resmon.rx(n); } catch (e) { } } : null;
+    if (resmonTx && body != null) {
+      /* body 契约为字符串；非字符串（异常调用方）按 JSON 长度近似字节数 */
+      resmonTx(typeof body === "string" ? Buffer.byteLength(body, "utf8") : JSON.stringify(body).length);
+    }
     const res = await fetchImpl(url, {
       method: method || "GET",
       headers: Object.assign({ accept: "application/json", "accept-encoding": "identity" }, headers),
@@ -2646,6 +3367,7 @@ function createQuotaClient(opts) {
         const step = await reader.read();
         if (step.done) break;
         chunks.push(step.value); size += step.value.length;
+        if (resmonRx) resmonRx(step.value.length);
         if (size > BODY_LIMIT) { try { ctl.abort(); } catch (e) { } throw qErr("parse_error", "response too large"); }
       }
       const buf = Buffer.alloc(size); let off = 0;
@@ -2653,6 +3375,7 @@ function createQuotaClient(opts) {
       text = buf.toString("utf8");
     } else {
       text = await res.text();
+      if (resmonRx) resmonRx(Buffer.byteLength(text, "utf8"));
       if (text.length > BODY_LIMIT) throw qErr("parse_error", "response too large");
     }
     return { status: res.status, headers: res.headers, text };
@@ -2705,17 +3428,30 @@ function createQuotaClient(opts) {
   const states = new Map();
   const byProvider = {};   // providerId → 源 id（同厂商不同 provider 也隔离）
   let wantedProviders = null;   // null 为旧渲染端单源模式；数组来自全部存活 pane 的实时选择
+  let fixedSourceIds = new Set(), fixedSourceSig = "", fixedContextIds = new Set();
 
   function adapterOf(id) { return ADAPTER_BY_ID.get(String(id).split(":")[0]); }
   let primaryId = "";        // 本 pane 会话模型归属的源（chip 主显）
   let primaryProvider = "";  // 最近一次 noteProvider 的原始 provider 串
   let seq = 0;
+  let isolatedSettled = false;   // activeSet 里发生过未通知的隔离结算：tick 循环后补一次通知
+  /* 套餐额度消耗明细（specs/quota-usage-details.md）：控制器在本函数作用域内装配，
+     偏好与运行目录由注入侧传入（缺省=功能开、快照记录关、不落盘）。 */
+  const qd = createQuotaDetailController({
+    j, states, now, quotaOn,
+    prefs: () => (typeof o.quotaDetailPrefs === "function" ? o.quotaDetailPrefs() : {}),
+    primaryId: () => primaryId,
+    runtimeDir: () => o.runtimeDir || "",
+    fetchTimeoutMs: FETCH_TIMEOUT_MS,
+    tick: () => tick(false),
+  });
 
   function stateOf(id) {
     let st = states.get(id);
     if (!st) {
       st = { id, status: "idle", reason: "", value: null, fetchedAt: 0, nextAt: 0, backoffIdx: 0,
-        fingerprint: "", epoch: 0, inFlight: null, ctl: null, lastError: "", ctx: null };
+        fingerprint: "", epoch: 0, inFlight: null, ctl: null, lastError: "", ctx: null,
+        consecutiveFails: 0, circuitUntil: 0 };
       states.set(id, st);
     }
     return st;
@@ -2753,17 +3489,29 @@ function createQuotaClient(opts) {
     return { id: "custom:" + p, ctx, provider: p };
   }
 
-  function settleError(st, ep, err) {
+  /* 熔断判定：连续失败达阈值且仍在熔断期内（到期后的半开探测期间为 false）。 */
+  function isCircuitOpen(st, t) {
+    return (st.consecutiveFails || 0) >= CIRCUIT_THRESHOLD && t < (st.circuitUntil || 0);
+  }
+  /* 结算：network_error / parse_error 连续累计，达 CIRCUIT_THRESHOLD 即熔断并按档位置 nextAt；
+   * notify=false 仅供 activeSet 的隔离结算（不触发 onUpdate，见 isolateThrow）。 */
+  function settleError(st, ep, err, notify) {
     if (ep !== st.epoch) return;   // 代际守卫：源凭据/身份已切换，旧响应丢弃
     const code = err && err.code || "network_error";
+    const t = now();
     st.lastError = String(err && err.message || code).slice(0, 120);
     st.status = code;
+    if (code === "network_error" || code === "parse_error") st.consecutiveFails = (st.consecutiveFails || 0) + 1;
+    else { st.consecutiveFails = 0; st.circuitUntil = 0; }   // 限流/鉴权/无订阅/其它结果清零，各自既有规则不变
     if (code === "auth_failed" || code === "no_plan") st.nextAt = Infinity;
-    else if (code === "parse_error") st.nextAt = now() + PARSE_BACKOFF_MS;
-    else if (code === "rate_limited") st.nextAt = now() + (err.retryAfterMs || 60 * 1000);
-    else st.nextAt = now() + BACKOFF_MS[Math.min(st.backoffIdx++, BACKOFF_MS.length - 1)];
+    else if (code === "rate_limited") st.nextAt = t + (err.retryAfterMs || 60 * 1000);
+    else if (st.consecutiveFails >= CIRCUIT_THRESHOLD) {   // 本次结算即达阈值：熔断，不再走原退避阶梯
+      st.circuitUntil = t + CIRCUIT_MS[Math.min(st.consecutiveFails - CIRCUIT_THRESHOLD, CIRCUIT_MS.length - 1)];
+      st.nextAt = st.circuitUntil;
+    } else if (code === "parse_error") st.nextAt = t + PARSE_BACKOFF_MS;
+    else st.nextAt = t + BACKOFF_MS[Math.min(st.backoffIdx++, BACKOFF_MS.length - 1)];
     log("quota settle:", st.id, code, st.lastError);
-    if (onUpdate) onUpdate();
+    if (onUpdate && notify !== false) onUpdate();
   }
   function settleOk(st, ep, value) {
     if (ep !== st.epoch) return;
@@ -2772,11 +3520,34 @@ function createQuotaClient(opts) {
     st.status = "ok";
     st.lastError = "";
     st.backoffIdx = 0;
+    st.consecutiveFails = 0;
+    st.circuitUntil = 0;   // 成功即闭合熔断
     const a = adapterOf(st.id);
     st.nextAt = now() + (a && a.kind === "balance" ? TTL_BALANCE_MS : TTL_MS);
+    qd.noteSettle(st);   // 套餐额度消耗明细：仅用户开启快照记录时顺带取官方 MCP 日额度
     if (onUpdate) onUpdate();
   }
 
+  /* 强隔离（单源熔断规格）：某源同步抛错（resolveCred 或调度内部）只记一条日志、按一次 network_error
+   * 结算记到该源，循环继续处理其余源。异常原文可能夹带配置片段，不进 view 与日志（固定文案）。
+   * isolateTick：tick 循环 / refreshSource 的逐源包装，本次就是一次尝试，无条件结算并通知；
+   * isolateThrow：activeSet 重评路径（处在 view 推送内，不通知），只在到期的那次尝试计一次，
+   * 防推送节奏累加计数；tick 循环后补一次通知。
+   * 熔断期内的同步抛错不算一次请求尝试（见 isolateThrow 内注释）。 */
+  function isolateTick(adapter, st, force) {
+    try { return tickSource(adapter, st, force); }
+    catch (e) { isolateThrow(st, true, force); return false; }
+  }
+  function isolateThrow(st, notify, force) {
+    if (!notify && now() < st.nextAt) return false;
+    /* 熔断期内不结算、不升档，按熔断门同款拦回到期探测：credentialsChanged 会把熔断中的源 nextAt 置 0，而下一拍
+     * 先到 resolveCred 才到 tickSource 的熔断门（指纹要凭它才算得出），在这里结算会让没发请求的源一路升档到 6 小时。
+     * 抛错时无从判定换没换 key，按指纹未变处理；force（手动刷新）与到期后的那次探测照常结算。 */
+    if (!force && isCircuitOpen(st, now())) { st.nextAt = st.circuitUntil; return false; }
+    settleError(st, st.epoch, qErr("network_error", "internal error"), notify);
+    if (!notify) isolatedSettled = true;
+    return true;
+  }
   function startFetch(adapter, st) {
     st.epoch += 1;
     const ep = st.epoch;
@@ -2795,8 +3566,8 @@ function createQuotaClient(opts) {
     })()
       .catch((e) => {
         const target = e && e.st || st;
-        if (e && e.code === "no_plan") { if (ep === target.epoch) { target.status = "no_plan"; target.nextAt = Infinity; target.lastError = "no plan"; if (onUpdate) onUpdate(); } return; }
-        if (e && e.code === "unsupported") { if (ep === target.epoch) { target.status = "unsupported"; target.reason = e.reason || "gateway"; target.value = null; target.lastError = ""; target.nextAt = now() + PARSE_BACKOFF_MS; if (onUpdate) onUpdate(); } return; }
+        if (e && e.code === "no_plan") { if (ep === target.epoch) { target.status = "no_plan"; target.consecutiveFails = 0; target.circuitUntil = 0; target.nextAt = Infinity; target.lastError = "no plan"; if (onUpdate) onUpdate(); } return; }
+        if (e && e.code === "unsupported") { if (ep === target.epoch) { target.status = "unsupported"; target.reason = e.reason || "gateway"; target.value = null; target.lastError = ""; target.consecutiveFails = 0; target.circuitUntil = 0; target.nextAt = now() + PARSE_BACKOFF_MS; if (onUpdate) onUpdate(); } return; }
         settleError(target, ep, e);
       })
       .finally(() => { clearTimeout(kill); });
@@ -2815,6 +3586,7 @@ function createQuotaClient(opts) {
     if (((j.secrets.sources || {})[adapter.id] || {}).enabled === false) return false;
     const t = now();
     if (st.inFlight) return false;
+    if (force) { st.consecutiveFails = 0; st.circuitUntil = 0; }   // 手动刷新：清零熔断后立即发请求，绕过熔断与一切退避
     if (!force && t < st.nextAt) return false;
     const ctx = st.ctx;
     if (!ctx) {
@@ -2839,10 +3611,13 @@ function createQuotaClient(opts) {
     if (cred.fingerprint !== st.fingerprint) {
       st.fingerprint = cred.fingerprint;
       st.backoffIdx = 0;
+      st.consecutiveFails = 0;   // 换 key 立即解冻熔断
+      st.circuitUntil = 0;
       if (st.status === "auth_failed" || st.status === "no_plan" || (st.status === "unsupported" && st.reason === "gateway")) st.status = "idle";
       st.nextAt = 0;
     }
     if (!force && (st.status === "auth_failed" || st.status === "no_plan")) return false;
+    if (!force && isCircuitOpen(st, t)) { st.nextAt = st.circuitUntil; return false; }   // 熔断期内非强制拍不发请求（挡住 credentialsChanged 等置 nextAt=0 的唤醒）；到期后放行一次探测，升降由结算定
     /* 凭据刚就绪（钥匙串密钥到位、用户补了 key）：离开「未配置」，无论 token 是否临期——
      * 否则临期早退会把上一拍的 decrypt 失败状态原样留在面板上 */
     if (st.status === "not_configured") { st.status = "idle"; st.reason = ""; st.lastError = ""; }
@@ -2861,7 +3636,7 @@ function createQuotaClient(opts) {
     st.epoch += 1;
     if (st.ctl) { try { st.ctl.abort(); } catch (e) { } }
     Object.assign(st, { status, reason: "", value: null, fetchedAt: 0, nextAt: 0,
-      backoffIdx: 0, fingerprint: "", cred: null, ctl: null, inFlight: null, lastError: "" });
+      backoffIdx: 0, fingerprint: "", cred: null, ctl: null, inFlight: null, lastError: "", consecutiveFails: 0, circuitUntil: 0 });
   }
 
   /* 活跃源集合：primary + 全部可解析的零配置适配器 + secrets 显式启用的配置适配器 */
@@ -2869,8 +3644,9 @@ function createQuotaClient(opts) {
     j.secrets = readSecrets();
     const set = new Map();
     const wanted = wantedProviders === null ? [primaryProvider] : wantedProviders;
-    for (const providerId of wanted) {
-      const id = byProvider[providerId] || "";
+    const wantedIds = new Set(wanted.map((providerId) => byProvider[providerId] || ""));
+    for (const id of fixedContextIds) wantedIds.add(id);
+    for (const id of wantedIds) {
       if (id === "team") {
         const st = stateOf(id);
         if (st.status !== "unsupported") setState(st, { status: "unsupported", reason: "team" });
@@ -2890,7 +3666,7 @@ function createQuotaClient(opts) {
        * 会重复请求同一端点（secrets 键被两者共用），账户源已覆盖该厂商。 */
       let vendorCovered = false;
       for (const k of set.keys()) if (k.indexOf(a.id + ":") === 0) { vendorCovered = true; break; }
-      if (vendorCovered) continue;
+      if (vendorCovered && !fixedSourceIds.has(a.id)) continue;
       const secCfg = (j.secrets.sources || {})[a.id] || {};
       const enabledCfg = secCfg.enabled === true;
       const hasEnv = a.envKeys.some((key) => !!j.env[key]);
@@ -2919,8 +3695,16 @@ function createQuotaClient(opts) {
          * 禁用（enabled=false）与凭据失效（resolveCred 空）的撤销在各自分支执行。 */
         if (id.indexOf(":") < 0) deactivateSource(st, "not_configured");
       } else if (set.has(id) && st.ctx) {
-        const cred = a.resolveCred(j, st.ctx);
-        if (!cred || cred.decryptFailed) {
+        let cred = null, threw = false;
+        try { cred = a.resolveCred(j, st.ctx); }
+        catch (e) {
+          /* 强隔离：单源 resolveCred 同步抛错只按一次 network_error 记到该源（不外抛、不撤销——凭据
+           * 未必失效），循环继续处理其余源；重评路径不通知、只在到期的那次尝试计一次（见 isolateThrow）。 */
+          threw = true;
+          isolateThrow(st, false);
+        }
+        if (threw) { /* 已结算，保留在集 */ }
+        else if (!cred || cred.decryptFailed) {
           deactivateSource(st, "not_configured");
           if (cred && cred.decryptFailed) {
             st.reason = "decrypt";
@@ -2939,17 +3723,50 @@ function createQuotaClient(opts) {
     void ensureDefaultV2Key();   // v2 密钥缓存预热：已缓存/在途时为廉价空转（memoize）
     const qOn = quotaOn();
     const set = activeSet();   // 撤销/禁用重评始终执行；额度关时只停联网查询
-    if (qOn) for (const { a, st } of set.values()) if (tickSource(a, st, force)) started++;
+    const settledInSet = isolatedSettled;   // 本轮 activeSet 的隔离结算未通知：循环后补一次
+    isolatedSettled = false;
+    if (qOn) for (const { a, st } of set.values()) if (isolateTick(a, st, force)) started++;   // 强隔离：单源同步抛错只记到该源，循环继续
     tickReset(force);
+    if (settledInSet && onUpdate) onUpdate();
     return started;
   }
 
-  function rememberProvider(providerId) {
+  function resolvedProviderSource(providerId) {
     const r = resolvePrimary(providerId);
     if (r.id && providerId.indexOf("account:") !== 0 && r.id.indexOf(":") < 0) {
       r.id += ":" + providerId;
     }
-    byProvider[providerId] = r.id || "";
+    return r;
+  }
+
+  function rememberProvider(providerId) {
+    const source = resolvedProviderSource(providerId);
+    byProvider[providerId] = source.id || "";
+    return rememberSource(source);
+  }
+
+  function rememberFixedSources() {
+    fixedContextIds = new Set();
+    for (const id of fixedSourceIds) {
+      const colon = id.indexOf(":");
+      const provider = colon < 0 ? FIXED_PLAN_PROVIDERS.get(id) : id.slice(colon + 1);
+      if (!provider) continue;   // 裸配置源仍由 activeSet 的启用与凭据规则决定
+      const source = resolvedProviderSource(provider);
+      if (source.id === id && source.ctx) {
+        rememberSource(source);
+        fixedContextIds.add(id);
+        continue;
+      }
+      const previous = states.get(id);
+      if (previous) {
+        deactivateSource(previous, "unsupported");
+        previous.ctx = null;
+        previous.contextStamp = "";
+      }
+    }
+  }
+
+  function rememberSource(r) {
     if (!r.id || r.id === "team") return r;
     const st = stateOf(r.id);
     const contextStamp = sha16(JSON.stringify(r.ctx || null));
@@ -2966,6 +3783,8 @@ function createQuotaClient(opts) {
       st.lastError = "";
       st.fingerprint = "";
       st.backoffIdx = 0;
+      st.consecutiveFails = 0;
+      st.circuitUntil = 0;
       st.nextAt = 0;
     }
     return r;
@@ -2978,6 +3797,11 @@ function createQuotaClient(opts) {
     const cfg = a ? ((j.secrets.sources || {})[a.id] || {}) : {};
     const v = { status: cfg.enabled === false ? "disabled" : st.status, reason: st.reason, fetchedAt: st.fetchedAt,
       stale: !!(st.fetchedAt && t - st.fetchedAt > ttl), error: st.lastError };
+    /* 等级与熔断（additive，旧渲染端判空不渲染）：tier 取适配器等级，复合源经 adapterOf 解析，缺 tier 按 experimental */
+    v.tier = (a && a.tier) || "experimental";
+    v.consecutiveFails = st.consecutiveFails || 0;
+    v.circuitUntil = st.circuitUntil || 0;
+    v.circuitOpen = isCircuitOpen(st, t);
     if (cfg.enabled === false) return v;
     v.busy = !!st.inFlight;
     if (st.value) {
@@ -3201,23 +4025,31 @@ function createQuotaClient(opts) {
 
   const client = {
     tick,
-    refresh() { v2KeyRetryNow(); return tick(true) > 0; },   // 用户显式刷新：越过 v2 密钥冷却/失配限频
+    refresh() {   // 用户显式刷新：越过 v2 密钥冷却/失配限频；官方 MCP 日额度顺带刷新一次：manual 模式越过 TTL，仍受退避 / retry-after / 冻结约束
+      v2KeyRetryNow();
+      const started = tick(true) > 0;
+      try { const p = qd.refreshMcpUsage("manual", false); if (p && typeof p.catch === "function") p.catch(() => { }); } catch (e) { }
+      return started;
+    },
+    /* 套餐额度消耗明细：只读动作统一入口（主桥 quota-detail-* 前缀转发到这里；io 注入 Python 与路径） */
+    detailRequest(req, io) { return qd.detailRequest(req, io); },
+    detailEpoch() { return qd.epochValue(); },   // 本机查询（主桥起 Python）回包用的账号代际
     pokeReset,
     /* 千问设备码登录（issue #399）：saveSecrets 由注入侧传入（writeQuotaSecrets），
      * 登录完成持久化并触发 credentialsChanged 解冻；未传（旧装配/测试）时 start 报不可用。 */
     qianwenSignInStart: () => Promise.resolve({ ok: false, error: "sign-in unavailable" }),
     qianwenSignInState: () => ({ ok: false, error: "sign-in unavailable" }),
     qianwenSignInCancel: () => { },
-    refreshSource(id) {   // 厂商按钮刷新该厂商各账户；chip 的完整源 id 只刷新本账户
+    refreshSource(id, exact) {   // 厂商按钮刷新各账户；浮窗与复合源只刷新所选账户
       const a = adapterOf(id);
       if (!a) return false;
       v2KeyRetryNow();
       let started = false;
-      if (String(id).indexOf(":") >= 0) {
+      if (exact === true || String(id).indexOf(":") >= 0) {
         const st = states.get(id);
-        if (st) started = tickSource(a, st, true);
+        if (st) started = isolateTick(a, st, true);
       } else {
-        for (const st of states.values()) if (adapterOf(st.id) === a) started = tickSource(a, st, true) || started;
+        for (const st of states.values()) if (adapterOf(st.id) === a) started = isolateTick(a, st, true) || started;
       }
       return started;
     },
@@ -3231,9 +4063,18 @@ function createQuotaClient(opts) {
       primaryId = r.id;
       primaryCtx = r.ctx || null;
     },
-    setProviders(providerIds) {
+    setProviders(providerIds, pinnedSourceIds) {
       const next = Array.from(new Set((Array.isArray(providerIds) ? providerIds : [])
         .filter((p) => typeof p === "string" && p.length > 0 && p.length <= 160 && !/[\x00-\x1f\x7f]/.test(p))));
+      const fixed = new Set((Array.isArray(pinnedSourceIds) ? pinnedSourceIds : [])
+        .filter((id) => typeof id === "string" && id.length <= 256 && !/[\x00-\x1f\x7f]/.test(id) &&
+          /^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(id) && adapterOf(id)));
+      const fixedSig = JSON.stringify(Array.from(fixed).sort());
+      if (fixedSourceSig !== fixedSig) {
+        fixedSourceSig = fixedSig;
+        fixedSourceIds = fixed;
+        rememberFixedSources();
+      }
       const ids = new Set();
       for (const p of next) ids.add(rememberProvider(p).id);
       for (const p of Object.keys(byProvider)) if (!next.includes(p)) delete byProvider[p];
@@ -3242,7 +4083,7 @@ function createQuotaClient(opts) {
       primaryCtx = primaryId ? stateOf(primaryId).ctx : null;
       wantedProviders = next;
       for (const [id, st] of states) {
-        if (id.indexOf(":") < 0 || ids.has(id) || !st.inFlight) continue;
+        if (id.indexOf(":") < 0 || ids.has(id) || fixedContextIds.has(id) || !st.inFlight) continue;
         st.epoch += 1;
         if (st.ctl) st.ctl.abort();
         st.inFlight = null;
@@ -3258,6 +4099,7 @@ function createQuotaClient(opts) {
        * 由它统一处理——直接用 resolvePrimary 裸写 byProvider 会把厂商内复合源坍缩成
        * 裸家族源，丢账户隔离（多账户中转串显，实测）。 */
       for (const provider of registered) rememberProvider(provider);
+      rememberFixedSources();
       if (primaryProvider) {
         primaryId = byProvider[primaryProvider] || "";
         const st = primaryId ? states.get(primaryId) : null;
@@ -3269,7 +4111,9 @@ function createQuotaClient(opts) {
        * ok 态保持 TTL——指纹在其自然到期重查时校验，避免一次 secrets 写入全源冗余刷新。 */
       for (const st of states.values()) {
         if (st.nextAt === Infinity || st.status === "not_configured" || (st.cred && st.cred.source === "host")) st.nextAt = 0;
+        if (isCircuitOpen(st, now())) st.nextAt = 0;   // 熔断中：凭据/配置可能已换，交 tickSource 指纹分支判定（指纹未变仍被熔断门拦回）
       }
+      qd.credentialsChanged();
       if (resetGateOpen()) for (const famConf of RESET_FAMILIES) {
         const st = resetStates.get(famConf.fam);
         if (!st) continue;
@@ -3285,6 +4129,8 @@ function createQuotaClient(opts) {
         if (st && (st.status === "no_plan" || st.status === "network_error")) {
           st.status = "idle";
           st.nextAt = 0;   // 估算就绪：立即重查（首次启用早于首个快照的自我冻结修复）
+          st.consecutiveFails = 0;   // 新账本到位等同数据源更换：清零熔断
+          st.circuitUntil = 0;
         }
       }
     },
@@ -3300,7 +4146,10 @@ function createQuotaClient(opts) {
         level: prim.level, plan: prim.plan, balance: prim.balance,
         windows: prim.windows, tools: prim.tools, models: prim.models, ledger: prim.ledger,
         label: prim.label, kind: prim.kind, subscription: prim.subscription, quotaSummary: prim.quotaSummary,
+        tier: prim.tier, circuitOpen: prim.circuitOpen, circuitUntil: prim.circuitUntil, consecutiveFails: prim.consecutiveFails,
       });
+      /* 套餐额度消耗明细：账号额度摘要随快照下发（与 chip 同一次 quota/limit 响应；旧渲染端忽略） */
+      if (quotaOn()) { out.toolDetail = qd.toolDetailView(); out.mcpUsage = qd.mcpUsageView(); }
       if (resetGateOpen()) {   // v135：重置卡独立字段（关开关不暴露旧值，fail-closed）
         const t = now(), resets = {};
         for (const famConf of RESET_FAMILIES) {
@@ -3319,15 +4168,26 @@ function createQuotaClient(opts) {
     },
     sourcesConfig() {   // ⚙ 面板数据源列表（不回显凭据值）
       resetGateOpen();   // 宿主切换开关时先广播设置，及时中止关闭的 reset 链
-      activeSet();
+      const active = activeSet();
       const list = [];
       for (const a of ADAPTERS) {
         if (a.id === "custom") continue;
         const cfg = (j.secrets.sources || {})[a.id] || {};
         const accounts = Array.from(states.values()).filter((st) => adapterOf(st.id) === a && st.ctx);
         const st = accounts.find((entry) => entry.status === "ok") || accounts[0] || states.get(a.id);
+        /* 熔断字段取该适配器下正在熔断的源，不取上面那一个代表状态：复合源（同适配器多账户）里
+         * 另一个账户熔断时，面板这一行同样要出提示与「立即重试」（按钮本来就刷新该厂商各账户）；
+         * 多个账户同时熔断时取到期最晚的那个——提示写的是「全部恢复」的时间，不会先显示一个较早的再跳变 */
+        const circuitSt = accounts.reduce((latest, entry) => (
+          isCircuitOpen(entry, now()) && (!latest || entry.circuitUntil > latest.circuitUntil) ? entry : latest), null) || st;
         list.push({
           id: a.id, label: a.label, kind: a.kind, defaultOn: a.defaultOn, unverified: !!a.unverified,
+          /* 等级/熔断/在集（additive）：⚙ 面板「实验性」徽标、熔断提示与列表排序（在用置顶）用；旧渲染端判空不渲染 */
+          tier: a.tier || "experimental",
+          active: Array.from(active.keys()).some((key) => adapterOf(key) === a),
+          circuitOpen: !!(circuitSt && isCircuitOpen(circuitSt, now())),
+          circuitUntil: (circuitSt && circuitSt.circuitUntil) || 0,
+          consecutiveFails: (circuitSt && circuitSt.consecutiveFails) || 0,
           enabled: cfg.enabled !== false && (a.defaultOn || cfg.enabled === true),
           credentialFields: a.id === "mimo" ? ["cookie"] : a.id === "volcano" ? ["accessKeyId", "secretAccessKey"] : a.id === "scnet" ? ["planCredits", "planStart"] : (a.id === "anthropic" || a.id === "qianwen") ? ["token"] : ["apiKey"],
           keyConfigured: !!(cfg.apiKey || cfg.cookie || cfg.token || cfg.accessKeyId ||
@@ -3349,6 +4209,7 @@ function createQuotaClient(opts) {
     },
     secretsPath,
     dispose() {
+      qd.dispose();
       client.disposeQianwenFlow();   // 千问登录流随实例销毁（在途轮询按 gen 自弃）
       for (const st of states.values()) {
         if (st.ctl) { try { st.ctl.abort(); } catch (e) { } }
@@ -3382,6 +4243,12 @@ module.exports = {
   v2KeyRetryNow,
   jwtExpMs,
   normalizeQuotaBody,
+  normalizeMcpUsageBody,       // 套餐额度消耗明细（specs/quota-usage-details.md）
+  normalizeCreditUsageDetail,
+  qdSelectToolLimit,
+  qdToolSummary,
+  createQuotaDetailController,   // 供测试直接装配控制器（结算去重等内部路径）
+  QD_RANGES,
   normalizeZcodeStartBalance,
   normalizeResetStatus,
   normalizeResetList,
@@ -3407,6 +4274,8 @@ module.exports = {
     return null;
   },
   TTL_MS,
+  CIRCUIT_THRESHOLD,
+  CIRCUIT_MS,
   RESET_TTL_MS,
   RESET_LIST_TTL_MS,
   RESET_POKE_GAP_MS,

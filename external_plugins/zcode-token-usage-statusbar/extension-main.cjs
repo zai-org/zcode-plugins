@@ -15,9 +15,13 @@ const RUNTIME_DIR = process.env.ZUSAGE_PLUGIN_RUNTIME || path.join(os.homedir(),
 const OPEN_REQ_DIR = RUNTIME_DIR;
 const OPEN_REQ_FILE = "ext-open-request.json";
 const CAPTURE_FILE = "req-capture.json";
+const CONFIG_FILE = "config.json";
 const INSIGHTS_STATE_URI = "ui://zcode-token-usage-statusbar/insights/state";
 const CONTEXT_STATE_URI = "ui://zcode-token-usage-statusbar/context/state";
 const STALE_OPEN_REQ_MS = 15000;
+/* 唤起请求轮询兜底的周期（specs/zero-patch-mode.md §3）：fs.watch 之外的兜底，10 秒一拍，
+ * 激活时读一次；watcher 报 error 时另立即补一拍。 */
+const OPEN_REQ_POLL_MS = 10000;
 /* 会话 id 的形状：ext-open-request.json 文件链与 zusage_open_context 工具入参同一道门
  * （与主桥写请求文件前的校验同款正则）。 */
 const SESSION_ID_RE = /^sess_[A-Za-z0-9_-]{1,120}$/;
@@ -83,6 +87,13 @@ function readCaptureConfig(configPath) {
 function writeCaptureConfig(configPath, enabled) {
   writeJsonAtomic(configPath, { enabled: enabled === true });   // 与 readCaptureConfig 同样严格：只有布尔 true 才写开启
   return readCaptureConfig(configPath);
+}
+
+/* 侧边栏「上下文洞察」入口开关（specs/context-insights-extension.md §12）：运行目录 config.json 的
+ * insights_entry_enabled 只有布尔 false 才隐藏左侧主导航的条目；缺字段与其它值（"false" 字符串、0、null）、
+ * 缺失或损坏的配置一律显示。 */
+function insightsEntryHidden(cfg) {
+  return Boolean(cfg && typeof cfg === "object" && cfg.insights_entry_enabled === false);
 }
 
 /* context_browser 入参 → zusage.py session-browser 的选项（单个 JSON 位置参数）：
@@ -423,15 +434,19 @@ function revealOrOpenFolder(rawPath, { allowedRoots = [], platform = process.pla
 /* 解释器候选与主桥同源（inject-main.cjs readCfg）：运行目录 config.json 的 python_path 优先——安装与
  * 每次 SessionStart 都把 sys.executable 写回它，一定指向带 sqlite3 的那个解释器，状态条与 hooks 走的
  * 就是它；配置里没有时先试主桥的平台默认（Windows 是 python、其它是 python3），再按 hooks 的回退链
- * （hooks/hooks.json 在所有平台都是 python3 → python → py -3）补齐其余候选。此前这里是一套自写的
- * python → python3 且只认 ENOENT：Windows 上 PATH 里的 python 常是应用商店的占位别名——能启动、不报
- * ENOENT，退出码 9009 并提示去商店安装——于是状态条与 hooks 正常、洞察页和上下文页却没有数据。 */
+ * （hooks/hooks.json 全平台同一串 zcode-python → python3 → python → py -3；本候选链为 Windows 把主桥
+ * 平台默认 python 排到 python3 前，其余平台按 hooks 链序）补齐其余候选。
+ * 此前这里是一套自写的 python → python3 且只认 ENOENT：Windows 上 PATH 里的 python 常是应用商店的
+ * 占位别名——能启动、不报 ENOENT，退出码 9009 并提示去商店安装——于是状态条与 hooks 正常、洞察页
+ * 和上下文页却没有数据。zcode-python 打头是为「机器没有独立安装 Python」的形态（PATH 里 python3/python
+ * 都是商店存根、也没有 py 启动器，旧链三个候选全部失败）：有 zcode-python 的宿主（3.19.0+ 预装工具就绪）
+ * 挂不上它就是 ENOENT，照样让位给后面的用户解释器，互不干扰。 */
 function pythonCandidates(runtimeDir, platform = process.platform) {
   const candidates = [];
   const cfg = readJsonSafe(path.join(runtimeDir, "config.json"));
   const configured = cfg && typeof cfg.python_path === "string" ? cfg.python_path.trim() : "";
   if (configured) candidates.push([configured]);
-  const chain = platform === "win32" ? [["python"], ["python3"], ["py", "-3"]] : [["python3"], ["python"], ["py", "-3"]];
+  const chain = platform === "win32" ? [["zcode-python"], ["python"], ["python3"], ["py", "-3"]] : [["zcode-python"], ["python3"], ["python"], ["py", "-3"]];
   for (const c of chain) {
     if (!candidates.some((x) => x.join(" ") === c.join(" "))) candidates.push(c);
   }
@@ -504,8 +519,10 @@ async function activate(ctx) {
   let currentSessions = [];
   let watcher = null;
   let watchTimer = null;
+  let insightsTimer = null;   // 入口开关的防抖定时器：停用时清掉
   let pollTimer = null;
   let disposed = false;
+  const pollMs = OPEN_REQ_POLL_MS;   // 轮询周期：激活时读一次
   const warmTimers = new Set();   // 视图打开后的洞察预热定时器：停用时统一清掉，且不拖住进程
 
   const uiStatePath = path.join(ctx.extension.dataPath, STATE_FILE);
@@ -521,6 +538,23 @@ async function activate(ctx) {
     const list = await ctx.workbench.visibleSessions();
     if (Array.isArray(list)) currentSessions = list;
   } catch { /* host-unavailable */ }
+
+  /* 侧边栏「上下文洞察」入口的可见性（specs/context-insights-extension.md §12）。宿主的插槽动态值只在内存里
+   * （停用与进程重启即清空），所以每次激活都按当前配置重打；运行中由 watcher 与轮询盯 config.json（见
+   * scheduleInsightsEntry），改了就再打，不用重启 ZCode。只藏这一个条目：视图、命令与唤起链都照常注册。
+   * 激活时读不出配置（缺失、损坏）按显示处理；之后某一次读不出则保持现状——配置正写到一半时，不因一次
+   * 读失败把入口闪回去。恢复显示打 visible:null（清除覆盖），值没变不发补丁；宿主拒收时同样保持原状。 */
+  let insightsEntryHiddenNow = false;
+  function applyInsightsEntry() {
+    const cfg = readJsonSafe(path.join(OPEN_REQ_DIR, CONFIG_FILE));
+    const hidden = cfg === null ? insightsEntryHiddenNow : insightsEntryHidden(cfg);
+    if (hidden === insightsEntryHiddenNow) return;
+    try {
+      ctx.slots.update("insights", { visible: hidden ? false : null }, "app");
+      insightsEntryHiddenNow = hidden;
+    } catch { /* ignore */ }
+  }
+  applyInsightsEntry();
 
   if (!uiState.insightsSeen) {
     try {
@@ -874,6 +908,7 @@ async function activate(ctx) {
 
   let openReqMtime = -1;
   let openReqSeeded = false;
+  let lastErrorPollAt = 0;   // 上一次由 watcher error 触发的补轮询时刻
   function scheduleOpenRequest() {
     if (watchTimer) clearTimeout(watchTimer);
     watchTimer = setTimeout(() => {
@@ -881,12 +916,23 @@ async function activate(ctx) {
       void processOpenRequestFile();
     }, 30);
   }
-  /* 轮询兜底：Windows 上 fs.watch 可能漏事件，报过 error 之后更是不再派发——每 3 秒比对一次请求文件的
-   * mtime（异步 stat，不阻塞扩展进程的事件循环），watcher 不在场时顺带重建。
+  /* 入口开关的防抖：watcher 事件走这里，30ms 内合并后读一次配置，值没变时 applyInsightsEntry 不发补丁。
+   * 轮询不走这里而是每拍直接重读（pollOpenRequest）——既是兜底就不能被密集事件挂起的防抖往后推；轮询也不比对
+   * config.json 的 mtime：时钟粒度粗的文件系统上同一粒度内的连续两次写入 mtime 相同，比对会漏掉第二次。 */
+  function scheduleInsightsEntry() {
+    if (insightsTimer) clearTimeout(insightsTimer);
+    insightsTimer = setTimeout(() => {
+      insightsTimer = null;
+      applyInsightsEntry();
+    }, 30);
+  }
+  /* 轮询兜底：Windows 上 fs.watch 可能漏事件，报过 error 之后更是不再派发——每 10 秒（OPEN_REQ_POLL_MS）
+   * 比对一次请求文件的 mtime（异步 stat，不阻塞扩展进程的事件循环），watcher 不在场时顺带重建。
    * 激活时已在的请求文件不当成新请求（否则扩展进程在一次点击后 15 秒内重启会把那次打开重放一遍：
    * processOpenRequestFile 只拒绝 15 秒前的请求，lastHandledReqId 只在内存里）：轮询这条路上它的
    * mtime 只作种子；真正的门是 seedOpenRequest 记下的 id，watcher 路径同样被它去重。 */
   function pollOpenRequest() {
+    applyInsightsEntry();   // 入口开关每拍直接重读一次配置：轮询是兜底，不走防抖（密集事件可能把防抖一直往后推）
     fs.stat(path.join(OPEN_REQ_DIR, OPEN_REQ_FILE), (err, st) => {
       if (disposed) return;
       if (!watcher) startOpenRequestWatcher(false);
@@ -902,14 +948,22 @@ async function activate(ctx) {
     try {
       if (ensureDir) fs.mkdirSync(OPEN_REQ_DIR, { recursive: true });
       const w = fs.watch(OPEN_REQ_DIR, (_eventType, filename) => {
-        if (filename && filename !== OPEN_REQ_FILE) return;
-        scheduleOpenRequest();
+        // 有的平台 filename 给 null：两个文件都查一遍
+        if (!filename || filename === CONFIG_FILE) scheduleInsightsEntry();
+        if (!filename || filename === OPEN_REQ_FILE) scheduleOpenRequest();
       });
       watcher = w;
       w.on("error", () => {
         // 报 error 后 watcher 不再派发事件：关掉，留给轮询去重建
         if (watcher === w) watcher = null;
         try { w.close(); } catch { /* ignore */ }
+        // 周期已是 10 秒：error 之后立即补一次轮询（核对请求文件并重建监听），不让这个周期里的
+        // 唤起请求干等。一个周期内只补这一次：刚重建又报错的 watcher 不再连环触发，否则
+        // error → 重建 → error 会转成忙循环，那种情况交给周期轮询去重建。不是快轮询档。
+        if (Date.now() - lastErrorPollAt >= pollMs) {
+          lastErrorPollAt = Date.now();
+          pollOpenRequest();
+        }
       });
     } catch { /* 目录暂不可用：轮询时再试 */ }
   }
@@ -924,7 +978,7 @@ async function activate(ctx) {
   })();
   startOpenRequestWatcher(true);
   pollOpenRequest();   // 激活即取一次种子
-  pollTimer = setInterval(pollOpenRequest, 3000);
+  pollTimer = setInterval(pollOpenRequest, pollMs);
   if (pollTimer.unref) pollTimer.unref();
 
   return {
@@ -935,6 +989,10 @@ async function activate(ctx) {
       if (watchTimer) {
         clearTimeout(watchTimer);
         watchTimer = null;
+      }
+      if (insightsTimer) {
+        clearTimeout(insightsTimer);
+        insightsTimer = null;
       }
       if (pollTimer) {
         clearInterval(pollTimer);

@@ -1,6 +1,6 @@
 {
   "name": "zcode-token-usage-statusbar",
-  "version": "1.5.26",
+  "version": "1.5.29",
   "description": "ZCode token usage query via the token_usage MCP tool, /usage command, and skill (reads the local usage DB). Auto-installs the desktop floating usage status bar whenever the client is not injected (always on; legacy auto-install config keys are no longer read; /uninstall-overlay blocks re-injection; modifies app.asar - fully quit and reopen ZCode to take effect). Appends a per-answer rate line at the end of each reply (rendered deterministically via the renderer bridge; tok/s, TTFT, output tokens).",
   "author": {
     "name": "xhwxt/ByteRax"
@@ -102,6 +102,7 @@
       "plugins/zcode-token-usage-statusbar/README.md",
       "plugins/zcode-token-usage-statusbar/commands/context.md",
       "plugins/zcode-token-usage-statusbar/commands/install-overlay.md",
+      "plugins/zcode-token-usage-statusbar/commands/resource-monitor.md",
       "plugins/zcode-token-usage-statusbar/commands/uninstall-overlay.md",
       "plugins/zcode-token-usage-statusbar/commands/zusage-doctor.md",
       "plugins/zcode-token-usage-statusbar/commands/usage.md",
@@ -128,6 +129,7 @@
       "plugins/zcode-token-usage-statusbar/model-puller.cjs",
       "plugins/zcode-token-usage-statusbar/release_unpack.py",
       "plugins/zcode-token-usage-statusbar/renderer_bridge.py",
+      "plugins/zcode-token-usage-statusbar/resmon_tool.py",
       "plugins/zcode-token-usage-statusbar/restart_notice.py",
       "plugins/zcode-token-usage-statusbar/runtime_lock.py",
       "plugins/zcode-token-usage-statusbar/skills/zcode-token-usage/SKILL.md",

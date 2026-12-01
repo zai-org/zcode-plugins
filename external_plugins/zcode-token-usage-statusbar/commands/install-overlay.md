@@ -7,7 +7,7 @@ description: 自动安装失败时手动安装/更新本机 ZCode 悬浮用量�
 
     python3 "<插件根目录>/overlay_install.py" install
 
-Windows 上 `python3` 可能是 Microsoft Store 存根（静默失败），依次改用 `python`、`py -3`；macOS/Linux 用 `python3`。安装器（patch_install/monitor）打印的手动命令已带真实解释器绝对路径，照抄最稳。
+解释器依次尝试 `zcode-python`、`python3`、`python`、`py -3`：`zcode-python` 是 ZCode 桌面 3.19.0+ 自带的托管解释器，机器没有独立安装 Python 时（Windows 的 `python3`/`python` 是 Microsoft Store 存根：能启动、退出码 9009、零输出，也没有 `py` 启动器）只有它能跑通；macOS/Linux 用 `python3`。安装器（patch_install/monitor）打印的手动命令已带真实解释器绝对路径，照抄最稳。
 
 结果处理（按以下优先级，不能仅凭退出码为 0 判断需要重启）：
 

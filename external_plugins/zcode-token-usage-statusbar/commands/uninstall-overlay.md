@@ -7,7 +7,7 @@ description: 从本机 ZCode 桌面客户端卸载悬浮用量状态条（重启
 
     python3 "<插件根目录>/overlay_install.py" remove
 
-Windows 上 `python3` 可能是 Microsoft Store 存根（静默失败），依次改用 `python`、`py -3`；macOS/Linux 用 `python3`。
+解释器依次尝试 `zcode-python`、`python3`、`python`、`py -3`：`zcode-python` 是 ZCode 桌面 3.19.0+ 自带的托管解释器，机器没有独立安装 Python 时（Windows 的 `python3`/`python` 是 Microsoft Store 存根：能启动、退出码 9009、零输出，也没有 `py` 启动器）只有它能跑通；macOS/Linux 用 `python3`。
 
 结果处理：
 

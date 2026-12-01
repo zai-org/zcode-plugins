@@ -192,9 +192,12 @@ async function fetchBytes(url, limit, onProgress, allowedHosts) {
           const declared = Number(response.headers["content-length"] || 0);
           if (!Number.isSafeInteger(declared) || declared < 0 || declared > limit) { finish(new Error("发布资源超过大小上限")); return; }
           const chunks = []; let length = 0;
+          const resmon = globalThis.__zusageResmon;   // 资源中心自有请求字节计量：采样器未部署时 undefined 守卫直通零开销
+          const resmonRx = resmon && typeof resmon.rx === "function" ? (n) => { try { resmon.rx(n); } catch (e) { } } : null;   // 钩子自吞异常：更新器链路不依赖 relay 实现恒不抛
           response.on("data", (chunk) => {
             if (settled) return;
             length += chunk.length;
+            if (resmonRx) resmonRx(chunk.length);
             if (length > limit) finish(new Error("发布资源超过大小上限"));
             else {
               chunks.push(chunk);

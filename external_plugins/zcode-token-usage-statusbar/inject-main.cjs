@@ -2,7 +2,8 @@
  * 由 patch_install.py 在 app.asar 入口尾部追加一行 import 引入。
  * 职责：1) 向每个窗口注入 turn-stats.js + overlay.js（前者先注入：renderer 会话
  *          store 的只读投影统计，overlay 读 globalThis.ZUsageTurnStats；mtime 热更新）；
- *       2) 触发式拉取：fs.watch 监听 db 目录，db.sqlite/-wal 一有写入（去抖 300ms）就
+ *       2) 触发式拉取：fs.watch 监听 db 目录，db.sqlite/-wal 一有写入（按上帧耗时 300/800/1500ms
+ *          节流，规则 28）就
  *          查询并推送。限频 config.activity_min_ms（默认 1500ms），限频到点
  *          自动补拉，最后一笔写入不漏；完全空闲时零进程零轮询，仅兜底心跳
  *          （config.heartbeat_ms，默认 30s）防文件事件丢失（Node 官方文档：fs.watch
@@ -197,6 +198,38 @@ function isMainWindowState(wc) {
   try { return wc.getType() === "window"; } catch (e) { return false; }
 }
 
+/* 规则 27（specs/perf-lag-reduction.md）：speed_history / all_projects / speed_days 推送指纹去重。
+ * zusage.py 给这些字段各带一个不透明 rev（同一常驻进程内值被重算才变）；sentRevByWc 记每个
+ * 窗口「上一次实际发出的」rev（webContents.id → {字段: rev}）。本次载荷的 rev 与之相同 → 把该
+ * 字段换成 {_ref:"unchanged", rev}，渲染端复用本代缓存的对象引用；rev 不同或缺失（旧 zusage.py /
+ * 降级省略）→ 原样发送。全部推送路径都经 pushOnce，无一例外。
+ * 失效：窗口 destroyed / did-navigate / 重注入（injectOverlay）时删除——渲染端的全局缓存随页面与
+ * 代际清空，删记录保证下一帧必为全量；渲染端发现缓存缺失也会回发 need-full-snapshot。
+ * 只读载荷、只写 pushOnce 的浅拷贝：同一份 payload 推给多个窗口时不得改写共用对象。
+ * 随主进程生灭，不落盘。 */
+const REV_FIELDS = ["speed_history", "all_projects", "speed_days"];
+const sentRevByWc = new Map();
+function applyRevDedup(wcId, obj) {
+  const sent = sentRevByWc.get(wcId);
+  const next = {};
+  for (let i = 0; i < REV_FIELDS.length; i++) {
+    const field = REV_FIELDS[i];
+    const val = obj[field];
+    const rev = obj[field + "_rev"];
+    /* 字段缺失 / null / 无 rev：不记录（该字段上次的记录一并作废），原样发送 */
+    if (val === null || typeof val !== "object" || typeof rev !== "string" || !rev) continue;
+    /* 空轮表不去重、不记录：渲染端的轮表粘性链对空表不建缓存（不把「无数据」冒充历史），_ref 到了
+     * 只会换来一次 need-full-snapshot 再推全量、再登记，新库用户每帧多一次往返。空表本来就小。 */
+    if (field === "speed_history" && !(Array.isArray(val.turns) && val.turns.length)) continue;
+    /* speed_days 空日桶帧（days 非数组或空）同款不去重：渲染端粘性链对空帧不建缓存 */
+    if (field === "speed_days" && !(Array.isArray(val.days) && val.days.length)) continue;
+    if (sent && sent[field] === rev) obj[field] = { _ref: "unchanged", rev };
+    next[field] = rev;
+  }
+  if (next.speed_history !== undefined || next.all_projects !== undefined || next.speed_days !== undefined) sentRevByWc.set(wcId, next);
+  else sentRevByWc.delete(wcId);
+}
+
 function pushOnce(wc, payload) {
   if (!isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc) || !payload || typeof payload !== "object") return;
   /* isLocalHostPage：用量快照是数据出口，与 pollPluginRequests 的信任边界同口径——
@@ -211,10 +244,111 @@ function pushOnce(wc, payload) {
     /* 未收集过按“可能有远端”处理（保守 fail-closed）；收集后无任何远端证据才是 false。 */
     remote_evidence: remoteEvidence.get(wc.id) !== false,
   });
+  applyRevDedup(wc.id, obj);   // 规则 27：只改上面这份浅拷贝
   /* U+2028/2029 转义：JSON.stringify 会输出裸字符，放进 executeJavaScript 字符串字面量
    * 有语法风险（zusage.py 侧 ensure_ascii 的同款考量；会话标题可能含任意文本） */
   const js = `window.__zusageUpdate && window.__zusageUpdate(${JSON.stringify(obj).replace(/[\u2028\u2029]/g, (c) => c === "\u2028" ? "\\u2028" : "\\u2029")})`;
   wc.executeJavaScript(js, true).catch(() => { });
+}
+
+/* 规则 22 / 28：渲染端切回可见（300ms 槽）经插件请求通道请求立即补拉一帧。不等 activity_min_ms
+ * 间隔，但仍受规则 16 的慢帧冷却约束（冷却期内保留请求，由到点的 scheduleRetry 补拍）；查询在途
+ * 或正在收集 wants 时忽略——那一帧本来就会推。返回是否受理（回执给渲染端）。 */
+let wakePending = false;
+function requestStatsWake() {
+  if (shuttingDown || busy || collectingWants || wakePending) return false;
+  wakePending = true;
+  maybeSpawn();
+  return true;
+}
+
+/* 规则 28（specs/perf-lag-reduction.md）：主进程后台节奏按宿主窗口状态分档。判定只读宿主窗口状态
+ * （BrowserWindow 的可见 / 最小化 / 焦点），不落盘。取不到窗口句柄的窗口（极简桩、非 BrowserWindow
+ * 载体）按「可见且聚焦」计：判不出来时退回旧版最勤的档位，绝不因为判不出而把插件请求通道冻住；
+ * 只有明确「全部隐藏」才暂停。 */
+function hostWindowOf(wc) {
+  try {
+    if (typeof BrowserWindow !== "function" || typeof BrowserWindow.fromWebContents !== "function") return null;
+    return BrowserWindow.fromWebContents(wc) || null;
+  } catch (e) { return null; }
+}
+function windowActivity() {   // "focused"（有窗口聚焦）| "visible"（全部失焦但仍有可见窗口）| "hidden"
+  let visible = false;
+  for (const wc of webContents.getAllWebContents()) {
+    if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
+    const win = hostWindowOf(wc);
+    if (!win) return "focused";
+    let shown = true, min = false, focused = false;
+    try { shown = win.isVisible(); min = win.isMinimized(); focused = win.isFocused(); } catch (e) { }
+    if (!shown || min) continue;
+    visible = true;
+    if (focused) return "focused";
+  }
+  return visible ? "visible" : "hidden";
+}
+const PLUGIN_POLL_VISIBLE_MS = 5000;
+let pluginPolledAt = 0;
+/* 插件请求通道是否到拍：定时器拓扑不变（仍是 1s 节拍、回调仍是 pollPluginRequests），任务回调按
+ * 窗口状态限频——聚焦时每拍执行（节拍即 1000ms）；全部失焦但仍可见 5s 一次；全部隐藏不执行
+ * （每拍只剩这一次宿主窗口状态判定，零 executeJavaScript）。直接调用 pollPluginRequests（测试 /
+ * 窗口事件补拍）不经本门。 */
+function pluginPollDue(now) {
+  const activity = windowActivity();
+  if (activity === "hidden") return false;
+  if (activity === "focused") { pluginPolledAt = now; return true; }
+  if (now - pluginPolledAt < PLUGIN_POLL_VISIBLE_MS - 20) return false;
+  pluginPolledAt = now;
+  return true;
+}
+/* 热更轮询与兜底心跳的隐藏暂停态。mainPausedNow 记最近一次判定是否「全部隐藏」；
+ * hot_reload === true（开发档）不受影响。 */
+let mainPausedNow = false;
+function mainPaused(cfg) { return mainPausedNow && !(cfg && cfg.hot_reload === true); }
+/* 窗口状态对账。event 为真表示来自窗口事件（show / restore / focus）：立即补一拍请求通道轮询；
+ * 若此前处于全隐藏暂停态，再把暂停期间欠下的一拍热更与心跳补上（「恢复可见立即执行一拍」）。
+ * event 为假（热更节拍内）只更新档位：它是窗口事件丢失时的恢复哨兵——下一拍（≤ hotTickMs）自己对账，
+ * 不会永久暂停。 */
+function syncMainCadence(event) {
+  const next = windowActivity();
+  const wasPaused = mainPausedNow;
+  mainPausedNow = next === "hidden";
+  /* 规则 29：系统状态采样器在全部窗口隐藏时放宽到 max(intervalMs, 30000)，恢复可见立即补采一拍 */
+  if (sysmonClient && typeof sysmonClient.setHidden === "function") sysmonClient.setHidden(mainPausedNow);
+  if (mainPausedNow || !event) return;
+  pluginPolledAt = 0;
+  pollPluginRequests();
+  if (wasPaused) { hotTickBody(); maybeSpawn(); }
+}
+function onHostWindowActivity() {
+  if (shuttingDown) return;
+  syncMainCadence(true);
+}
+const activityHooked = new Set();   // 已挂窗口事件监听的 webContents.id
+function hookHostWindowActivity(wc) {
+  if (activityHooked.has(wc.id)) return;
+  try {
+    const win = hostWindowOf(wc);
+    if (!win || typeof win.on !== "function") return;   // 窗口句柄尚未就绪：injectOverlay / 下一拍再试
+    for (const ev of ["show", "restore", "focus"]) win.on(ev, onHostWindowActivity);
+    activityHooked.add(wc.id);
+  } catch (e) { }
+}
+
+/* 规则 28：wants（各窗口上报的会话 id 集）5s 内复用，请求集未变不重算。缓存只存各窗口 wants 求值的
+ * 原始返回串，按窗口 id 对齐；窗口集合变化、导航 / 重载 / 重注入、窗口 IPC（焦点会话 / 工作区 / 任务）
+ * 变化即作废该窗——会话切换仍即时生效，渲染端自发的 pane 级切换（无 IPC）最晚 5s 被看到。
+ * 主进程内存，不落盘。 */
+const WANTS_REUSE_MS = 5000;
+let wantsCacheAt = 0;
+const wantsCache = new Map();   // webContents.id → wants 求值返回串
+/* 作废代际：在途的 wants 求值结算时对不上就丢弃。作废缓存的那一刻可能正有一次求值在途——页面加载时渲染进程忙，
+ * 求值会排在注入脚本之后执行，读到的是新浮层尚未认领输入框时的空回退串；它若在作废之后才结算，会把空串当
+ * 「成功读」写回缓存并复用 5s，作废等于白做。每窗一个代际，整表作废另有总代际（clear 会抹掉逐窗记录）。 */
+const wantsGen = new Map();     // webContents.id → 该窗的作废代际
+let wantsGenAll = 0;
+function invalidateWants(wcId) {
+  if (wcId === undefined) { wantsCache.clear(); wantsGen.clear(); wantsGenAll++; }
+  else { wantsCache.delete(wcId); wantsGen.set(wcId, (wantsGen.get(wcId) || 0) + 1); }
 }
 
 /* 每窗口焦点会话：客户端渲染端把 activeTaskId 经此通道同步给主进程（CUA PiP 所用通道），
@@ -225,8 +359,15 @@ const activeSid = new Map();   // webContents.id → 会话 id 或 ""
 const windowWorkspaces = new Map();
 const windowTasks = new Map();
 const scopeBindings = new Map();
-const windowQuotaSelections = new Map();   // webContents.id → {paneId: {sid, providerId, modelId}}
+const windowQuotaSelections = new Map();   // webContents.id → {panes, fixedSourceId}
 const sysmonSubs = new Map();   // v356 系统状态订阅：webContents.id → true（want）；声明前置——maybeSpawn 启动首拉（:866 附近）早于模块尾部声明会踩 TDZ
+const sysmonConfigs = new Map();
+const sysmonPaths = new Map();
+/* 资源中心 V2（specs/resource-performance-center.md §4.2）按窗协商记录：webContents.id → 1|2。
+ * proto!==2 的窗口只收剥掉 v2 成员的 V1 信封；退订与窗口销毁同步清理（sweep/destroy 钩子处的
+ * typeof 守卫仅为兼容只含 sysmon 段的切片单测沙箱，生产恒已声明）。本文件是冷文件：需完全重启生效。 */
+const sysmonRcProto = new Map();
+let sysmonAdmittedPaths = [];
 let sysmonClient = null;        // v356 系统状态采样器实例（onFrame 闭包读它做存活判断）
 let sysmonSubMeta = null;       // v358 最近一次 want 请求的 {cfg, hasProjectPath, projectPath}：采样器缺席（热模块未部署）时也保留，实例建好/热换重建时回放，格自愈不丢配置与项目卷标注。单例「最后写者胜」——与 v356 既有 applyConfig 每次覆盖实例配置的语义一致，跨热换延续同一限制
 /* 本窗是否出现过任何远端工作区/任务证据：issue #40 的无桥本地兜底只在确认
@@ -258,6 +399,7 @@ try {
     if (normalized.some((r) => r.kind === "remote" && REMOTE_IDENTITY_RE.test(r.identity))) {
       remoteEvidence.set(e.sender.id, true);
     }
+    invalidateWants(e.sender.id);   // 规则 28：该窗 wants 缓存作废，下一拍重新求值
     scheduleRetry(300);
   });
   ipcMain.on("zcode:sync-web-remote-control-tasks", (e, rows) => {
@@ -271,6 +413,7 @@ try {
     }
     windowTasks.set(e.sender.id, tasks);
     invalidateMobileTarget(e.sender.id);
+    invalidateWants(e.sender.id);
     let remoteTask = false;
     for (const scopes of tasks.values()) {
       if ([...scopes].some((id) => REMOTE_IDENTITY_RE.test(id))) { remoteTask = true; break; }
@@ -284,6 +427,7 @@ try {
     const val = s && s.length <= 255 && /^[A-Za-z0-9_-]+$/.test(s) ? s : "";
     const prev = activeSid.get(e.sender.id);
     activeSid.set(e.sender.id, val);
+    invalidateWants(e.sender.id);
     if (prev !== val) scheduleRetry(800);   // 会话切换/窗口就绪：尽快按新会话拉一次（限频器仍生效）
   });
 } catch (e) { LOG("ipc hook failed:", e.message); }
@@ -443,6 +587,7 @@ function remotePollMs() {
 
 let busy = false;
 let pushCount = 0;
+let diagBootPending = true;   // 规则 26：首个成功落盘的 diag 之前为真（见 handlePayload）
 let lastSpawn = 0;    // 上次发起查询时刻（activity_min_ms 限频用）
 let lastQueryMs = 0;  // 上一帧实际耗时（规则 16：慢帧自适应冷却，占空比封顶约 50%）
 let lastDoneAt = 0;   // 上一帧结算时刻（冷却从结算起算：从发起起算时慢帧结算瞬间间隔已满，仍会无缝连发）
@@ -472,11 +617,27 @@ function quotaEnabled() { return readCfgCached().quota_enabled !== false; }
  * 独立于 quota_enabled——额度 chip 关闭时本开关仍允许主进程解密凭据、仅查询
  * reset/status 只读端点维护徽标（联网语义已在 ⚙ 面板披露）。 */
 function resetBadgeEnabled() { return readCfgCached().reset_badge_enabled !== false; }
+/* 侧边栏「上下文洞察」入口开关（⚙ 面板，issue #541）：config.json 的 insights_entry_enabled（缺省开，显式
+ * false 才关）。本进程只读写这一份真值——条目的隐藏由扩展进程按同一份配置执行，见
+ * specs/context-insights-extension.md §12。 */
+function insightsEntryEnabled() { return readCfgCached().insights_entry_enabled !== false; }
 /* v344 增强提示词开关：config.json 的 enhance_enabled（缺省开，显式 false 才关）。
  * 关闭即停按钮渲染与 prompt-enhance 动作入口（动作入口 fail-closed 双保险）；
  * 调用仍按用户主动点击发起，不加任何后台周期行为。 */
 function enhanceEnabled() { return readCfgCached().enhance_enabled !== false; }
 function quotaDataEnabled() { return quotaEnabled() || resetBadgeEnabled(); }
+/* 套餐额度消耗明细（specs/quota-usage-details.md）：config.json 的五个偏好键 + 保留天数 + 缓存时长。
+   入口 / 本机统计 / 对照三个布尔键缺省开（显式 false 才关）；quota_detail_snapshot 缺省关——
+   记录官方 MCP 额度快照属于新增联网采集，由用户显式开启；quota_detail_retention_days 只认
+   30 / 90 / 180，其余回落 90。主进程与渲染端都读本函数的下发值，渲染端不自判缺省。 */
+function quotaDetailPrefs() {
+  const c = readCfgCached();
+  const days = c.quota_detail_retention_days;
+  const cacheMin = c.quota_detail_cache_min;   // 只认 5 / 30，其余（含缺省）按 10 = 现状
+  return { tool: c.quota_detail_tool !== false, mcp: c.quota_detail_mcp !== false, local: c.quota_detail_local !== false,
+    compare: c.quota_detail_compare !== false, snapshot: c.quota_detail_snapshot === true,
+    retentionDays: days === 30 || days === 180 ? days : 90, cacheMinutes: cacheMin === 5 || cacheMin === 30 ? cacheMin : 10 };
+}
 function clearRemoteRecovery() {
   remoteSids.clear();
   pendingSids.clear();
@@ -487,14 +648,19 @@ function clearRemoteRecovery() {
 function syncQuotaProviders() {
   if (shuttingDown || !quotaClient || !quotaDataEnabled()) return;
   const providers = new Set();
+  const fixedSources = new Set();
+  const allowFixedSources = quotaEnabled();
   let hasSelections = false, hasWindow = false;
   for (const wc of webContents.getAllWebContents()) {
     if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
     hasWindow = true;
-    if (windowQuotaSelections.has(wc.id)) hasSelections = true;
-    for (const sel of Object.values(windowQuotaSelections.get(wc.id) || {})) {
+    const selection = windowQuotaSelections.get(wc.id);
+    if (!selection) continue;
+    hasSelections = true;
+    for (const sel of Object.values(selection.panes)) {
       if (sel.providerId) providers.add(sel.providerId);
     }
+    if (allowFixedSources && selection.fixedSourceId) fixedSources.add(selection.fixedSourceId);
   }
   if (hasWindow && !hasSelections && lastGoodPayload) {   // 旧渲染器未上报时，按各会话最近完成请求兼容
     for (const row of [lastGoodPayload.session, ...(lastGoodPayload.recent || [])]) {
@@ -502,7 +668,7 @@ function syncQuotaProviders() {
       if (id) providers.add(id);
     }
   }
-  quotaClient.setProviders(Array.from(providers));
+  quotaClient.setProviders(Array.from(providers), Array.from(fixedSources));
   if (hasWindow) quotaClient.tick();
 }
 function handleQuotaProviders(wc, req) {
@@ -512,17 +678,19 @@ function handleQuotaProviders(wc, req) {
   if (entries.length > 4) return;
   const panes = Object.create(null);
   const valid = (v, max) => typeof v === "string" && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
+  const fixedSourceId = req.fixedSourceId === undefined ? "" : req.fixedSourceId;
+  if (!valid(fixedSourceId, 256) || (fixedSourceId && !/^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(fixedSourceId))) return;
   for (const [pid, sel] of entries) {
     if (!/^[A-Za-z0-9_-]{1,96}$/.test(pid) || !sel || typeof sel !== "object" ||
         !valid(sel.sid, 80) || !valid(sel.providerId, 160) || !valid(sel.modelId, 160) ||
         (sel.sid && !/^[A-Za-z0-9_-]+$/.test(sel.sid))) return;
     panes[pid] = { sid: sel.sid, providerId: sel.providerId, modelId: sel.modelId };
   }
-  windowQuotaSelections.set(wc.id, panes);   // 全量替换：关 pane/导航后旧选择不会残留
+  windowQuotaSelections.set(wc.id, { panes, fixedSourceId });   // 全量替换：关 pane/导航后旧选择不会残留
   syncQuotaProviders();
   webContents.getAllWebContents().forEach((target) => pushPluginState(target, pluginUpdater ? pluginUpdater.status() : {}));
-  if (lastGoodPayload && quotaClient && quotaDataEnabled()) {
-    const payload = Object.assign({}, lastGoodPayload, { quota: quotaClient.view() });
+  if (quotaClient && quotaDataEnabled()) {
+    const payload = Object.assign({}, quotaPushBase(), { quota: quotaClient.view() });
     for (const target of webContents.getAllWebContents()) pushOnce(target, payload);
   }
 }
@@ -533,9 +701,13 @@ function handlePayload(payload) {
   if (!payload || typeof payload !== "object" || payload.error) return;
   lastGoodPayload = payload;
   if (quotaClient && quotaDataEnabled()) {
-    if (payload.scnet_estimate !== undefined) quotaClient.noteSnapshotExtras({ scnet: payload.scnet_estimate });
-    syncQuotaProviders();
-    payload = Object.assign({}, payload, { quota: quotaClient.view() });
+    /* 额度三步与统计推送隔离（specs/stats-query-failure-visibility.md §2）：任一步抛错只记日志，本帧按
+     * 不含 quota 的原快照继续推送——额度模块异常不得让状态条停在零值。 */
+    try {
+      if (payload.scnet_estimate !== undefined) quotaClient.noteSnapshotExtras({ scnet: payload.scnet_estimate });
+      syncQuotaProviders();
+      payload = Object.assign({}, payload, { quota: quotaClient.view() });
+    } catch (e) { LOG("quota update failed; pushing stats without quota:", e && e.message); }
   }
   const now = Date.now();
   const marks = new Set();
@@ -564,35 +736,51 @@ function handlePayload(payload) {
   if (disabled) clearRemoteRecovery(); // 关闭期间返回的迟到成功快照也不能重建粘性标记。
   else lastHadRemote = keys.some((key) => isRemoteSid(key) || pendingSids.has(key));
   for (const wc of webContents.getAllWebContents()) pushOnce(wc, payload);
-  // 定位诊断：每 ~15 次拉取收集每个窗口各自的 __zusageDiag，附加泵侧证据后写 diag-<n>.json
-  // （多窗口互不覆盖）。config.diag 显式 false 关闭（省常驻 executeJavaScript + 同步写盘，
-  // 排障时设回 true 或删键即恢复，缺省开）。
-  if (++pushCount % 15 === 1 && readCfgCached().diag !== false) {
-    let idx = 0;
-    for (const wc of webContents.getAllWebContents()) {
-      if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
-      const file = path.join(HERE, "diag-" + idx + ".json");
-      idx++;
-      wc.executeJavaScript("JSON.stringify(window.__zusageDiag||null)", true)
-        .then((s) => {
-          if (s && s !== "null") {
-            try {
-              const obj = JSON.parse(s);
-              obj.pump = {
-                version: 10,
-                resident: !!pyRes,
-                activeMap: Array.from(activeSid.entries()).slice(0, 12),
-                wants: lastWants,
-              };
-              obj.enginePatch = enginePatcher ? enginePatcher.status() : null;
-              fs.writeFileSync(file, JSON.stringify(obj));
-            } catch (e2) {
-              try { fs.writeFileSync(file, s); } catch (e) { }
-            }
+  /* 定位诊断：收集每个窗口各自的 __zusageDiag，附加泵侧证据后写 diag-<n>.json（多窗口互不覆盖）。
+   * 规则 26（specs/perf-lag-reduction.md）诊断落盘门控：首个推送帧（pushCount === 1）恒写——
+   * install_monitor.py 只靠 diag-<n>.json 的更新时间确认注入链路已加载；此后仅 config.diag === true
+   * （显式开启）时按原节奏（每 15 次推送）收集，diag 缺省 / false / 非布尔一律关闭（缺省由开改关，
+   * 省掉常驻 executeJavaScript + 同步写盘）。
+   * diagBootPending：首帧时渲染端可能尚未注入（__zusageDiag 不存在，读回 "null" 不落盘）——这不算
+   * 「首帧已写」，否则默认关的用户 monitor 永远等不到注入证据；于是沿每 15 次的节奏续探，直到首次
+   * 成功落盘为止（失败探测只多一次 evaluate，不写盘）。 */
+  pushCount++;
+  const diagOn = readCfgCached().diag === true;
+  if (pushCount === 1 || (pushCount % 15 === 1 && (diagOn || diagBootPending))) collectDiag();
+}
+
+/* 收集每个窗口各自的 __zusageDiag 写 diag-<n>.json（多窗口互不覆盖）。泵侧按上面的门控调用；
+ * injectOverlay 成功后若首份 diag 还没落盘也补探一次——首帧可能早于注入（读回 null），而空闲会话
+ * 的下一帧要等到第 16 次推送才来，install_monitor 会在 120 秒后才见不到注入证据。 */
+function collectDiag() {
+  let idx = 0;
+  for (const wc of webContents.getAllWebContents()) {
+    if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
+    const file = path.join(HERE, "diag-" + idx + ".json");
+    idx++;
+    /* 只读宿主本地页（与 pushOnce / pollPluginRequests 同口径）：外部页面既没有 __zusageDiag，
+     * 也不能把它返回的任意内容落盘。文件序号仍按窗口顺序编，不受跳过影响。 */
+    if (!isLocalHostPage(wc)) continue;
+    wc.executeJavaScript("JSON.stringify(window.__zusageDiag||null)", true)
+      .then((s) => {
+        if (s && s !== "null") {
+          diagBootPending = false;
+          try {
+            const obj = JSON.parse(s);
+            obj.pump = {
+              version: 10,
+              resident: !!pyRes,
+              activeMap: Array.from(activeSid.entries()).slice(0, 12),
+              wants: lastWants,
+            };
+            obj.enginePatch = enginePatcher ? enginePatcher.status() : null;
+            fs.writeFileSync(file, JSON.stringify(obj));
+          } catch (e2) {
+            try { fs.writeFileSync(file, s); } catch (e) { }
           }
-        })
-        .catch(() => { });
-    }
+        }
+      })
+      .catch(() => { });
   }
 }
 
@@ -615,8 +803,13 @@ function stopResident(restart = false) {
   if (!state) return;
   state.intentional = true;
   state.restart = restart;
-  try { state.proc.kill(); } catch (e) { }
-  state.finish();
+  /* 有意停掉常驻进程（热更重启 / 升级 / 配置 / 退出）时，在途请求在同一调用栈里被作废结算：
+   * statsStopIntentional 只在这段同步窗口内为真，runQuery 据此不作失败通告（specs/stats-query-failure-visibility.md §1）。 */
+  statsStopIntentional = true;
+  try {
+    try { state.proc.kill(); } catch (e) { }
+    state.finish();
+  } finally { statsStopIntentional = false; }
 }
 function armResidentIdle() {
   clearTimeout(residentIdleTimer);
@@ -630,9 +823,14 @@ function startResident() {
   const state = { proc, buf: "", waiters: [], born: Date.now(), finished: false, intentional: false, restart: false };
   pyRes = state;
   LOG("resident python starting");
+  /* 资源中心（specs/resource-center-interfaces.md §A.3）：登记自有常驻子进程——只记 pid 与出生
+   * 时刻，不记命令行；中继由 sysmon-client.cjs 提供，采样器未部署时 undefined 零开销直通。 */
+  const resmonRelay = globalThis.__zusageResmon;
+  if (resmonRelay && typeof resmonRelay.track === "function") { try { resmonRelay.track(proc, { id: "serve" }); } catch (e) { } }
   state.finish = () => {
     if (state.finished) return;
     state.finished = true;
+    if (resmonRelay && typeof resmonRelay.untrack === "function" && proc.pid > 0) { try { resmonRelay.untrack(proc.pid); } catch (e) { } }
     if (pyRes === state) pyRes = null;
     clearTimeout(residentIdleTimer);
     const pending = state.waiters;
@@ -693,7 +891,7 @@ function runQuery(request) {
   busy = true;
   const startedAt = Date.now();
   let settled = false;
-  const done = (payload) => {
+  const done = (payload, cancelled) => {
     if (settled) return;
     settled = true;
     busy = false;
@@ -706,12 +904,22 @@ function runQuery(request) {
     if (spent >= 0) { lastQueryMs = Math.min(15000, spent); lastDoneAt = nowDone; }
     const keys = requestKeys(request);
     if (payload && !payload.error) {
+      statsError = null;
+      /* 成功帧无条件成为补推基线（没有窗口时不推送）：否则上一份带 stats_error 的通告帧会在
+       * 重开窗口后被补推 / 暖推重放成假徽标，直到下一次成功查询。判空口径与 handlePayload 的
+       * 入口一致（只收对象）：真值标量行进不了基线。 */
+      if (payload && typeof payload === "object") lastGoodPayload = payload;
       if (!shuttingDown && hasWindows()) handlePayload(payload);
-    } else if (remoteDisabled()) {
-      clearRemoteRecovery();
     } else {
-      for (const key of keys) pendingSids.set(key, Date.now() + remotePollMs());
-      lastHadRemote = keys.length > 0;
+      /* 统计查询失败通告（specs/stats-query-failure-visibility.md §1）：只负责可见性，下面的远端重试链照旧。
+       * cancelled：在途请求被有意停掉常驻进程作废（热更重启 / 升级 / 退出），不是查询失败，不通告。 */
+      if (!cancelled) noteStatsError(payload);
+      if (remoteDisabled()) {
+        clearRemoteRecovery();
+      } else {
+        for (const key of keys) pendingSids.set(key, Date.now() + remotePollMs());
+        lastHadRemote = keys.length > 0;
+      }
     }
     if (!shuttingDown && lastHadRemote && hasWindows()) scheduleRetry(remotePollMs());
     armResidentIdle();
@@ -723,11 +931,13 @@ function runQuery(request) {
     if (pyRes && pyRes.proc.stdin.writable) {
       clearTimeout(residentIdleTimer);
       const state = pyRes;
-      const waiter = (payload) => { clearTimeout(timer); done(payload); };
+      let timedOut = false;   // 超时哨兵杀进程属于查询失败（与有意重启区分），结算时仍要通告
+      const waiter = (payload) => { clearTimeout(timer); done(payload, !payload && !timedOut && statsStopIntentional); };
       /* 规则 16：慢帧场景下 15s 硬超时会杀掉仍在正常计算（但更慢）的常驻进程，
        * 连带丢掉全部内存缓存、下一帧从冷启动重来（8,237 条消息的会话可达此量级）。
        * 放宽到 max(15s, 2×上帧耗时)；lastQueryMs 封顶 15s，故上限实为 30s；快帧时仍是原 15000ms。 */
       const timer = setTimeout(() => {
+        timedOut = true;
         LOG("resident query timeout, restarting it");
         stopResident(true);
       }, Math.max(15000, lastQueryMs * 2));
@@ -797,6 +1007,8 @@ function maybeSpawn() {
     activeSid.clear();
     lastWants = "";
     lastStamp = 0;
+    wakePending = false;      // 规则 22/28：无窗时丢弃未消费的唤醒请求
+    invalidateWants();
     return;
   }
   if (busy || collectingWants) { scheduleRetry(300); return; }
@@ -820,8 +1032,16 @@ function maybeSpawn() {
   for (const id of scopeBindings.keys()) if (!liveIds.has(id)) scopeBindings.delete(id);
   for (const id of windowQuotaSelections.keys()) if (!liveIds.has(id)) windowQuotaSelections.delete(id);
   let sysmonPruned = false;   // v356：兜底清订阅（destroyed 常规路径之外）；删过要补一次同步，否则渲染端请求在队列中时窗口销毁会留下泄漏订阅
-  for (const id of sysmonSubs.keys()) if (!liveIds.has(id)) { sysmonSubs.delete(id); sysmonPruned = true; }
+  for (const id of sysmonSubs.keys()) if (!liveIds.has(id)) { sysmonSubs.delete(id); sysmonConfigs.delete(id); sysmonPaths.delete(id); if (typeof sysmonRcProto === "object" && sysmonRcProto) sysmonRcProto.delete(id); sysmonPruned = true; }
   if (sysmonPruned) sysmonSyncSubscribed();
+  /* 规则 27/28：已销毁窗口的 rev 记录与 wants 缓存一并修剪（destroyed 回调漏注册时兜底），防长进程内无界累积 */
+  for (const id of sentRevByWc.keys()) if (!liveIds.has(id)) sentRevByWc.delete(id);
+  for (const id of wantsCache.keys()) if (!liveIds.has(id)) wantsCache.delete(id);
+  for (const id of wantsGen.keys()) if (!liveIds.has(id)) wantsGen.delete(id);
+  /* 规则 28：wants 5s 内复用——全部窗口都有 5s 内的成功求值串时跳过本轮页面求值（每窗一次
+   * executeJavaScript 是泵在渲染端的主进程外开销），直接用缓存拼请求；请求集未变仍由下方短路
+   * 不重算。窗口集合变化 / 导航重载 / 窗口 IPC（焦点会话、工作区、任务）已各自作废对应缓存。 */
+  const wantsFresh = Date.now() - wantsCacheAt < WANTS_REUSE_MS && wcs.every((wc) => wantsCache.has(wc.id));
   const withTimeout = (p, ms) => {
     let timer;
     return Promise.race([p, new Promise((r) => { timer = setTimeout(() => r(""), ms); })])
@@ -832,10 +1052,23 @@ function maybeSpawn() {
    * 多服务器路由）。 */
   collectingWants = true;
   const readWantsJs = '(function(){var a=window.__zusageWantSids;if(!a||!a.length){a=window.__zusageWantSid?[window.__zusageWantSid]:[]}return JSON.stringify({s:a,w:window.__zusageSidWs||{},p:window.__zusagePaneScopes||{}})})()';
+  /* 发起时的作废代际：结算时对不上（求值期间该窗被重注入 / 导航 / 窗口 IPC 作废）就不进缓存 */
+  const genAll = wantsGenAll, genOf = new Map(wcs.map((wc) => [wc.id, wantsGen.get(wc.id) || 0]));
   /* Promise.resolve().then 包裹：renderer 同步销毁时 executeJavaScript 直接 throw，
    * 转成 rejected promise 交给 catch 吞掉，别把整轮收集锁死 */
-  Promise.all(wcs.map((wc) => withTimeout(Promise.resolve().then(() => wc.executeJavaScript(readWantsJs, true)).catch(() => ""), 1000)))
+  Promise.all(wcs.map((wc) => wantsFresh
+    ? Promise.resolve(wantsCache.get(wc.id))
+    : withTimeout(Promise.resolve().then(() => wc.executeJavaScript(readWantsJs, true)).catch(() => ""), 1000)))
     .then((vals) => {
+      if (!wantsFresh) {   // 规则 28：真实求值的结果进缓存；读失败的空串不缓存（下一拍重读）
+        let kept = false;
+        for (let i = 0; i < wcs.length; i++) {
+          if (wantsGenAll !== genAll || (wantsGen.get(wcs[i].id) || 0) !== genOf.get(wcs[i].id)) continue;   // 求值期间已作废：结果是作废前的页面状态，丢弃
+          if (vals[i]) wantsCache.set(wcs[i].id, vals[i]); else wantsCache.delete(wcs[i].id);
+          kept = true;
+        }
+        if (kept) wantsCacheAt = Date.now();   // 有窗口被丢弃时它没有缓存项，下一拍 wantsFresh 不成立、重新求值
+      }
       if (shuttingDown || !hasWindows()) { stopResident(); return; }
       /* 汇总全部窗口的全部 pane 会话（去重）：request.sids 无 identity、
        * request.scopes 带 workspaceIdentity（远端路由键）；add 的去重按 (sid, identity) 对。 */
@@ -903,15 +1136,19 @@ function maybeSpawn() {
       const now = Date.now();
       const remoteActive = keys.some((s) => isRemoteSid(s));
       const pendingDue = keys.some((s) => { const t = pendingSids.get(s); return t !== undefined && t <= now; });
-      if (key === lastWants && src === lastSourceStamp && st && st === lastStamp && !remoteActive && !pendingDue) return;
+      /* 规则 22/28：stats-wake 置位的 wakePending 让本帧越过「请求集未变」短路与 activity_min_ms
+       * 限频（切回可见立即补拉一帧）；下面的规则 16 冷却门仍生效。 */
+      const forced = wakePending;
+      if (!forced && key === lastWants && src === lastSourceStamp && st && st === lastStamp && !remoteActive && !pendingDue) return;
       const effWait = (remoteActive || pendingDue) ? remotePollMs() : wait;
       /* 规则 16 慢帧冷却：结算后须再等 ≥ 上帧实耗才放行 → 占空比 T/(T+T) ≤ 50%。对所有帧生效、
        * 不设「T > 有效间隔」门槛：真库实测冷帧 ~1.05s 低于 activity_min_ms(1.5s)，有门槛时冷却不介入，
        * 占空比仍达 ~70%（T 贴近间隔时近 100%），且在 T 跨过间隔处从 ~100% 骤降到 50%（不连续）。
        * T ≤ 有效间隔/2 时该门被上面的旧限频门覆盖（下一帧 ≥ 发起+间隔 ≥ 结算+T），行为逐字不变。 */
       const cool = lastDoneAt + lastQueryMs - now;
-      if (cool > 0) { scheduleRetry(cool + 50); return; }
-      if (now - lastSpawn < effWait) { scheduleRetry(effWait - (now - lastSpawn) + 50); return; }
+      if (cool > 0) { scheduleRetry(cool + 50); return; }   // 冷却期内 wakePending 保留：到点的补拍即唤醒帧
+      if (!forced && now - lastSpawn < effWait) { scheduleRetry(effWait - (now - lastSpawn) + 50); return; }
+      wakePending = false;
       lastWants = key;
       lastSourceStamp = src;
       lastRequest = request;
@@ -924,23 +1161,37 @@ function maybeSpawn() {
     .finally(() => { collectingWants = false; });
 }
 
-/* 监听 db 目录：WAL/主库一有写入立刻（去抖 300ms）触发拉取；完全空闲时零进程零轮询 */
+/* 监听 db 目录：WAL/主库一有写入就触发拉取；完全空闲时零进程零轮询。
+ * 规则 28（specs/perf-lag-reduction.md）：事件触发的对账间隔按上一帧实耗动态退避——
+ * lastQueryMs < 300 → 300ms，< 800 → 800ms，否则 1500ms（慢帧用户不再被每次写入立刻拖进下一帧）。
+ * 实现是「突发首事件起一个档位时长内必对账、后到事件不顺延」的节流，不是尾随去抖：去抖间隔拉长后，
+ * 流式期持续写入（事件间隔恒小于去抖）会把定时器无限重置、泵被饿死；节流保证任一写入之后 ≤ 一个
+ * 档位时长必有 maybeSpawn（其内 activity_min_ms 限频与规则 16 冷却照旧），突发结束后的最后一笔
+ * 同样不漏。 */
 let debounceTimer = 0;
 let dbWatcher = null;
+function dbEventDelayMs() {
+  const t = lastQueryMs;
+  return t >= 800 ? 1500 : t >= 300 ? 800 : 300;
+}
+function fireDbEvent() {
+  debounceTimer = 0;
+  maybeSpawn();
+  /* v348：远控页面用量与桌面用量采用相同的刷新触发条件——DB 写入（每次请求落库）即对账推送，
+   * 不再由 mobile-relay 自己 1.5s 轮询；查询节流在其内部（MIN_PUSH_INTERVAL_MS）。 */
+  try { if (mobileRelay) mobileRelay.pump(); } catch (e) { }
+}
+function onDbEvent(ev, f) {
+  const base = path.basename(dbFile()) || "db.sqlite";
+  if (f && !String(f).startsWith(base)) return;
+  if (debounceTimer) return;   // 本突发已排程：不顺延（见上）
+  debounceTimer = setTimeout(fireDbEvent, dbEventDelayMs());
+  if (debounceTimer && typeof debounceTimer.unref === "function") debounceTimer.unref();
+}
 function watchDb() {
   if (dbWatcher) return;
   try {
-    const base = path.basename(dbFile()) || "db.sqlite";
-    dbWatcher = fs.watch(dbDir(), (ev, f) => {
-      if (f && !String(f).startsWith(base)) return;
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        maybeSpawn();
-        /* v348：远控页面用量与桌面用量采用相同的刷新触发条件——DB 写入（每次请求落库）即对账推送，
-         * 不再由 mobile-relay 自己 1.5s 轮询；查询节流在其内部（MIN_PUSH_INTERVAL_MS）。 */
-        try { if (mobileRelay) mobileRelay.pump(); } catch (e) { }
-      }, 300);
-    });
+    dbWatcher = fs.watch(dbDir(), onDbEvent);
     dbWatcher.on("error", () => {
       LOG("db watcher error, re-arm in 5s");
       try { dbWatcher.close(); } catch (e) { }
@@ -963,10 +1214,13 @@ let overlayMtimeKnown = false;
 let zusageMtime = 0;
 let pricingMtime = 0;
 const hotTickMs = readCfg().hot_reload === true ? 2000 : 5000;
-setInterval(() => {
+function hotTickBody() {
   const cfg = readCfgCached();
-  if (!residentAllowed()) stopResident();
-    if (cfg.hot_reload === false) return;
+  if (!residentAllowed()) stopResident();   // 常驻 Python 的启停守卫：不受规则 28 的隐藏暂停影响
+  syncMainCadence(false);                    // 规则 28：窗口状态对账（窗口事件丢失时的恢复哨兵）
+  /* 规则 28：全部窗口隐藏且 hot_reload !== true（开发档不受影响）时暂停 mtime 轮询与 .cjs 热换；
+   * 显式 false 仍是每次 tick 现读、即时禁用。 */
+  if (cfg.hot_reload === false || mainPaused(cfg)) return;
     hotReloadIfChanged();
     hotReloadMainModules();   // v258：主进程 .cjs 子模块同拍热换（八个：六基础模块 + sysmon-client.cjs + mobile-relay.cjs；mtime 轮询，与 renderer 资产同节奏）
   try {
@@ -989,26 +1243,79 @@ setInterval(() => {
     }
     overlayMtimeKnown = true;
   } catch (e) { }
-}, hotTickMs);
-setInterval(maybeSpawn, Math.max(10000, readCfg().heartbeat_ms | 0 || 30000));   // 兜底心跳：防文件事件丢失
+}
+setInterval(hotTickBody, hotTickMs);
+/* 兜底心跳：防文件事件丢失。规则 28：全部窗口隐藏且 hot_reload !== true 时暂停（恢复可见由
+ * syncMainCadence 立即补一拍）；定时器拓扑不变，暂停只是该拍不查询。 */
+setInterval(() => { if (!mainPaused(readCfgCached())) maybeSpawn(); }, Math.max(10000, readCfg().heartbeat_ms | 0 || 30000));
 watchDb();
 maybeSpawn();   // 启动先拉一次
 
 let modelPuller = null;
+let modelPullerModule = null;   // v521 issue #553：puller 模块级导出（enhanceContextCheck/enhanceContextFixedTokens），随实例重建
 let pluginUpdater = null;
 let enginePatcher = null;   // v179：声明前置——updater createUpdater 同步 notify→pushPluginState 会读它（TDZ）
 let pluginRequestBusy = false;
-let lastGoodPayload = null;   // 额度结算后无需重查库即可向各窗口补推（payload 已含 quota）
+let lastGoodPayload = null;   // 补推基帧：最近一次成功的统计快照（原始载荷，不含 quota），补推时再合并当时的额度视图
+/* 补推基帧（specs/quota-independent-of-stats.md）：优先最近一次成功快照；统计链一帧都没成功过时用空壳。
+ * 额度由主进程独立查询，不随统计查询失败一起消失——此前各补推入口都以 lastGoodPayload 非空为前提，统计持续失败时
+ * 已查成功的额度永远到不了界面（chip 被摘除，⚙ 面板却显示「查询成功」）。空壳只含四个空统计字段：不带 error
+ * （渲染端对带 error 的帧整帧丢弃）、不带 rev 字段（触发不了 need-full-snapshot）。四处额度补推入口与统计失败
+ * 通告一律经此取基帧。 */
+function quotaPushBase() {
+  return lastGoodPayload || { recent: [], session: {}, last_turn: {}, today: {} };
+}
+/* 统计查询失败记录（specs/stats-query-failure-visibility.md §1）：{ message, at }，成功帧清空、不落盘。
+ * 通告载荷并入 lastGoodPayload（数据部分是 quotaPushBase()：上一次成功快照或空壳），额度重推 / 补推 / 重注入暖推自然带上。 */
+let statsError = null;
+/* stopResident 的同步调用栈内为真：在途请求被有意作废（热更重启 / 升级 / 配置 / 退出），不算查询失败。 */
+let statsStopIntentional = false;
+function noteStatsError(payload) {
+  if (shuttingDown || !hasWindows()) return;
+  const message = String((payload && payload.error) || "no response").slice(0, 160);
+  if (statsError && statsError.message === message) return;   // 同一条失败不重推（远端重试链约 3 秒一次）
+  statsError = { message, at: Date.now() };
+  /* 通告帧同时带上额度（specs/quota-independent-of-stats.md）：统计一帧未成功时，界面上的额度 chip 只靠额度补推帧
+   * 维持，通告若不带 quota，渲染端会按「帧无 quota 即隐藏」把 chip 摘掉，直到下一次额度结算。开关口径与 handlePayload
+   * 相同；额度视图取不到只记日志、通告照发（同 handlePayload 的额度隔离）。 */
+  const extra = {};
+  if (quotaClient && quotaDataEnabled()) {
+    try { extra.quota = quotaClient.view(); } catch (e) { LOG("quota view failed; announcing stats error without quota:", e && e.message); }
+  }
+  const notice = Object.assign({}, quotaPushBase(), extra, { stats_error: statsError });
+  lastGoodPayload = notice;
+  LOG("stats query failed:", message);
+  for (const wc of webContents.getAllWebContents()) pushOnce(wc, notice);
+}
 let quotaClient = null;
 function pushPluginState(wc, state) {
   if (!isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) return;
+  /* v505：宿主（ZCode）版本随插件状态下发——资源中心宿主补丁的验收表按它查（键只有宿主版本一种）。
+     读不到给空串，渲染端按「未登记」处理：旧版渲染端缺此键时补丁一律 unverified、均衡不可选。 */
+  let hostVersion = "";
+  try { hostVersion = String(app.getVersion() || ""); } catch (e) { hostVersion = ""; }
   /* rateLine / quotaEnabled / restartNotice / enginePatch 随插件状态一起推送：⚙ 面板开关的真值都来自 config.json */
   const payload = { ...state, rateLine: readCfgCached().answer_rate_line !== false, quotaEnabled: quotaEnabled(),
-    resetBadgeEnabled: resetBadgeEnabled(), restartNotice: readCfgCached().restart_notice !== false,
-    enhanceEnabled: enhanceEnabled(), enhanceProvider: enhanceProviderView(), mobileRelayEnabled: mobileEnabled(), mobileRelaySupported: true,
+    resetBadgeEnabled: resetBadgeEnabled(), insightsEntryEnabled: insightsEntryEnabled(), restartNotice: readCfgCached().restart_notice !== false,
+    enhanceEnabled: enhanceEnabled(), enhanceProvider: enhanceProviderView(), enhanceContext: enhanceContextView(),   // v521 issue #553：上下文策略/能力视图随状态广播
+    mobileRelayEnabled: mobileEnabled(), mobileRelaySupported: true,
     quotaSources: quotaClient ? quotaClient.sourcesConfig() : [], enginePatch: enginePatcher ? enginePatcher.status() : null, feedbackVersion: 1,
-    relaunchSupported: true };   // v180 issue #158：能力标记与下方 relaunch 分支同文件（inject-main），缺标记=旧主进程必然没有该动作分支
+    /* 规则 26：诊断真值随插件状态下发——渲染端「每 5 秒同步 mount 诊断」只在显式 true 时执行；旧主进程缺键按 false。 */
+    diag: readCfgCached().diag === true,
+    hostVersion,
+    relaunchSupported: true,
+    /* 套餐额度消耗明细：能力标记 + 偏好真值随插件状态下发；缺标记 = 旧主进程没有 quota-detail-* 分支 */
+    quotaDetail: (typeof quotaDetailPrefs === "function" ? Object.assign({ v: 1, supported: true }, quotaDetailPrefs()) : undefined) };   // v180 issue #158：能力标记与下方 relaunch 分支同文件（inject-main），缺标记=旧主进程必然没有该动作分支
   wc.executeJavaScript(`window.__zusagePluginUpdate && window.__zusagePluginUpdate(${JSON.stringify(payload)})`, true).catch(() => { });
+}
+/* 最近一次成功快照的原样补推（含额度合并；quota 开关语义与 handlePayload / injectOverlay 的暖推同款）。
+ * 规则 27 的 need-full-snapshot 用它在清掉 rev 记录后立即补一帧全量；无快照返回 false。 */
+function pushLastGoodFull(wc) {
+  if (!lastGoodPayload) return false;
+  const warm = (quotaClient && quotaEnabled())
+    ? Object.assign({}, lastGoodPayload, { quota: quotaClient.view() }) : lastGoodPayload;
+  pushOnce(wc, warm);
+  return true;
 }
 /* ack 必须先于更新器初始化：createUpdater 会在创建瞬间快照 marker 状态并作为首帧
  * 推送——若 ack 后跑，已清除的「待重启」会在重启后的第一分钟被误报（实测 2026-11-01）。 */
@@ -1256,13 +1563,14 @@ function createQuotaClientInstance() {
       quotaEnabled,
       resetEnabled: resetBadgeEnabled,
       resetList: true,   // v135：bigmodel 族并行查网页控制台列表端点（近 7 天过期卡 + 上次重置）
+      quotaDetailPrefs: (typeof quotaDetailPrefs === "function" ? quotaDetailPrefs : undefined), runtimeDir: HERE,   // 套餐额度消耗明细：偏好真值与快照文件目录（typeof 守卫：切片沙箱无该函数）
       saveSecrets: (mutate) => writeQuotaSecrets(mutate),   // issue #399 千问登录完成持久化（内部自带 credentialsChanged+tick+补推）
 
       log: (...a) => LOG("[quota]", ...a),
       onUpdate: () => {   // 刷新开始/结算及解冻时同步源状态与最近成功快照
         broadcastPluginState();
-        if (!lastGoodPayload || !quotaClient) return;   // dispose 在途 settle 竞窗：旧实例回调到已置空引用
-        const withQuota = Object.assign({}, lastGoodPayload, { quota: quotaClient.view() });
+        if (!quotaClient) return;   // dispose 在途 settle 竞窗：旧实例回调到已置空引用
+        const withQuota = Object.assign({}, quotaPushBase(), { quota: quotaClient.view() });
         for (const wc of webContents.getAllWebContents()) pushOnce(wc, withQuota);
       },
     });
@@ -1336,9 +1644,11 @@ initQuotaSubsystem();
 function initModelPuller() {
   if (modelPuller && typeof modelPuller.dispose === "function") modelPuller.dispose();
   try {
-    const { createModelPuller } = require("./model-puller.cjs");
+    const pullerModule = require("./model-puller.cjs");
+    const { createModelPuller } = pullerModule;
     const { decryptValue, deriveCipherKey } = require("./quota-client.cjs");
     const pullPaths = resolveHostQuotaPaths();
+    modelPullerModule = pullerModule;   // v521：模块级上下文助手随实例登记（热换后同步更换）
     modelPuller = createModelPuller({
       customCfgPath: pullPaths.customCfgPath,
       builtinCfgPath: pullPaths.builtinCfgPath,   // 模板供应商（如 opencode-go-chat）的 baseUrl/protocol 在打包 templateRules
@@ -1350,6 +1660,7 @@ function initModelPuller() {
     return modelPuller;
   } catch (e) {
     modelPuller = null;
+    modelPullerModule = null;
     LOG("model puller unavailable:", e.message);
     return null;
   }
@@ -1459,24 +1770,76 @@ function sysmonWantAny() {
 }
 function sysmonSyncSubscribed() {
   const client = sysmonClient || createSysmonClientInstance();
-  if (client) client.setSubscribed(sysmonWantAny());
+  if (client) {
+    const want = sysmonWantAny();
+    if (!want) client.setSubscribed(false);
+    const configs = Array.from(sysmonConfigs.values());
+    if (configs.length) {
+      const merged = Object.assign({}, configs[configs.length - 1]);
+      merged.metrics = { cpu: false, mem: false, disk: false };
+      for (const cfg of configs) {
+        for (const key of ["cpu", "mem", "disk"]) if (!cfg.metrics || (cfg.metrics[key] !== false && cfg.metrics[key] !== 0)) merged.metrics[key] = true;
+      }
+      for (const key of ["intervalMs", "diskIntervalMs"]) {
+        const values = configs.map((cfg) => Number(cfg[key])).filter((value) => Number.isFinite(value) && value > 0);
+        if (values.length) merged[key] = Math.min(...values);
+      }
+      /* 资源中心 V2：多窗 rc 并集必须覆盖 Object.assign({}, last) 带进来的「最后加入窗口」残留——
+       * 无人协商时显式置 null，避免旧窗口残留需求被当成全局需求。unionRc 取自热模块
+       * （sysmon-client.cjs 可能缺席或为旧版：无导出则保持原合并结果不改，行为与 V1 一致）。 */
+      try {
+        const mod = require("./sysmon-client.cjs");
+        if (mod && typeof mod.unionRc === "function") merged.rc = mod.unionRc(configs.map((cfg) => cfg && cfg.rc));
+      } catch (e) { /* 热模块缺席：保留原合并结果 */ }
+      /* 兼容窗成本（review 2026-11-28）：旧版采样器无 setProjectPaths，applyConfig 每次都
+       * 全量重采——热换完成前每次 sync 会重复起采，速率受渲染端签名守卫约束，属可容忍
+       * 过渡面；新模块按归一化未变不重采。 */
+      client.applyConfig(merged, undefined);
+    }
+    if (typeof client.setProjectPaths === "function") {
+      sysmonAdmittedPaths = Array.from(new Set(Array.from(sysmonPaths.values()).flat())).sort().slice(0, 32);
+      client.setProjectPaths(sysmonAdmittedPaths);
+    }
+    if (want) client.setSubscribed(true);
+  }
 }
 function createSysmonClientInstance() {
   try {
     const { createSysmonClient } = require("./sysmon-client.cjs");
     sysmonClient = createSysmonClient({
       log: (...a) => LOG("[sysmon]", ...a),
+      /* 宿主用量库：与统计链 dbFile() 同一个解析（config.json 的 hosts.zcode.db_path 覆盖优先，否则四层宿主会话库
+       * 镜像 resolveHostDbDir——inject-db-dir 与 token_rate 覆盖用例锁定），采样器不另抄一份。只走镜像会绕过用户配置的
+       * db_path：那一行 stat 的是默认库，报出的大小是错的（2026-11-30 最终审查） */
+      hostDbFile: () => dbFile(),
       onFrame: (frame) => {
         if (!sysmonClient) return;   // dispose 在途竞窗：旧实例回调不再外发
+        let v2Stripped;   // 帧只 build 一次：首个 proto!==2 窗口才构造剥 v2 的浅拷贝（V1 信封不变）
         for (const wc of webContents.getAllWebContents()) {
           if (sysmonSubs.get(wc.id) !== true) continue;
-          pushSysmonTo(wc, frame);
+          const proto = (typeof sysmonRcProto === "object" && sysmonRcProto) ? sysmonRcProto.get(wc.id) : undefined;
+          let out = frame;
+          if (proto !== 2) {
+            if (v2Stripped === undefined) {
+              v2Stripped = frame && typeof frame === "object" && Object.prototype.hasOwnProperty.call(frame, "v2")
+                ? Object.assign({}, frame) : frame;
+              if (v2Stripped !== frame) delete v2Stripped.v2;
+            }
+            out = v2Stripped;
+          }
+          const paths = sysmonPaths.get(wc.id) || [];
+          const scopedFrame = out && out.disk && Array.isArray(out.disk.projects)
+            ? Object.assign({}, out, { disk: Object.assign({}, out.disk, { projects: out.disk.projects.filter((project) => project && paths.includes(project.path)).concat(paths.filter((project) => !sysmonAdmittedPaths.includes(project)).map((project) => ({ path: project, mount: null }))) }) })
+            : out;
+          pushSysmonTo(wc, scopedFrame);
         }
       },
     });
     if (sysmonSubMeta) {   // v358 热换重建/缺席后补建：回放最近一次 want 请求的 cfg 与项目卷（未订阅态只写字段，不触发采样）
       try { sysmonClient.applyConfig(sysmonSubMeta.cfg, sysmonSubMeta.hasProjectPath ? sysmonSubMeta.projectPath : undefined); } catch (e) { LOG("sysmon meta replay failed:", (e && e.message) || e); }
     }
+    /* 规则 29：实例（重）建时对齐当前窗口状态——全部隐藏期间热换/补建的采样器直接进隐藏档 */
+    if (sysmonClient && typeof sysmonClient.setHidden === "function" && typeof mainPausedNow !== "undefined" && mainPausedNow) sysmonClient.setHidden(true);
     return sysmonClient;
   } catch (e) {
     sysmonClient = null;   // 热换路径旧实例已 dispose：不留僵尸引用（冷启动本就是 null）
@@ -1487,11 +1850,32 @@ function createSysmonClientInstance() {
 }
 function handleSysmonRequest(req, wc) {
   const want = req.want === true;
-  if (typeof req.projectPath === "string" && req.projectPath !== "" && !gitPathOk(req.projectPath)) {
+  if (!want) {   // 退订先于字段校验：取消订阅不该被无关的路径字段否决（review 2026-11-28）
+    sysmonConfigs.delete(wc.id);
+    sysmonPaths.delete(wc.id);
+    if (typeof sysmonRcProto === "object" && sysmonRcProto) sysmonRcProto.delete(wc.id);   // 资源中心 V2：协商记录随退订清理
+    sysmonSubs.set(wc.id, false);
+    sysmonSyncSubscribed();
+    deliverPluginRequest(wc, req.requestId, { ok: true });
+    return;
+  }
+  const validPath = (value) => typeof value === "string" && value.length <= 4096 && value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) && path.isAbsolute(value);
+  if (typeof req.projectPath === "string" && req.projectPath !== "" && !validPath(req.projectPath)) {
     deliverPluginRequest(wc, req.requestId, { ok: false, error: "invalid project path" });
     return;
   }
-  if (want) {
+  if (req.projectPaths !== undefined && (!Array.isArray(req.projectPaths) || req.projectPaths.length > 32 || req.projectPaths.some((value) => !validPath(value)))) {
+    deliverPluginRequest(wc, req.requestId, { ok: false, error: "invalid project paths" });
+    return;
+  }
+  {
+    sysmonConfigs.set(wc.id, req.cfg && typeof req.cfg === "object" && !Array.isArray(req.cfg) ? req.cfg : {});
+    if (typeof sysmonRcProto === "object" && sysmonRcProto) {
+      const rc = sysmonConfigs.get(wc.id) && sysmonConfigs.get(wc.id).rc;
+      sysmonRcProto.set(wc.id, rc && typeof rc === "object" && rc.proto === 2 ? 2 : 1);   // 按窗协商：只把完整帧（含 v2）发给声明 proto:2 的窗口
+    }
+    if (Array.isArray(req.projectPaths)) sysmonPaths.set(wc.id, Array.from(new Set(req.projectPaths)));
+    else if (typeof req.projectPath === "string") sysmonPaths.set(wc.id, req.projectPath ? [req.projectPath] : []);
     /* v358 先留档再建实例：sysmon-client.cjs 是热模块，运行目录尚未部署（或热换前）时
      * require 失败——此时仍把 want 记进 sysmonSubs 并返回 ok:false。否则热换路径
      * 「按现存订阅重放」永远等不到订阅者，渲染端签名守卫又不重发，格停在 loading
@@ -1507,11 +1891,462 @@ function handleSysmonRequest(req, wc) {
       deliverPluginRequest(wc, req.requestId, { ok: false, error: "sysmon unavailable; fully restart ZCode to load it" });
       return;
     }
-    client.applyConfig(sysmonSubMeta.cfg, sysmonSubMeta.hasProjectPath ? sysmonSubMeta.projectPath : undefined);
+    if (typeof client.setProjectPaths !== "function") client.applyConfig(null, sysmonSubMeta.hasProjectPath ? sysmonSubMeta.projectPath : undefined);
   }
-  sysmonSubs.set(wc.id, want);
+  sysmonSubs.set(wc.id, true);
   sysmonSyncSubscribed();
   deliverPluginRequest(wc, req.requestId, { ok: true });
+}
+
+/* ---------- 资源中心诊断日志 / 报告 / 外部 lagfix 只读检测（冷文件接线；specs/resource-performance-center.md §11、
+ * phase0/10-compat-security-ledger.md §4 日志安全六条纪律与 §7 授权边界）。
+ * 只经 pollPluginRequests 可信入口（isMainWindowState + 宿主本地 file: 页 + resourcesPath 内）进入，
+ * 入参逐字段校验，非法即 ok:false 且不落任何副作用；目录与文件名全部固定，绝不接受页面提供的路径。
+ * 持久诊断日志默认关；开启后只写 HERE/resmon-log/ 白名单文件名，预算/保留清理绝不碰宿主 DB、
+ * 项目文件或其它插件文件。本段是冷代码：需完全重启生效。 */
+const RESMON_LOG_BUDGETS = [20, 50, 100, 200];
+const RESMON_LOG_ROTATE_BYTES = 5 * 1024 * 1024;   // 每文件 5MB 轮转
+const RESMON_LOG_MAX_LINES = 50, RESMON_LOG_MAX_LINE_CHARS = 512;
+const RESMON_LOG_MIN_AGE_MS = 10 * 60 * 1000;      // mtime 距今 < 10 分钟不删
+const RESMON_LOG_SWEEP_MS = 60 * 1000;             // 每 60s 至多一次预算/保留清理
+const RESMON_LINE_DIRTY = /[\x00-\x1f\x7f]|http:\/\/|https:\/\/|token|Bearer |api_key|secret/i;   // 整行丢弃兜底：控制字符/URL/凭据痕迹
+/* 绝对路径起点（类 Unix / ~/ / 盘符 / UNC）：匹配到的起点连同其后的含空格段整体替换成占位符。
+ * 含空格路径：起点之后的「空格 + 段名」只要该段或紧随的下一段带分隔符就继续并入
+ * （"/Users/a b/App Support/ZCode/logs/x.log" 整体替换；紧随分隔符结尾的单个末段也并入），
+ * 后面没有分隔符的散文词保留（宁可多删，方向是脱敏）。
+ * 末尾分支是任意绝对路径（2026-11-30 审查：只认 /Users、/home、/private 时 /tmp、/Volumes、/opt、/var 下的路径原样落盘）：
+ * 斜杠须在起始边界（行首 / 空白 / 引号 / = ( [ : |，以及常见全角标点（）：【】「」『』、；，。）且后面至少一个路径字符
+ * ——散文里的 and/or、I/O、读/写、12/5、
+ * 「A / B」的斜杠前面是文字或后面是空白，不匹配；边界字符保留，只替换路径本体；路径本体遇到全角标点即止
+ * （「存储（/Volumes/x/db.sqlite）完成」只替换到右括号前，2026-11-30 最终审查）。前四个分支不变（仍认词中位置）；
+ * ~\/ 扩为 ~[\\/]（Windows 波浪线反斜杠形态 2026-11-30 审查实测漏过）；盘符分支加 \b 左边界
+ * （file:///C:/ 的尾字母 e 曾被当盘符吞成 fil<path>——多删方向无害但损坏兜底日志文本）。 */
+const RESMON_PATH_RE = /(\/(?:Users|home|private)\/[^\s"']*|~[\\/][^\s"']*|\b[A-Za-z]:[\\/][^\s"']*|\\\\[^\s\\]+\\[^\s"']*|(^|[\s"'=(\[:|（）：【】「」『』、；，。])\/[^\s"'<>|*?\[\]{}(),;:（）：【】「」『』、；，。]+)/g;
+function resmonScrubPaths(line) {
+  let out = "", last = 0, m;
+  RESMON_PATH_RE.lastIndex = 0;
+  while ((m = RESMON_PATH_RE.exec(line)) !== null) {
+    const lead = m[2] || "";   // 任意绝对路径分支把起始边界字符吃进了匹配：边界保留
+    let end = m.index + m[0].length;
+    const sep = m[0].indexOf("\\") >= 0 && m[0].indexOf("/") < 0 ? /\\/ : /\//;
+    let prevEndsWithSep = sep.test(m[0].slice(-1));
+    for (;;) {
+      const rest = line.slice(end);
+      const t = /^ ([^\s"']+)/.exec(rest);
+      if (!t) break;
+      const tokHas = sep.test(t[1]);
+      const next = /^ [^\s"']+ ([^\s"']+)/.exec(rest);
+      const nextHas = !!(next && sep.test(next[1]));
+      if (!(tokHas || nextHas || (prevEndsWithSep && !tokHas && !nextHas))) break;
+      end += t[0].length;
+      prevEndsWithSep = sep.test(t[1].slice(-1));
+    }
+    out += line.slice(last, m.index + lead.length) + RESMON_PATH_PLACEHOLDER;
+    last = end;
+    RESMON_PATH_RE.lastIndex = end;
+  }
+  return out + line.slice(last);
+}
+const RESMON_PATH_PLACEHOLDER = "<path>";
+const RESMON_PROBE_SAMPLES = 12;
+const RESMON_PROBE_MIN_INTERVAL_MS = 1000;         // 同一来源窗最小探测间隔（超频明确拒绝，不再起进程）
+const RESMON_REPORT_MAX_BYTES = 2 * 1024 * 1024;   // 单份报告上限：超限拒写
+const RESMON_REPORT_KEEP = 20;                     // resmon-reports/ 最多保留最近 N 份
+const RESMON_REPORT_NAME = /^resource-report-\d{8}-\d{6}(-\d+)?\.txt$/;   // 报告清理白名单：只碰本插件命名规则内的文件
+const RESMON_REPORT_TMP = /^\.tmp-\d+-\d+-resource-report-\d{8}-\d{6}(-\d+)?\.txt$/;   // 保存中断（临时文件写完、替换前退出）留下的半成品
+const RESMON_REPORT_TMP_MIN_AGE_MS = 10 * 60 * 1000;      // 10 分钟内的不碰：可能是另一个实例正在写
+let resmonLogState = { enabled: false, budgetMB: 50, retentionDays: 14, day: "", seq: 0, activePath: "", lastSweepAt: 0, dropped: 0, warned: {} };
+function resmonWarnOnce(key, e) {
+  if (resmonLogState.warned[key]) return;
+  resmonLogState.warned[key] = true;
+  LOG("[resmon]", key, (e && e.message) || e);
+}
+function resmonLstat(p) { try { return fs.lstatSync(p); } catch (e) { return null; } }
+function resmonHomeDir() { try { return app.getPath("home"); } catch (e) { return ""; } }
+function resmonLogDir() { return path.join(HERE, "resmon-log"); }
+function resmonDayString(ms) {
+  const d = new Date(ms), p = (n) => (n < 10 ? "0" + n : "" + n);
+  return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+function resmonTsString(ms) {
+  const d = new Date(ms), p = (n) => (n < 10 ? "0" + n : "" + n);
+  return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+/* 白名单文件名：resmon-YYYYMMDD.jsonl[.N]，日期必须真实（年 2020–2100、合法月日含闰年）→ { dayMs }；否则 null */
+function resmonLogNameParse(name) {
+  const m = /^resmon-(\d{8})\.jsonl(\.\d+)?$/.exec(name);
+  if (!m) return null;
+  const y = Number(m[1].slice(0, 4)), mo = Number(m[1].slice(4, 6)), da = Number(m[1].slice(6, 8));
+  if (y < 2020 || y > 2100 || mo < 1 || mo > 12 || da < 1) return null;
+  const dayMs = Date.UTC(y, mo - 1, da);
+  const d = new Date(dayMs);
+  if (d.getUTCMonth() !== mo - 1 || d.getUTCDate() !== da) return null;
+  return { dayMs };
+}
+/* 脱敏兜底（ledger §5）：日志行绝不出现 URL/用户路径/凭据痕迹——渲染端已脱敏，这里兜底：
+ * 控制字符/URL/凭据痕迹整行丢弃，绝对路径（类 Unix/盘符/UNC/~/）替换为占位符 */
+function resmonLogTarget(dir, day, pendingBytes) {
+  const s = resmonLogState;
+  let seq = s.day === day ? s.seq : 0;
+  for (let i = 0; i < 100; i++) {
+    const name = "resmon-" + day + ".jsonl" + (seq > 0 ? "." + seq : "");
+    const fp = path.join(dir, name);
+    const st = resmonLstat(fp);
+    if (st && !(st.isFile() && !st.isSymbolicLink() && typeof st.size === "number")) { seq++; continue; }   // 目标位被符号链接/目录占据：跳过该序号，绝不跟随
+    const size = st ? st.size : 0;
+    if (!st || size + pendingBytes <= RESMON_LOG_ROTATE_BYTES) { s.day = day; s.seq = seq; s.activePath = fp; return fp; }
+    seq++;
+  }
+  return null;
+}
+function resmonLogAppend(lines) {
+  const s = resmonLogState;
+  if (!s.enabled) return null;
+  const dir = resmonLogDir();
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { resmonWarnOnce("log-dir", e); return null; }
+  const clean = [];
+  let dropped = 0;
+  for (const line of lines) {
+    if (RESMON_LINE_DIRTY.test(line)) { dropped++; continue; }
+    clean.push(resmonScrubPaths(line));   // 绝对路径替换占位符（渲染端已脱敏，此处兜底）
+  }
+  let written = 0;
+  if (clean.length) {
+    const batch = clean.join("\n") + "\n";
+    const fp = resmonLogTarget(dir, resmonDayString(Date.now()), Buffer.byteLength(batch, "utf8"));
+    if (!fp) { resmonWarnOnce("log-rotate", new Error("rotation exhausted")); s.dropped += clean.length; return { written: 0, dropped: dropped + clean.length }; }
+    try { fs.appendFileSync(fp, batch, "utf8"); written = clean.length; }
+    catch (e) { resmonWarnOnce("log-write", e); return null; }
+  }
+  s.dropped += dropped;
+  return { written, dropped };
+}
+/* 预算/保留清理（每 60s ≤1 次）：只删 resmon-log/ 下白名单直接子项；根 lstat 为符号链接/非目录
+ * 整体跳过；mtime 升序；活动文件与 10 分钟内写入不删；删前二次 lstat 复核身份与大小；
+ * 失败跳过、每文件每进程告警一次；宁可超额。绝不递归、不调用外部 rm。 */
+function resmonLogSweep(now) {
+  const s = resmonLogState;
+  if (!s.enabled || !(now - s.lastSweepAt >= RESMON_LOG_SWEEP_MS)) return;
+  s.lastSweepAt = now;
+  try {
+    const dir = resmonLogDir();
+    const root = resmonLstat(dir);
+    if (!root || !root.isDirectory() || root.isSymbolicLink()) { resmonWarnOnce("log-root", new Error("log dir missing or not a plain directory; sweep skipped")); return; }
+    const keepMs = now - RESMON_LOG_MIN_AGE_MS;
+    const retentionMs = s.retentionDays * 86400000;
+    const items = [];
+    for (const name of fs.readdirSync(dir)) {
+      if (name === "." || name === ".." || name.indexOf("/") >= 0 || name.indexOf("\\") >= 0) continue;
+      const parsed = resmonLogNameParse(name);
+      if (!parsed) continue;   // 白名单外一律不碰（宿主 DB、其它插件日志、锁文件等）
+      const fp = path.join(dir, name);
+      const st = resmonLstat(fp);
+      if (!st || !st.isFile() || st.isSymbolicLink() || typeof st.size !== "number") continue;
+      items.push({ name, path: fp, size: st.size, mtimeMs: st.mtimeMs, ageMs: Math.max(0, now - parsed.dayMs) });
+    }
+    let total = 0;
+    for (const it of items) if (it.path !== s.activePath) total += it.size;   // 预算口径只统计白名单内非活动文件
+    const candidates = items.slice().sort((a, b) => a.mtimeMs - b.mtimeMs);
+    for (const it of candidates) {
+      if (total <= s.budgetMB * 1024 * 1024 && it.ageMs <= retentionMs) break;
+      if (it.path === s.activePath) continue;      // 活动日志永不删
+      if (it.mtimeMs > keepMs) continue;           // 10 分钟内写入不删
+      const re = resmonLstat(it.path);             // 删前二次 lstat 复核身份与大小（TOCTOU）
+      if (!re || !re.isFile() || re.isSymbolicLink() || re.size !== it.size) continue;
+      try { fs.unlinkSync(it.path); total -= it.size; }
+      catch (e) { resmonWarnOnce("del:" + it.name, e); }   // 失败跳过、宁可超额
+    }
+  } catch (e) { resmonWarnOnce("log-sweep", e); }
+}
+function resmonLogStatus() {
+  const s = resmonLogState;
+  let bytes = 0, files = 0;
+  try {
+    const dir = resmonLogDir();
+    for (const name of fs.readdirSync(dir)) {
+      if (!resmonLogNameParse(name)) continue;
+      const st = resmonLstat(path.join(dir, name));
+      if (st && st.isFile() && !st.isSymbolicLink() && typeof st.size === "number") { bytes += st.size; files++; }
+    }
+  } catch (e) { /* 目录未建：0 字节 0 文件 */ }
+  return { enabled: s.enabled, bytes, files, dropped: s.dropped, budgetMB: s.budgetMB, retentionDays: s.retentionDays };
+}
+/* 报告目录保留策略：只清 resource-report-YYYYMMDD-HHMMSS[-N].txt 白名单直接子项，保留最近 N 份；
+ * 命名规则外的文件（宿主/其它插件文件、临时文件）、符号链接与目录一律不碰；失败静默跳过。
+ * 根目录与日志清理同款守卫：不是普通目录或本身是符号链接 → 整体跳过，不跟随链接去删别处的文件。 */
+function resmonReportRootOk(dir) {
+  const root = resmonLstat(dir);
+  return !!(root && root.isDirectory() && !root.isSymbolicLink());
+}
+function resmonReportSweep(dir) {
+  try {
+    if (!resmonReportRootOk(dir)) return;
+    const items = [];
+    for (const name of fs.readdirSync(dir)) {
+      if (name === "." || name === ".." || name.indexOf("/") >= 0 || name.indexOf("\\") >= 0) continue;
+      const stale = RESMON_REPORT_TMP.test(name);
+      if (!stale && !RESMON_REPORT_NAME.test(name)) continue;
+      const st = resmonLstat(path.join(dir, name));
+      if (!st || !st.isFile() || st.isSymbolicLink()) continue;
+      if (stale) {   // 中断留下的临时文件：过龄才删（正在写的临时文件 mtime 就是现在）
+        if (typeof st.mtimeMs === "number" && Date.now() - st.mtimeMs > RESMON_REPORT_TMP_MIN_AGE_MS) { try { fs.unlinkSync(path.join(dir, name)); } catch (e) { } }
+        continue;
+      }
+      if (typeof st.size !== "number") continue;
+      items.push({ path: path.join(dir, name), mtimeMs: st.mtimeMs });
+    }
+    items.sort((a, b) => b.mtimeMs - a.mtimeMs);   // 新→旧
+    for (let i = RESMON_REPORT_KEEP; i < items.length; i++) { try { fs.unlinkSync(items[i].path); } catch (e) { } }
+  } catch (e) { /* 目录读不到：跳过清理，不影响本次保存 */ }
+}
+function resmonReportSave(text) {
+  const dir = path.join(HERE, "resmon-reports");
+  /* 与日志链同强度的兜底脱敏（2026-11-30 审查）：渲染端 zuRcScrub 是单层且弱于主进程版（缺 UNC/正斜杠
+   * 盘符/含空格续并），落盘前统一再过一遍主进程 resmonScrubPaths；已脱敏文本幂等无害。 */
+  const clean = resmonScrubPaths(String(text));
+  if (Buffer.byteLength(clean, "utf8") > RESMON_REPORT_MAX_BYTES) throw new Error("report too large");   // 门落在实际写盘的字节上（占位符可能比被替换段长；入参原文门已在 handleResmonRequest 拦过）
+  fs.mkdirSync(dir, { recursive: true });
+  if (!resmonReportRootOk(dir)) throw new Error("report dir is not a plain directory");   // 被符号链接占据：不往别处写
+  const stamp = resmonTsString(Date.now());
+  let fp = path.join(dir, "resource-report-" + stamp + ".txt");
+  for (let n = 2; n < 100 && resmonLstat(fp); n++) fp = path.join(dir, "resource-report-" + stamp + "-" + n + ".txt");
+  const tmp = path.join(dir, ".tmp-" + process.pid + "-" + Date.now() + "-" + path.basename(fp));
+  fs.writeFileSync(tmp, clean, { encoding: "utf8", flag: "wx" });   // O_EXCL 临时文件 + 原子替换（bounded_mkstemp 精神，不用裸 mkdtemp）
+  try { fs.renameSync(tmp, fp); }
+  catch (e) { try { fs.unlinkSync(tmp); } catch (e2) { } throw e; }
+  resmonReportSweep(dir);
+  return fp;
+}
+/* 外部 lagfix 只读检测（ledger §7）：三项信号全部只读核对，读不到/解析失败的项返回 null=未知，绝不当 false。
+ * installed=宿主插件登记命中或运行目录 lagfix-main.cjs 在场；pending=待收尾包或锁在场；
+ * optout=.lagfix-optout；asarMarked=app.asar 含 lagfix-main.cjs 字节串（有界流式读，上限 512MB）。
+ * 2026-11-30 零同步 FS：存在性核对与登记文件读取走 fs.promises（渲染端每 30 秒随冲突检测拍请求一次，
+ * 同步 lstat/read 在慢盘/杀软扫描下会整段阻塞主进程事件循环）；三条语义逐字不变——ENOENT → false、
+ * 其它错误 → null（未知）、登记文件「非常规文件 / 符号链接 / >1MB」→ null，调用方拿到的结果形状不变。 */
+async function resmonExistsFlag(p) {
+  try { await fs.promises.lstat(p); return true; }
+  catch (e) { return e && e.code === "ENOENT" ? false : null; }
+}
+async function resmonLagfixRegistryHit(home) {
+  const p = path.join(home, ".zcode", "cli", "plugins", "installed_plugins.json");
+  let text;
+  try {
+    const st = await fs.promises.lstat(p);
+    if (!st.isFile() || st.isSymbolicLink() || st.size > 1024 * 1024) return null;   // 异常形态/超大登记文件按未知，不全量读入
+    text = await fs.promises.readFile(p, "utf8");
+  } catch (e) { return e && e.code === "ENOENT" ? false : null; }
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return null; }
+  let hit = false, nodes = 0;
+  const walk = (v, depth) => {
+    if (hit || nodes > 512 || depth > 4 || !v || typeof v !== "object") return;
+    nodes++;
+    if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
+    if (typeof v.id === "string" && v.id.indexOf("zcode-lagfix@") === 0) { hit = true; return; }
+    for (const k of Object.keys(v)) walk(v[k], depth + 1);
+  };
+  walk(data, 0);
+  return hit;
+}
+function resmonAsarPath() {
+  if (typeof process.resourcesPath === "string" && process.resourcesPath) return path.join(process.resourcesPath, "app.asar");
+  return "/Applications/ZCode.app/Contents/Resources/app.asar";
+}
+/* 读归档本身必须绕开 Electron 的归档感知 fs：Electron 主进程里 fs 把 *.asar 当目录——stat 报 isDirectory /
+ * size 0，open 报 EISDIR（2026-11-29 在真实 Electron 45.2.3 与 ZCode 4.0.0 隔离实例上实测），用它扫描 app.asar
+ * 恒得 null，渲染端会把「未知」按存在计入冲突门、宿主补丁永远冲突暂停。original-fs 是未打补丁的原生 fs；
+ * 普通 Node（单测 / 独立脚本）没有该模块，退回 fs。 */
+const RESMON_RAW_FS = (function () { try { return require("original-fs"); } catch (e) { return null; } })();   // 普通 Node 没有该模块 = null
+function resmonRawFs() {
+  try { return (typeof RESMON_RAW_FS !== "undefined" && RESMON_RAW_FS && RESMON_RAW_FS.promises) ? RESMON_RAW_FS : fs; } catch (e) { return fs; }
+}
+/* 归档身份缓存：扫一遍要把整个 asar 读完（ZCode 4.0.0 是 384MB，实测约 200ms 主进程时间），而渲染端每 30 秒
+   随冲突检测拍请求一次——系统状态格开着就有帧、有帧就会请求。归档只在宿主更新或外部工具改写时才变（大小 /
+   mtime 随之变），身份（路径 + 大小 + mtime）不变就复用上次结论，请求只剩一次 stat。归档打不开 / 不是文件时不留缓存。 */
+let RESMON_ASAR_CACHE = null;
+async function resmonScanAsarBytes(fh, size) {
+  const needle = Buffer.from("lagfix-main.cjs", "utf8");
+  const cap = Math.min(size, 512 * 1024 * 1024);
+  const room = needle.length - 1, chunkSize = 1024 * 1024;
+  const buf = Buffer.allocUnsafe(room + chunkSize);
+  let held = 0, pos = 0;
+  while (pos < cap) {
+    const want = Math.min(chunkSize, cap - pos);
+    const { bytesRead } = await fh.read(buf, held, want, pos);
+    if (!(bytesRead > 0)) break;
+    if (buf.subarray(0, held + bytesRead).indexOf(needle) >= 0) return true;
+    const keep = Math.min(room, bytesRead);   // 保留跨块边界的 needle-1 字节
+    buf.copy(buf, 0, held + bytesRead - keep, held + bytesRead);
+    held = keep;
+    pos += bytesRead;
+  }
+  return false;
+}
+async function resmonScanAsarMarked() {
+  const raw = resmonRawFs(), asarPath = resmonAsarPath();
+  let fh;
+  try { fh = await raw.promises.open(asarPath, "r"); } catch (e) { return null; }   // 无 asar（未装/异构布局）= 未知
+  try {
+    const st = await fh.stat();
+    if (!st.isFile() || !(st.size > 0)) { RESMON_ASAR_CACHE = null; return null; }
+    const key = asarPath + "|" + st.size + "|" + st.mtimeMs;
+    if (RESMON_ASAR_CACHE && RESMON_ASAR_CACHE.key === key) return { marked: RESMON_ASAR_CACHE.marked, cached: true };
+    const marked = await resmonScanAsarBytes(fh, st.size);   // 只有 true / false；读不出结论的路径都在上面提前返回了
+    RESMON_ASAR_CACHE = { key: key, marked: marked };
+    return { marked: marked, cached: false };
+  } catch (e) { return null; } finally { try { await fh.close(); } catch (e) { } }
+}
+function resmonMigrateRead() {
+  const home = resmonHomeDir();
+  const p = home ? path.join(home, ".zcode", "zcode-lagfix", "settings.json") : "";
+  try {
+    const st = resmonLstat(p);
+    if (!st || !st.isFile() || st.isSymbolicLink() || st.size > 64 * 1024) return { ok: false, error: "settings unreadable or too large" };
+    const settings = JSON.parse(fs.readFileSync(p, "utf8"));   // 只读：绝不写该文件
+    return { ok: true, settings };
+  } catch (e) { return { ok: false, error: "settings not found or invalid" }; }
+}
+/* Windows 消息泵探针（非 win32 恒 windows-only）：PowerShell P/Invoke SendMessageTimeout 对本应用
+ * 主窗口句柄发 WM_NULL（SMTO_ABORTIFHUNG），只测消息泵响应时延——不注入脚本、不读窗口内容。
+ * 句柄优先取发起探针的窗口自身（多窗时各窗一个 renderer 消息泵，测 wins[0] 会测错目标，
+ * 2026-11-30 审查），取不到回退首窗。int32 读数即符号扩展语义：微软 IPC 文档约定 USER 句柄的
+ * 64 位形式是符号扩展的 32 位值，readUInt32LE 的零扩展在 bit31=1 的句柄上会拼出错误指针，
+ * SendMessageTimeout 立即失败而探针仍以 ok:true 上报假 0ms 样本。超时由 execFile timeout 兜底；
+ * 同一来源窗同时只跑一个探针，在途的可以经 resmon-probe-cancel 手动取消（按窗隔离）。 */
+function resmonMainHwnd(wc) {
+  try {
+    let win = null;
+    try { win = wc && typeof BrowserWindow.fromWebContents === "function" ? BrowserWindow.fromWebContents(wc) : null; } catch (e) { win = null; }
+    if (!win) {
+      const wins = BrowserWindow.getAllWindows();
+      win = wins.length ? wins[0] : null;
+    }
+    const buf = win && typeof win.getNativeWindowHandle === "function" ? win.getNativeWindowHandle() : null;
+    return buf && buf.length >= 4 ? buf.readInt32LE(0) : 0;
+  } catch (e) { return 0; }
+}
+function resmonProbePercentile(values, p) {
+  const s = values.slice().sort((a, b) => a - b);
+  if (!s.length) return 0;
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1))];
+}
+const resmonProbeLastAt = new Map();   // 来源窗 id → 上次探测起始时刻（进程内频控；条目数随窗数有界）
+const resmonProbeInflight = new Map();   // 来源窗 id → { child, finish }：在途探针，每窗至多一项。主防线是 finish 里的「结算即删」；取消里的前置删除与身份校验是冗余防线
+function resmonProbeRun(timeoutMs, srcKey, wc) {
+  if (process.platform !== "win32") return Promise.resolve({ ok: false, error: "windows-only" });
+  if (!(typeof timeoutMs === "number" && isFinite(timeoutMs) && timeoutMs >= 50 && timeoutMs <= 2000)) return Promise.resolve({ ok: false, error: "invalid timeoutMs" });
+  const hwnd = resmonMainHwnd(wc);
+  if (!hwnd) return Promise.resolve({ ok: false, error: "no window handle" });
+  const now = Date.now();
+  if (now - (resmonProbeLastAt.get(srcKey) || 0) < RESMON_PROBE_MIN_INTERVAL_MS) return Promise.resolve({ ok: false, error: "probe rate limited: min " + RESMON_PROBE_MIN_INTERVAL_MS + "ms between probes" });
+  const perCall = Math.round(timeoutMs);
+  const script = [
+    "$sig='[DllImport(\"user32.dll\")] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,IntPtr l,uint f,uint t,out IntPtr r);'",
+    "$t=Add-Type -MemberDefinition $sig -Name ResmonProbe -Namespace Win32 -PassThru",
+    "$out=@()",
+    "for($i=0;$i -lt " + RESMON_PROBE_SAMPLES + ";$i++){ $r=[IntPtr]::Zero; $sw=[Diagnostics.Stopwatch]::StartNew(); $null=$t::SendMessageTimeout([IntPtr]" + hwnd + ",0,[UIntPtr]::Zero,[IntPtr]::Zero,2," + perCall + ",[ref]$r); $sw.Stop(); $out+=$sw.ElapsedMilliseconds }",
+    "$out -join ','",
+  ].join("; ");
+  const budget = Math.min(60000, RESMON_PROBE_SAMPLES * perCall + 20000);
+  if (resmonProbeInflight.has(srcKey)) return Promise.resolve({ ok: false, error: "probe already running" });   // 被拒的尝试不盖频控戳：取消 / 结算后立刻重跑不必再多等 1 秒
+  resmonProbeLastAt.set(srcKey, now);
+  return new Promise((resolve) => {
+    let child = null, done = false;
+    const finish = (result) => {
+      if (done) return;
+      done = true;   // 取消后迟到的子进程回调、超时与正常退出只认第一次结算
+      const cur = resmonProbeInflight.get(srcKey);
+      if (cur && cur.finish === finish) resmonProbeInflight.delete(srcKey);   // 只删自己那一项：同窗至多一项的前提下不会误删别人的
+      resolve(result);
+    };
+    try {
+      child = execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script],
+        { timeout: budget, windowsHide: true }, (error, stdout) => {
+          if (error) { finish({ ok: false, error: error.killed ? "probe timed out" : "probe failed: " + String((error && error.message) || error).slice(0, 80) }); return; }
+          const values = String(stdout || "").trim().split(",").map((v) => Number(v)).filter((v) => Number.isFinite(v) && v >= 0);
+          if (!values.length) { finish({ ok: false, error: "probe returned no samples" }); return; }
+          finish({ ok: true, p50Ms: resmonProbePercentile(values, 50), maxMs: resmonProbePercentile(values, 100), samples: values });
+        });
+      if (!done) resmonProbeInflight.set(srcKey, { child: child, finish: finish });   // 回调同步就结算了的（替身）不留残项
+    } catch (e) { finish({ ok: false, error: "probe failed: " + String((e && e.message) || e).slice(0, 80) }); }
+  });
+}
+function resmonProbeCancel(srcKey) {
+  const cur = resmonProbeInflight.get(srcKey);
+  if (!cur) return { ok: false, error: "no probe in flight" };
+  resmonProbeInflight.delete(srcKey);   // 冗余防线：下一行 finish 里的结算也会删；留着是防 finish 实现变动时在途表卡死
+  try { if (cur.child && typeof cur.child.kill === "function") cur.child.kill(); } catch (e) { }   // 杀失败不回滚取消结论：子进程最晚在总预算内自行结束，迟到回调被丢弃
+  cur.finish({ ok: false, error: "cancelled" });   // 立即结算，不等子进程退出回调
+  return { ok: true, cancelled: true };
+}
+async function handleResmonRequest(req, wc) {
+  const reply = (result) => deliverPluginRequest(wc, req.requestId, result);
+  if (!wc || wc.isDestroyed() || !isMainWindowState(wc) || !isLocalHostPage(wc)) return;   // 与订阅链同款可信来源门
+  const a = req.action;
+  if (a === "resmon-log-config") {
+    if (typeof req.enabled !== "boolean" || RESMON_LOG_BUDGETS.indexOf(req.budgetMB) < 0 ||
+        !Number.isSafeInteger(req.retentionDays) || req.retentionDays < 1 || req.retentionDays > 30) { reply({ ok: false, error: "invalid resmon log config" }); return; }
+    resmonLogState.enabled = req.enabled;
+    resmonLogState.budgetMB = req.budgetMB;
+    resmonLogState.retentionDays = req.retentionDays;
+    if (!req.enabled) resmonLogState.activePath = "";   // 关闭：不再有活动文件，下次开启续写新段
+    reply({ ok: true, log: resmonLogStatus() });
+    return;
+  }
+  if (a === "resmon-log-append") {
+    if (!Array.isArray(req.lines) || req.lines.length < 1 || req.lines.length > RESMON_LOG_MAX_LINES ||
+        req.lines.some((line) => typeof line !== "string" || line.length < 1 || line.length > RESMON_LOG_MAX_LINE_CHARS)) { reply({ ok: false, error: "invalid log lines" }); return; }
+    if (!resmonLogState.enabled) { reply({ ok: false, error: "resmon log disabled" }); return; }   // 未启用拒写（零副作用）
+    let r = null;
+    try { r = resmonLogAppend(req.lines); } catch (e) { resmonWarnOnce("log-append", e); }
+    if (!r) { reply({ ok: false, error: "resmon log write failed" }); return; }
+    resmonLogSweep(Date.now());
+    reply({ ok: true, written: r.written, dropped: r.dropped });
+    return;
+  }
+  if (a === "resmon-log-status") { reply(Object.assign({ ok: true }, resmonLogStatus())); return; }
+  if (a === "resmon-report-save") {
+    if (typeof req.text !== "string" || req.text.length < 1 || Buffer.byteLength(req.text, "utf8") > 256 * 1024) { reply({ ok: false, error: "invalid report text" }); return; }
+    try { reply({ ok: true, path: resmonReportSave(req.text) }); }
+    catch (e) { resmonWarnOnce("report-save", e); reply({ ok: false, error: "report save failed" }); }
+    return;
+  }
+  if (a === "resmon-lagfix-scan") {
+    const home = resmonHomeDir();
+    if (!home) { reply({ ok: false, error: "home unavailable" }); return; }
+    const runtimeDir = path.join(home, ".zcode", "zcode-lagfix");
+    /* 2026-11-30 零同步 FS：五项存在性/内容核对并发发出、一次 await 收齐（结果形状与逐项一致） */
+    const [registry, mainFile, pendingTmp, pendingLock, optout] = await Promise.all([
+      resmonLagfixRegistryHit(home),
+      resmonExistsFlag(path.join(runtimeDir, "lagfix-main.cjs")),
+      resmonExistsFlag(path.join(runtimeDir, "app.asar.lagfix.tmp")),
+      resmonExistsFlag(path.join(runtimeDir, "app.asar.lagfix.lock")),
+      resmonExistsFlag(path.join(runtimeDir, ".lagfix-optout")),
+    ]);
+    const asar = await resmonScanAsarMarked();
+    const installed = registry === true || mainFile === true ? true
+      : registry === null || mainFile === null ? null : false;
+    const pending = pendingTmp === true || pendingLock === true ? true
+      : pendingTmp === null || pendingLock === null ? null : false;
+    /* asarCached：本次是复用了归档身份缓存的结论（true）还是真的扫了一遍（false） */
+    reply({ ok: true, installed, pending, optout, asarMarked: asar ? asar.marked : null, asarCached: !!(asar && asar.cached) });
+    return;
+  }
+  if (a === "resmon-migrate-read") {
+    if (req.source !== "lagfix-settings") { reply({ ok: false, error: "invalid source" }); return; }
+    reply(resmonMigrateRead());
+    return;
+  }
+  if (a === "resmon-probe") { reply(await resmonProbeRun(req.timeoutMs, wc && wc.id != null ? wc.id : 0, wc)); return; }
+  if (a === "resmon-probe-cancel") { reply(resmonProbeCancel(wc && wc.id != null ? wc.id : 0)); return; }   // 只取消本窗自己的在途探针；入参一律不看
+  if (a === "resmon-caps") {
+    if (!sysmonClient || typeof sysmonClient.capabilities !== "function") { reply({ ok: false, error: "sysmon unavailable; fully restart ZCode to load it" }); return; }
+    let caps = {};
+    try { caps = sysmonClient.capabilities() || {}; } catch (e) { }
+    reply({ ok: true, caps, log: resmonLogStatus() });
+    return;
+  }
+  reply({ ok: false, error: "unknown resmon action" });
 }
 
 /* ---------- v202 更新日志：⚙ 更新页按需拉取当前 Release 渠道的发布说明。独立 try：
@@ -1730,12 +2565,13 @@ function enhanceTargetRisk(value) {
     return u.protocol === "http:" || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || !h.includes(".") || h === "::1" || /^(fc|fd|fe[89ab])/i.test(h) || (parts.length === 4 && parts.every(n => Number.isInteger(n) && n >= 0 && n <= 255) && (parts[0] === 10 || parts[0] === 127 || parts[0] === 192 && parts[1] === 168 || parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31 || parts[0] === 169 && parts[1] === 254));
   } catch (_) { return false; }
 }
-async function confirmEnhanceTarget(wc, provider) {
+async function confirmEnhanceTarget(wc, provider, withContext) {
   if (!enhanceTargetRisk(provider.baseUrl)) return true;
   if (!dialog || typeof dialog.showMessageBox !== "function") return false;
   const owner = BrowserWindow.fromWebContents(wc);
   if (!owner) return false;
-  const result = await dialog.showMessageBox(owner, { type: "warning", buttons: ["Cancel", "Continue"], defaultId: 0, cancelId: 0, noLink: true, message: "Send data to this HTTP or local network service?", detail: provider.baseUrl + "\nThe service may receive your API key or draft. Continue only if you trust it." });
+  /* v521 issue #553：带会话上下文时披露范围扩为「近期对话」——风险目标的原生确认框是 HTTP/内网目的地发历史前的最后一道明示 */
+  const result = await dialog.showMessageBox(owner, { type: "warning", buttons: ["Cancel", "Continue"], defaultId: 0, cancelId: 0, noLink: true, message: "Send data to this HTTP or local network service?", detail: provider.baseUrl + "\nThe service may receive your API key or draft" + (withContext ? " and recent conversation history" : "") + ". Continue only if you trust it." });
   return result.response === 1;
 }
 function resolveEnhanceDraftProvider(settings, draft, formApiKey) {
@@ -1760,6 +2596,201 @@ function resolveEnhanceProvider(d) {
   } else result = { baseUrl: d.baseUrl, protocol: d.protocol, apiKey: d.apiKey };
   return result && validEnhanceUrl(result.baseUrl) && result.apiKey && ["openai-chat-completions", "openai-responses", "anthropic-messages"].includes(result.protocol) ? result : null;
 }
+
+/* ---------- v521 会话上下文增强（issue #553）----------
+ * 策略正本 = config.json 顶层 enhance_context 对象（经既有 updateConfig 的 merge 参数整键替换，
+ * 先例 mobile_relay）；读取经 readCfgCached() 归一：缺失/非法逐字段取默认，任何非法值 →
+ * readable:false 且 enabled 强制 false（状态可见，绝不自动开启）。
+ * contextRevision = sha256(规范化 JSON{enabled,turns,maxChars,allowFallback,grants 键排序}).hex 前 16 位。
+ * 授权记录 grants 只含 routeId → grantedAtMs（routeId = JSON.stringify([account, protocol, base])），
+ * 不含 Key/URL 明文凭据；授权动作不接受任何 URL 形字段。 */
+const ENHANCE_CONTEXT_TURNS = [1, 3, 5, 10];
+const ENHANCE_CONTEXT_CHARS = [4000, 8000, 12000, 20000];
+function enhanceContextRevisionOf(policy) {
+  const grants = {};
+  for (const key of Object.keys(policy.grants).sort()) grants[key] = policy.grants[key];   // 规范化：grants 键排序
+  const canonical = JSON.stringify({ enabled: policy.enabled === true, turns: policy.turns, maxChars: policy.maxChars, allowFallback: policy.allowFallback === true, grants: grants });
+  try { return createHash("sha256").update(canonical, "utf8").digest("hex").slice(0, 16); } catch (e) { return "0000000000000000"; }
+}
+function enhanceContextPolicy() {
+  const raw = readCfgCached().enhance_context;
+  const base = { enabled: false, turns: 3, maxChars: 12000, allowFallback: false, grants: {}, readable: true, revision: "" };
+  if (raw === undefined || raw === null) { base.revision = enhanceContextRevisionOf(base); return base; }   // 缺失 → 全默认
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) { base.readable = false; base.revision = enhanceContextRevisionOf(base); return base; }
+  let bad = false;
+  const enabled = raw.enabled === undefined ? false : raw.enabled;
+  if (typeof enabled !== "boolean") bad = true;
+  const turns = raw.turns === undefined ? 3 : raw.turns;
+  if (!ENHANCE_CONTEXT_TURNS.includes(turns)) bad = true;
+  const maxChars = raw.maxChars === undefined ? 12000 : raw.maxChars;
+  if (!ENHANCE_CONTEXT_CHARS.includes(maxChars)) bad = true;
+  const allowFallback = raw.allowFallback === undefined ? false : raw.allowFallback;
+  if (typeof allowFallback !== "boolean") bad = true;
+  const grants = {};
+  if (raw.grants !== undefined) {
+    if (!raw.grants || typeof raw.grants !== "object" || Array.isArray(raw.grants)) bad = true;
+    else for (const key of Object.keys(raw.grants)) {
+      const at = raw.grants[key];
+      if (!Number.isSafeInteger(at) || at < 0) { bad = true; break; }
+      grants[key] = at;
+    }
+  }
+  if (bad) { base.readable = false; base.revision = enhanceContextRevisionOf(base); return base; }
+  base.enabled = enabled; base.turns = turns; base.maxChars = maxChars; base.allowFallback = allowFallback; base.grants = grants;
+  base.revision = enhanceContextRevisionOf(base);
+  return base;
+}
+function enhanceContextView() {
+  const p = enhanceContextPolicy();
+  return { capability: !!modelPuller && modelPuller.contextCapability === 1 ? 1 : 0, readable: p.readable, enabled: p.readable && p.enabled, turns: p.turns, maxChars: p.maxChars, allowFallback: p.allowFallback, revision: p.revision, grantCount: Object.keys(p.grants).length };
+}
+/* puller 上下文助手定位：enhanceContextCheck/enhanceContextFixedTokens 是模块级导出
+ * （实例挂 contextCapability/enhanceContextRoutes/enhanceText），实例同挂时优先实例。 */
+function enhanceContextPullerFn(name) {
+  if (modelPuller && typeof modelPuller[name] === "function") return modelPuller[name];
+  if (modelPullerModule && typeof modelPullerModule[name] === "function") return modelPullerModule[name];
+  return null;
+}
+/* 合同 v1.1：reason 收口（state∈{used,partial} 载荷的主进程侧规则，puller enhanceContextCheck
+ * 同款双保险）：reason ∈ {undefined, "window_truncated", "budget"}；partial ⇒ window_truncated；
+ * used ⇒ 非 window_truncated；used 且 truncated ⇒ budget。不符 → context_invalid（零网络）。 */
+function enhanceContextReasonOk(context) {
+  if (!context || typeof context !== "object") return false;
+  const reason = context.reason;
+  if (reason !== undefined && reason !== "window_truncated" && reason !== "budget") return false;
+  if (context.state === "partial") return reason === "window_truncated";
+  if (context.state === "used") {
+    if (reason === "window_truncated") return false;
+    if (context.truncated === true) return reason === "budget";
+  }
+  return true;
+}
+function enhanceContextRouteId(account, protocol, base) { return JSON.stringify([account, protocol, base]); }
+/* 目标解析（enhance-context-targets/grant 与带 context 请求共用）：纯本地零网络，委托 puller
+ * enhanceContextRoutes；已保存 custom 模式忽略入参按已保存配置解析。 */
+function resolveEnhanceContextTargets(req) {
+  const settings = readEnhanceProvider();
+  if (!settings || settings.unreadable) return { ok: false, error: "enhance settings unreadable" };
+  let routes = null;
+  /* modelId（默认模式取请求、custom 取已保存模型）一并交给 puller：目录里已知 contextWindow 时作容量依据（合同 §4）；无目录数据时回传入容量或 0 */
+  if (settings.mode === "custom") {
+    const provider = resolveEnhanceProvider(settings);
+    if (!provider) return { ok: false, error: "enhance provider unavailable" };
+    routes = modelPuller.enhanceContextRoutes("enhance-custom", { enhanceProvider: provider, ...(typeof settings.model === "string" && settings.model && settings.model.length <= 200 && !/[\x00-\x1f\x7f]/.test(settings.model) ? { modelId: settings.model } : {}) });
+  } else {
+    if (!modelPullerProviderOk(req.providerId)) return { ok: false, error: "invalid provider" };
+    const cap = Number.isSafeInteger(req.capacityTokens) && req.capacityTokens >= 8192 && req.capacityTokens <= 1000000 ? req.capacityTokens : 0;
+    routes = modelPuller.enhanceContextRoutes(req.providerId, { ...(cap ? { capacityTokens: cap } : {}), ...(typeof req.modelId === "string" && req.modelId && req.modelId.length <= 200 && !/[\x00-\x1f\x7f]/.test(req.modelId) ? { modelId: req.modelId } : {}) });
+  }
+  if (!routes || routes.ok !== true || !Array.isArray(routes.routes) || !routes.routes.length) return { ok: false, error: "enhance provider unavailable" };
+  const policy = enhanceContextPolicy();
+  const account = typeof routes.account === "string" ? routes.account : "";
+  const protocol = typeof routes.protocol === "string" ? routes.protocol : "";
+  const kind = account === "manual" ? "manual" : account.slice(0, 5) === "plan:" ? "plan" : "host";
+  const planLabel = typeof routes.label === "string" ? routes.label : "";   // puller 在 routes 顶层带套餐名（与 PLAN_SOURCES 同源）
+  const routeUrls = new Map();
+  const targets = [];
+  for (const r of routes.routes) {
+    if (!r || typeof r !== "object") continue;
+    const base = typeof r.base === "string" ? r.base : "";
+    const url = typeof r.url === "string" ? r.url : "";
+    if (!base || !url) continue;
+    const id = enhanceContextRouteId(account, protocol, base);
+    if (!routeUrls.has(url)) routeUrls.set(url, id);
+    /* label：套餐名（puller routes 顶层 label）＞ host 来源的 providerId（custom 取已保存值）＞ plan 归一 id；
+     * manual 主进程只回 kind，由渲染端本地化「自定义/Custom」。 */
+    const hostId = settings.mode === "custom" ? String(settings.providerId || "") : String(req.providerId || "");
+    const label = planLabel || (kind === "host" ? hostId : kind === "plan" ? account.slice(5) : "");
+    targets.push({ id: id, route: r.route === "fallback" ? "fallback" : "primary", account: account, protocol: protocol, base: base, url: url, label: label, kind: kind, authorized: Object.prototype.hasOwnProperty.call(policy.grants, id) });
+  }
+  if (!targets.length) return { ok: false, error: "enhance provider unavailable" };
+  return { ok: true, mode: settings.mode, targets: targets, routeUrls: routeUrls, capacityTokens: routes.capacityTokens, primary: targets.find(t => t.route === "primary") || null };
+}
+/* 上下文写动作进程内串行化（promise 链）防并发读改写 grants；跨进程由 runtime_lock 配置锁兜底。
+ * 策略变化/撤销授权 → abort 全部上下文在途请求；新增授权不 abort。 */
+let enhanceContextWriteChain = Promise.resolve();
+function abortEnhanceContextRequests() {
+  for (const entries of enhanceInFlight.values()) {
+    for (const item of entries.values()) {
+      if (item.hasContext) { try { item.controller.abort(); } catch (e) { } }
+    }
+  }
+}
+async function handleEnhanceContextActionInner(req, wc, reply) {
+  /* 授权/目标动作不接受任何 URL 形字段（fail-closed 结构拒绝；渲染端只传 providerId/modelId/capacityTokens/revoke/policy）。 */
+  if (req.baseUrl !== undefined || req.url !== undefined || req.target !== undefined || req.form !== undefined || req.formApiKey !== undefined) { reply({ ok: false, error: "invalid request" }); return; }
+  if (req.action === "enhance-context-save") {
+    const p = req.policy && typeof req.policy === "object" && !Array.isArray(req.policy) ? req.policy : null;
+    if (!p) { reply({ ok: false, error: "invalid policy" }); return; }
+    let bad = p.enabled === undefined && p.turns === undefined && p.maxChars === undefined && p.allowFallback === undefined;
+    if (p.enabled !== undefined && typeof p.enabled !== "boolean") bad = true;
+    if (p.turns !== undefined && !ENHANCE_CONTEXT_TURNS.includes(p.turns)) bad = true;
+    if (p.maxChars !== undefined && !ENHANCE_CONTEXT_CHARS.includes(p.maxChars)) bad = true;
+    if (p.allowFallback !== undefined && typeof p.allowFallback !== "boolean") bad = true;
+    if (bad) { reply({ ok: false, error: "invalid policy" }); return; }   // 失败回执让渲染端回滚
+    const before = enhanceContextPolicy();
+    const next = { enabled: p.enabled === undefined ? before.enabled : p.enabled, turns: p.turns === undefined ? before.turns : p.turns, maxChars: p.maxChars === undefined ? before.maxChars : p.maxChars, allowFallback: p.allowFallback === undefined ? before.allowFallback : p.allowFallback, grants: before.grants };
+    const { updateConfig } = require("./plugin-updater.cjs");
+    await updateConfig(HERE, {}, readCfgCached().python_path || (process.platform === "win32" ? "python" : "python3"), undefined, { enhance_context: next });
+    cfgCache = null;
+    const after = enhanceContextPolicy();
+    if (!after.readable) throw new Error("enhance_context configuration was not saved; update or restart the desktop plugin");
+    if (after.revision !== before.revision) abortEnhanceContextRequests();   // 策略变化 → abort 上下文在途
+    broadcastPluginState();
+    reply({ ok: true, context: enhanceContextView() });
+    return;
+  }
+  if (req.action === "enhance-context-targets") {
+    if (!modelPuller || typeof modelPuller.enhanceContextRoutes !== "function" || !enhanceContextPullerFn("enhanceContextFixedTokens")) { reply({ ok: false, error: "restart required" }); return; }
+    const resolved = resolveEnhanceContextTargets(req);
+    if (!resolved.ok) { reply({ ok: false, error: resolved.error }); return; }
+    let fixedTokens = 0;
+    try { fixedTokens = enhanceContextPullerFn("enhanceContextFixedTokens")() | 0; } catch (e) { fixedTokens = 0; }
+    const policy = enhanceContextPolicy();
+    reply({ ok: true, mode: resolved.mode, targets: resolved.targets, capacityTokens: resolved.capacityTokens, fixedTokens: fixedTokens, revision: policy.revision, maxChars: policy.maxChars });
+    return;
+  }
+  if (req.action !== "enhance-context-grant") return;
+  const revoke = req.revoke === true;
+  const before = enhanceContextPolicy();
+  let resolved = null, nextGrants = before.grants, removed = false;
+  if (!revoke || req.providerId !== undefined || req.modelId !== undefined || req.capacityTokens !== undefined) {
+    if (!modelPuller || typeof modelPuller.enhanceContextRoutes !== "function") { reply({ ok: false, error: "restart required" }); return; }
+    resolved = resolveEnhanceContextTargets(req);
+    if (!resolved.ok) { reply({ ok: false, error: resolved.error }); return; }
+  }
+  if (!revoke) {   // 授权：把当前目标集全部 routeId 写入 grants
+    nextGrants = Object.assign({}, before.grants);
+    const now = Date.now();
+    for (const t of resolved.targets) nextGrants[t.id] = now;
+  } else if (resolved) {   // 撤销带 provider 入参：只删该目标集
+    nextGrants = Object.assign({}, before.grants);
+    for (const t of resolved.targets) {
+      if (Object.prototype.hasOwnProperty.call(nextGrants, t.id)) { delete nextGrants[t.id]; removed = true; }
+    }
+  } else {   // 撤销无入参：清空 grants
+    nextGrants = {};
+    removed = Object.keys(before.grants).length > 0;
+  }
+  const keySet = (g) => Object.keys(g).sort().join("\n");
+  if (keySet(nextGrants) !== keySet(before.grants)) {
+    const { updateConfig } = require("./plugin-updater.cjs");
+    await updateConfig(HERE, {}, readCfgCached().python_path || (process.platform === "win32" ? "python" : "python3"), undefined, { enhance_context: { enabled: before.enabled, turns: before.turns, maxChars: before.maxChars, allowFallback: before.allowFallback, grants: nextGrants } });
+    cfgCache = null;
+    const after = enhanceContextPolicy();
+    if (!after.readable) throw new Error("enhance_context configuration was not saved; update or restart the desktop plugin");
+  }
+  if (removed) abortEnhanceContextRequests();   // 撤销 → abort 在途；新增授权不 abort
+  broadcastPluginState();
+  const targets = resolved ? resolved.targets.map(t => Object.assign({}, t, { authorized: Object.prototype.hasOwnProperty.call(enhanceContextPolicy().grants, t.id) })) : [];
+  reply({ ok: true, context: enhanceContextView(), targets: targets });
+}
+function handleEnhanceContextAction(req, wc) {
+  const reply = (result) => deliverPluginRequest(wc, req.requestId, result);
+  const run = enhanceContextWriteChain.then(() => handleEnhanceContextActionInner(req, wc, reply));
+  enhanceContextWriteChain = run.then(() => { }, () => { });
+  return run.catch((e) => { LOG("enhance context action failed:", e.message); reply({ ok: false, error: "enhance context save failed; refresh settings" }); });
+}
 async function handlePromptEnhanceRequest(req, wc) {
   let entry = null;
   let entries = enhanceInFlight.get(wc);
@@ -1778,6 +2809,10 @@ async function handlePromptEnhanceRequest(req, wc) {
   if (!modelPuller || typeof modelPuller.enhanceText !== "function") { respond({ ok: false, kind: "unavailable", error: "model puller unavailable; fully restart ZCode to load it" }); return; }   // 含热换错位窗
   const settings = readEnhanceProvider();
   if (settings.unreadable) { respond({ ok: false, kind: "unavailable", error: "enhance settings unreadable" }); return; }
+  /* v521 issue #553（C12 结构性拒绝先行）：带 context 而非 chat 来源、或带 form/formApiKey（设置页测试）的请求一律
+   * context_invalid、零网络——放在表单供应商解析之前，无效表单夹带 context 也回固定码而不是 provider（真机验收偏差观察 B）。
+   * 不信自报 source：这里只放行形状，来源/能力/策略/授权的完整白名单仍在下方 context 块。 */
+  if (req.context !== undefined && (req.source !== "chat" || req.form !== undefined || req.formApiKey !== undefined)) { respond({ ok: false, kind: "context_invalid", error: "context rejected" }); return; }
   const custom = req.action === "prompt-enhance-v2";
   if (req.action === "prompt-enhance-v2" && (!modelPuller || modelPuller.enhanceProviderVersion !== 1)) { respond({ ok: false, kind: "unavailable", error: "restart required" }); return; }
   if (req.action === "prompt-enhance-v2" && req.revision !== settings.revision) { respond({ ok: false, kind: "unavailable", error: "enhance provider settings changed" }); return; }
@@ -1790,9 +2825,37 @@ async function handlePromptEnhanceRequest(req, wc) {
   const model = custom ? (draftForm ? draftForm.model : settings.model) : (typeof req.modelId === "string" && req.modelId.length <= 200 && !/[\x00-\x1f\x7f]/.test(req.modelId) ? req.modelId : "");
   if (!enhanceRequestTextOk(req.text)) { respond({ ok: false, kind: "invalid_input", error: "draft length out of range" }); return; }
   if (typeof req.requestId !== "string" || !req.requestId) { respond({ ok: false, kind: "invalid_input", error: "invalid requestId" }); return; }   // 与 cancel 分支口径一致
+  /* v521 issue #553：context 字段存在（≠ undefined）即默认拒绝，白名单全过才接受——
+   * source==="chat" ∧ 无 form/formApiKey ∧ contextCapability===1 ∧ 策略可读且启用 ∧
+   * contextRevision 相符 ∧ 路由可解析 ∧ primary 已授权 ∧ reason 规则与 enhanceContextCheck 通过。
+   * 固定错误码顺序，全部零网络、无 detail。 */
+  let contextPlan = null;
+  if (req.context !== undefined) {
+    try {   // 有界拒绝：校验链任何意外抛错都按 context_invalid 收口，绝不外抛
+      if (!modelPuller || modelPuller.contextCapability !== 1 || typeof modelPuller.enhanceContextRoutes !== "function" || !enhanceContextPullerFn("enhanceContextCheck")) { respond({ ok: false, kind: "context_unsupported", error: "context unsupported" }); return; }
+      if (req.source !== "chat" || req.form !== undefined || req.formApiKey !== undefined) { respond({ ok: false, kind: "context_invalid", error: "context rejected" }); return; }   // C12：按结构拒绝，不信自报 source
+      const policy = enhanceContextPolicy();
+      if (!policy.readable || !policy.enabled || req.contextRevision !== policy.revision) { respond({ ok: false, kind: "context_changed", error: "context policy changed" }); return; }
+      const resolved = resolveEnhanceContextTargets(req);
+      if (!resolved.ok) { respond({ ok: false, kind: "provider", error: "enhance provider unavailable" }); return; }
+      if (!resolved.primary || !Object.prototype.hasOwnProperty.call(policy.grants, resolved.primary.id)) { respond({ ok: false, kind: "context_consent", error: "context consent required", targets: resolved.targets }); return; }
+      if (!enhanceContextReasonOk(req.context)) { respond({ ok: false, kind: "context_invalid", error: "context reason" }); return; }   // 合同 v1.1：reason 收口
+      const check = enhanceContextPullerFn("enhanceContextCheck")(req.context, req.text, resolved.capacityTokens, policy.maxChars);
+      if (!check || check.ok !== true) { respond({ ok: false, kind: "context_invalid", error: check && typeof check.error === "string" ? check.error : "context invalid" }); return; }
+      contextPlan = { policy: policy, resolved: resolved };
+    } catch (e) {
+      LOG("prompt enhance context rejected");
+      respond({ ok: false, kind: "context_invalid", error: "context invalid" });
+      return;
+    }
+  }
   if (!entries) { entries = new Map(); enhanceInFlight.set(wc, entries); }
   const controller = new AbortController();
-  entry = { controller: controller, wc: wc, onDestroyed: null };
+  entry = { controller: controller, wc: wc, onDestroyed: null, hasContext: !!contextPlan };
+  if (contextPlan) {   // v521：守卫证据随 entry 冻结（策略 revision + 预解析 routes 的 url→routeId 精确映射）
+    entry.contextRevision = contextPlan.policy.revision;
+    entry.contextRouteUrls = contextPlan.resolved.routeUrls;
+  }
   entry.onDestroyed = () => {
     const current = enhanceInFlight.get(wc);
     if (current && current.get(req.requestId) === entry) {
@@ -1805,20 +2868,42 @@ async function handlePromptEnhanceRequest(req, wc) {
   if (wc && typeof wc.once === "function") wc.once("destroyed", entry.onDestroyed);
   if (custom && enhanceTargetRisk(provider.baseUrl)) {
     let confirmed = false;
-    try { confirmed = await confirmEnhanceTarget(wc, provider); } catch (_) { }
+    try { confirmed = await confirmEnhanceTarget(wc, provider, !!contextPlan); } catch (_) { }
     if (controller.signal.aborted || enhanceInFlight.get(wc)?.get(req.requestId) !== entry) return;
     if (!confirmed) { respond({ ok: false, kind: "cancelled" }); return; }
     const current = readEnhanceProvider(), latest = draftForm ? resolveEnhanceDraftProvider(current, draftForm, typeof req.formApiKey === "string" ? req.formApiKey : "") : resolveEnhanceProvider(current);
     if (!current || current.revision !== settings.revision || !latest || latest.baseUrl !== provider.baseUrl || latest.protocol !== provider.protocol || latest.apiKey !== provider.apiKey) { respond({ ok: false, kind: "unavailable", error: "enhance provider settings changed" }); return; }
   }
-  modelPuller.enhanceText(custom ? "enhance-custom" : req.providerId, model, req.text, { signal: controller.signal, ...(custom ? { enhanceProvider: provider } : {}) })
+  modelPuller.enhanceText(custom ? "enhance-custom" : req.providerId, model, req.text, {
+    signal: controller.signal,
+    ...(custom ? { enhanceProvider: provider } : {}),
+    ...(contextPlan ? {   // v521 issue #553：上下文载荷原样透传 + 逐腿授权守卫 + 容量
+      context: req.context,
+      capacityTokens: contextPlan.resolved.capacityTokens,
+      contextGuard: async (leg) => {
+        const policy = enhanceContextPolicy();   // 每腿复读策略：revision 变或关闭 → 拒
+        if (!policy.readable || !policy.enabled || policy.revision !== entry.contextRevision) return false;
+        const routeId = leg && typeof leg.url === "string" ? entry.contextRouteUrls.get(leg.url) : null;   // 按实际 leg.url 精确匹配预解析 routes（含备用腿）
+        if (!routeId || !Object.prototype.hasOwnProperty.call(policy.grants, routeId)) return false;
+        return !controller.signal.aborted;
+      },
+    } : {}),
+  })
     .then((result) => {
       const current = readEnhanceProvider();
-      if (!current || current.revision !== settings.revision || current.mode !== settings.mode) respond({ ok: false, kind: "cancelled" });
-      else if (result.ok && current.allowDowngrade === false && typeof result.serverModel === "string" && result.serverModel && result.serverModel !== model) respond({ ok: false, kind: "downgraded", error: "model downgraded", detail: result.serverModel });
-      else respond(result);
+      if (!current || current.revision !== settings.revision || current.mode !== settings.mode) { respond({ ok: false, kind: "cancelled" }); return; }
+      if (entry.hasContext) {   // v521：结算前复读策略 revision，变了按取消收口
+        const policy = enhanceContextPolicy();
+        if (!policy.readable || !policy.enabled || policy.revision !== entry.contextRevision) { respond({ ok: false, kind: "cancelled" }); return; }
+      }
+      if (result.ok && current.allowDowngrade === false && typeof result.serverModel === "string" && result.serverModel && result.serverModel !== model) { respond({ ok: false, kind: "downgraded", error: "model downgraded", detail: result.serverModel }); return; }
+      if (entry.hasContext && !result.ok) delete result.detail;   // v521：上下文请求失败回执一律不带 detail（上游正文只在 puller 内存分类）
+      respond(result);
     })
-    .catch((e) => { LOG("prompt enhance failed:", e.message); respond({ ok: false, kind: "network", error: "enhance failed", detail: String((e && e.message) || "").slice(0, 500) }); });
+    .catch((e) => {
+      if (entry.hasContext) { LOG("prompt enhance failed (context)"); respond({ ok: false, kind: "network", error: "enhance failed" }); }   // v521：固定串，不带 e.message/stack
+      else { LOG("prompt enhance failed:", e.message); respond({ ok: false, kind: "network", error: "enhance failed", detail: String((e && e.message) || "").slice(0, 500) }); }
+    });
 }
 /* ---------- 增强历史（spec: 增强历史记录）---------- */
 const enhanceHistory = [];   // 内存常驻；saveHistory 开启时才落盘 enhance-history.json
@@ -1852,6 +2937,23 @@ function persistEnhanceHistory() {
     fs.renameSync(tmp, file);
   } catch (e) { LOG("enhance history persist failed:", e.message); }
 }
+/* v521 issue #553 历史上下文 meta 白名单：仅受限计数元数据落盘；任何不符 → 省略该字段
+ * （不拒整条记录）。绝不持久化历史原文/请求体/scope/路径/token。 */
+function enhanceContextMetaOf(record) {
+  const c = record && typeof record === "object" && !Array.isArray(record) ? record.context : undefined;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+  const mode = c.mode, state = c.state, truncated = c.truncated;
+  const turns = c.requestedTurns, actual = c.actualTurns, count = c.messageCount, chars = c.contextChars;
+  if ((mode !== "context" && mode !== "draft") || !["used", "partial", "empty", "budget_exhausted", "disabled", "fallback"].includes(state)) return null;
+  if (!Number.isInteger(turns) || turns < 0 || turns > 10) return null;
+  if (!Number.isInteger(actual) || actual < 0 || actual > 10) return null;
+  if (!Number.isInteger(count) || count < 0 || count > 20) return null;
+  if (!Number.isInteger(chars) || chars < 0 || chars > 20000) return null;
+  if (typeof truncated !== "boolean") return null;
+  if (mode === "context" && (state !== "used" && state !== "partial" || actual < 1)) return null;   // context 模式要求 used/partial 且实际轮数 ≥1
+  if (mode === "draft" && (state === "used" || state === "partial")) return null;   // draft 模式不冒充带历史（used/partial 只属于 context 模式）
+  return { mode: mode, state: state, requestedTurns: turns, actualTurns: actual, messageCount: count, contextChars: chars, truncated: truncated };
+}
 function addEnhanceHistory(record) {
   loadEnhanceHistoryDisk();
   if (!record || typeof record !== "object") return { ok: false, error: "invalid record" };
@@ -1868,6 +2970,10 @@ function addEnhanceHistory(record) {
     createdAt: typeof record.createdAt === "string" ? record.createdAt : new Date().toISOString(),
     durationMs: Number.isFinite(record.durationMs) ? record.durationMs : null
   };
+  if (clean.source === "chat") {   // v521：chat 来源接受受限上下文 meta（不符即省略）；test 恒省略
+    const ctxMeta = enhanceContextMetaOf(record);
+    if (ctxMeta) clean.context = ctxMeta;
+  }
   if (clean.requestId && enhanceHistory.some(r => r.requestId === clean.requestId && r.source === clean.source)) return { ok: true, deduped: true };
   enhanceHistory.unshift(clean);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
@@ -2058,6 +3164,237 @@ async function setRestartNotice(enabled, wc, requestId) {
     deliverPluginRequest(wc, requestId, { ok: false, error: e.message });
   }
 }
+/* 项目自定义图标（issue #549）：运行目录 project-icons.json 的权威存储与受限动作。
+ * 渲染端只经本段 4 个 action 读写；文件损坏/未来 schema 一律 fail-closed（保留原文件字节，
+ * 写动作报 corrupt/unsupported-schema），绝不按空配置覆盖。身份=(host,id) 复合键（host 取
+ * 宿主 data-project-host 原值，本地恒 "local"）；revision 全局单调递增，条件写按 entry.rev
+ * 校验期望（防删除再创建 ABA：条目 rev 恒等于最近一次触碰时的全局 revision）。
+ * 写路径：单进程队列串行 + 锁文件互斥（O_EXCL；锁 mtime 超时视为崩溃残留，核对后接管；
+ * 只释放内容核对本进程的锁，绝不误删他人新鲜锁）。校验集是渲染分片登记库的紧凑副本
+ * （lucide key 全集 + emoji 原串全集，无 path/文案），两处集合由登记库一致性测试逐键锁定。 */
+const ZUPICO_FILE = "project-icons.json";
+const ZUPICO_LIMIT = { entries: 4096, field: 256, bytes: 1024 * 1024, lockWaitMs: 4000, lockStaleMs: 30000 };
+const ZUPICO_ICON_KEYS = new Set(["activity", "alarm-clock", "app-window", "apple", "archive", "at-sign", "atom", "bell", "bike", "binary", "blend", "blocks", "book", "bookmark", "bot", "box", "braces", "brain", "brain-circuit", "brain-cog", "briefcase", "brush", "bug", "bus", "cable", "calculator", "calendar-clock", "calendar-days", "camera", "car", "chart-bar", "chart-column", "chart-line", "chart-network", "chart-pie", "chart-scatter", "chart-spline", "check", "check-circle", "circle-help", "circuit-board", "clipboard-check", "clock", "cloud", "cloud-lightning", "cloud-rain", "code", "coffee", "compass", "contrast", "copy", "cpu", "crop", "crown", "database", "database-backup", "dna", "download", "eraser", "external-link", "file-code", "file-text", "film", "flag", "flame", "flask-conical", "flower-2", "folder", "folder-git", "folder-open", "folders", "frame", "gamepad-2", "gauge", "git-branch", "git-commit", "git-compare", "git-fork", "git-merge", "git-pull-request", "grid-2x2", "hammer", "hard-drive", "hash", "headphones", "heart", "highlighter", "history", "hourglass", "house", "image", "images", "inbox", "info", "key-round", "keyboard", "layers", "layout-grid", "leaf", "library", "lightbulb", "list-checks", "list-todo", "list-tree", "locate-fixed", "lock", "mail", "map", "megaphone", "message-square", "messages-square", "mic", "microscope", "monitor", "moon", "music", "notepad-text", "orbit", "package", "paint-bucket", "paintbrush", "palette", "panel-right", "paperclip", "pen", "pen-tool", "pencil", "percent", "pin", "pipette", "pizza", "plane", "plug", "plus", "power", "puzzle", "rabbit", "radar", "refresh-cw", "rocket", "ruler", "save", "scan", "scissors", "search", "send", "server", "settings", "shapes", "shield-alert", "shield-check", "ship", "sigma", "sliders-horizontal", "smartphone", "snowflake", "sparkle", "sparkles", "square-code", "square-function", "square-terminal", "stamp", "star", "sticky-note", "store", "sun", "swatch-book", "table", "target", "telescope", "terminal", "thumbs-up", "tree-pine", "trees", "trending-down", "trending-up", "triangle-alert", "type", "umbrella", "upload", "upload-cloud", "usb", "user-round", "utensils", "video", "wand-sparkles", "webhook", "wind", "workflow", "wrench", "x", "x-circle", "zap"]); /* ZUPICO-KEYS-GENERATED —— 登记库紧凑校验集（整行由生成脚本替换，勿手改） */
+const ZUPICO_EMOJI_VALUES = new Set(["#️⃣", "*️⃣", "0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "‼️", "⌨️", "⏰", "⏱️", "⏸️", "▶️", "☎️", "☑️", "♟️", "♾️", "⚖️", "⚙️", "⚛️", "⚠️", "⚽", "⛏️", "⛔", "⛰️", "⛵", "⛺", "✂️", "✅", "✈️", "✉️", "✏️", "✔️", "✨", "❌", "❓", "❗", "❤️", "❤️‍🔥", "❤️‍🩹", "➕", "⭐", "⭕", "🀄", "🆕", "🆗", "🇦🇺", "🇧🇷", "🇨🇦", "🇨🇳", "🇩🇪", "🇫🇷", "🇬🇧", "🇮🇳", "🇯🇵", "🇰🇷", "🇲🇽", "🇷🇺", "🇸🇬", "🇺🇸", "🌃", "🌅", "🌋", "🎁", "🎉", "🎙️", "🎚️", "🎛️", "🎞️", "🎤", "🎥", "🎧", "🎨", "🎬", "🎲", "🎵", "🎶", "🎼", "🏀", "🏃", "🏆", "🏍️", "🏎️", "🏔️", "🏕️", "🏖️", "🏗️", "🏝️", "🏠", "🏡", "🏢", "🏭", "🏰", "🏷️", "👁️", "👍", "👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿", "👨‍👩‍👧‍👦", "👩‍💻", "👮‍♀️", "👾", "💎", "💔", "💖", "💙", "💚", "💡", "💯", "💰", "💱", "💳", "💴", "💵", "💶", "💷", "💹", "💻", "💼", "💾", "📁", "📂", "📄", "📅", "📈", "📉", "📊", "📋", "📍", "📎", "📏", "📐", "📑", "📒", "📓", "📕", "📖", "📗", "📘", "📙", "📚", "📝", "📞", "📟", "📡", "📤", "📥", "📦", "📧", "📨", "📩", "📭", "📮", "📱", "📷", "📸", "📹", "📻", "📼", "🔁", "🔋", "🔌", "🔐", "🔑", "🔒", "🔔", "🔖", "🔗", "🔢", "🔧", "🔨", "🔩", "🔬", "🔭", "🔮", "🕵️‍♂️", "🕹️", "🖇️", "🖊️", "🖋️", "🖌️", "🖥️", "🖨️", "🖱️", "🖼️", "🗂️", "🗃️", "🗄️", "🗑️", "🗒️", "🗜️", "🗣️", "🗺️", "🗻", "🚀", "🚁", "🚂", "🚆", "🚇", "🚌", "🚑", "🚒", "🚕", "🚗", "🚚", "🚜", "🚢", "🚨", "🚫", "🚲", "🛠️", "🛡️", "🛫", "🛬", "🛰️", "🛵", "🛸", "🤖", "🥇", "🦾", "🧑‍⚕️", "🧑‍⚖️", "🧑‍🎨", "🧑‍🏫", "🧑‍💻", "🧑‍🔬", "🧑‍🚀", "🧑‍🤝‍🧑", "🧘", "🧠", "🧪", "🧬", "🧭", "🧮", "🧰", "🧲", "🧵", "🧶", "🧷", "🧾", "🪄", "🪙", "🪛", "🪞", "🪟", "🪡"]); /* ZUPICO-EMOJI-GENERATED —— 同上 */
+function zupicoValidHostId(s) {
+  return typeof s === "string" && s.length > 0 && s.length <= ZUPICO_LIMIT.field && !/[\u0000-\u001f\u007f]/.test(s);
+}
+function zupicoValidIcon(v) {
+  if (typeof v !== "string" || v.length === 0 || v.length > ZUPICO_LIMIT.field) return false;
+  if (ZUPICO_EMOJI_VALUES.has(v)) return true;
+  return /^lucide:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) && ZUPICO_ICON_KEYS.has(v.slice(7));
+}
+/* 读 + 结构校验。缺文件=空配置（enabled=true、零条目，不强制创建）；条目形状非法=corrupt；
+ * schemaVersion≠1 或根出现未知键=unsupported-schema（可能来自更新版本，保留原件不降级覆写）。
+ * 重复 (host,id) 条目取最后一条；条目键必须恰为白名单四键（防污染键/未来键混入）。 */
+function zupicoReadState() {
+  const bad = (state) => ({ state, enabled: false, revision: 0, entries: [] });
+  let text = null;
+  try {
+    text = fs.readFileSync(path.join(HERE, ZUPICO_FILE), "utf8");
+  } catch (e) {
+    /* 仅 ENOENT=「文件不存在」按空配置；其余读失败（Windows EBUSY/杀软占用、EACCES…）
+     * 一律 fail-closed 按 corrupt——若当空配置继续，锁内写会用 rename 覆盖真实文件清掉
+     * 全部既有条目（R1 审查 B-MAJOR2）。 */
+    if (e && e.code === "ENOENT") return { state: "ok", enabled: true, revision: 0, entries: [] };
+    LOG("project icons read failed:", e && e.message);
+    return bad("corrupt");
+  }
+  if (text == null) return { state: "ok", enabled: true, revision: 0, entries: [] };
+  if (text.length > ZUPICO_LIMIT.bytes) return bad("corrupt");
+  let raw;
+  try { raw = JSON.parse(text); } catch (e) { return bad("corrupt"); }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad("corrupt");
+  if (raw.schemaVersion !== 1) return bad("unsupported-schema");
+  const rootKeys = Object.keys(raw);
+  if (rootKeys.length !== 4 || !rootKeys.includes("schemaVersion") || !rootKeys.includes("revision")
+    || !rootKeys.includes("enabled") || !rootKeys.includes("entries")) return bad("unsupported-schema");
+  if (typeof raw.enabled !== "boolean" || !Number.isInteger(raw.revision) || raw.revision < 0
+    || !Array.isArray(raw.entries)) return bad("corrupt");
+  const seen = new Map();
+  for (const e of raw.entries) {
+    if (!e || typeof e !== "object" || Array.isArray(e)) return bad("corrupt");
+    const ks = Object.keys(e);
+    if (ks.length !== 4 || !ks.includes("host") || !ks.includes("id") || !ks.includes("icon") || !ks.includes("rev")) return bad("corrupt");
+    if (!zupicoValidHostId(e.host) || !zupicoValidHostId(e.id) || !zupicoValidIcon(e.icon)
+      || !Number.isInteger(e.rev) || e.rev < 0 || e.rev > raw.revision) return bad("corrupt");
+    seen.set(JSON.stringify([e.host, e.id]), { host: e.host, id: e.id, icon: e.icon, rev: e.rev });
+  }
+  return { state: "ok", enabled: raw.enabled, revision: raw.revision, entries: Array.from(seen.values()) };
+}
+function zupicoView() {
+  const st = zupicoReadState();
+  return { gen: st.revision, state: st.state, enabled: st.enabled, revision: st.revision, entries: st.entries };
+}
+function zupicoSerialize(enabled, revision, entries) {
+  return JSON.stringify({ schemaVersion: 1, revision, enabled, entries: entries.map((e) => ({ host: e.host, id: e.id, icon: e.icon, rev: e.rev })) }, null, 2) + "\n";
+}
+function zupicoWriteFile(enabled, revision, entries) {
+  const file = path.join(HERE, ZUPICO_FILE);
+  const text = zupicoSerialize(enabled, revision, entries);
+  if (Buffer.byteLength(text, "utf8") > ZUPICO_LIMIT.bytes) return false;
+  try {   // 清理崩溃残留的临时文件（仅限本文件前缀，best effort）
+    for (const name of fs.readdirSync(HERE)) {
+      if (name.indexOf(ZUPICO_FILE + ".tmp.") === 0) { try { fs.unlinkSync(path.join(HERE, name)); } catch (e) { } }
+    }
+  } catch (e) { }
+  const tmp = file + ".tmp." + process.pid;
+  try {
+    fs.writeFileSync(tmp, text, "utf8");
+    fs.renameSync(tmp, file);
+    return true;
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (_) { }
+    return false;
+  }
+}
+const zupicoSleep = (ms) => new Promise((resolve) => { const t = setTimeout(resolve, ms); if (t && typeof t.unref === "function") t.unref(); });
+/* 条件写：单进程队列串行 + 锁内重读最新文件再判定（不信任锁外读到的状态）。 */
+let zupicoQueue = Promise.resolve();
+function zupicoEnqueue(op) {
+  const run = zupicoQueue.then(() => zupicoApply(op));
+  zupicoQueue = run.then(() => { }, () => { });
+  return run;
+}
+async function zupicoApply(op) {
+  const lockPath = path.join(HERE, ZUPICO_FILE + ".lock");
+  const marker = JSON.stringify({ pid: process.pid, ts: Date.now() });
+  let locked = false;
+  for (let i = 0; i < 40 && !locked; i++) {   // 有界等待 ≈4s；仍拿不到按 busy 返回，由调用方提示重试
+    try {
+      const fd = fs.openSync(lockPath, "wx");
+      try { fs.writeFileSync(fd, marker); } finally { fs.closeSync(fd); }
+      locked = true;
+    } catch (e) {
+      if (e.code !== "EEXIST") { LOG("project icons lock failed:", e.message); return { error: "io_error" }; }
+      /* 接管判据=锁主人已死（kill(pid,0) ESRCH）或锁龄超 30s 天花板。只有年龄判据会把
+       * 活写者的锁在有界等待里「等老」误接管（等待 4s > 阈值 3s 实测复现），pid 存活
+       * 检查是主判据、年龄只兜进程清单不可得的场景。 */
+      let stale = false;
+      try {
+        const owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+        const age = Date.now() - fs.statSync(lockPath).mtimeMs;
+        let alive = true;
+        if (typeof process.kill === "function" && Number.isFinite(owner.pid)) {
+          try { process.kill(owner.pid, 0); alive = true; } catch (e4) { alive = e4 && e4.code === "EPERM"; }
+        }
+        stale = !alive || age > ZUPICO_LIMIT.lockStaleMs;
+      } catch (e2) { }
+      if (stale) {   // 崩溃残留接管：rename 原子覆盖死主锁；活主锁与 30s 内锁绝不覆盖
+        try {
+          const tmp = lockPath + ".tmp." + process.pid;
+          fs.writeFileSync(tmp, marker);
+          fs.renameSync(tmp, lockPath);
+          /* 获取后核验（R1 审查 B-MAJOR3）：两个竞争等待者可先后 rename 同一把死锁，
+           * 后写者覆盖前者的标记——锁内容不是自己的标记说明已被他人接管，回退继续重试，
+           * 不进临界区（否则双持锁并发读改写，最后落盘者胜，丢对方的更新）。 */
+          if (fs.readFileSync(lockPath, "utf8") === marker) locked = true;
+        } catch (e3) { /* 覆盖失败再走普通重试 */ }
+      }
+    }
+    if (!locked) await zupicoSleep(100);
+  }
+  if (!locked) return { error: "busy" };
+  try {
+    const st = zupicoReadState();
+    if (st.state !== "ok") return { error: st.state === "unsupported-schema" ? "unsupported-schema" : "corrupt" };
+    /* 禁用态写门（R1 审查 A-MIN3/B-MAJOR1，规格 §3.2）：set/reset 一律 disabled 拒绝，
+     * 只有 enable 动作自身不受门控（否则关不掉也开不了）。锁内读取的 enabled 是提交
+     * 时刻真值，防「渲染端拿到旧快照、关闭窗口里残留的写」竞态。 */
+    if (op.kind !== "enable" && !st.enabled) return { error: "disabled" };
+    if (op.kind === "enable") {
+      if (op.expectedRevision !== st.revision) return { error: "conflict" };
+      if (op.enabled === st.enabled) return { ok: true, revision: st.revision, noop: true };
+      if (!zupicoWriteFile(op.enabled, st.revision + 1, st.entries)) return { error: "io_error" };
+      return { ok: true, revision: st.revision + 1 };
+    }
+    const key = JSON.stringify([op.host, op.id]);
+    const idx = st.entries.findIndex((e) => JSON.stringify([e.host, e.id]) === key);
+    if (op.kind === "reset" && idx < 0) {
+      if (op.expectedRev !== null) return { error: "conflict" };
+      return { ok: true, revision: st.revision, noop: true };   // 复位不存在的映射=no-op，不因此落盘
+    }
+    if (op.kind === "set" && idx < 0 && op.expectedRev !== null) return { error: "conflict" };
+    if (idx >= 0 && st.entries[idx].rev !== op.expectedRev) return { error: "conflict" };
+    const entries = st.entries.slice();
+    let entryOut = null;
+    if (op.kind === "reset") entries.splice(idx, 1);
+    else {
+      if (idx < 0 && entries.length >= ZUPICO_LIMIT.entries) return { error: "limit" };
+      entryOut = { host: op.host, id: op.id, icon: op.icon, rev: st.revision + 1 };
+      if (idx >= 0) entries[idx] = entryOut; else entries.push(entryOut);
+    }
+    if (!zupicoWriteFile(st.enabled, st.revision + 1, entries)) return { error: "io_error" };
+    return { ok: true, revision: st.revision + 1, entry: entryOut };
+  } finally {
+    try {   // 所有权核对后释放：锁内容是本进程标记才 unlink；崩溃残留留给下次接管
+      if (fs.readFileSync(lockPath, "utf8") === marker) fs.unlinkSync(lockPath);
+    } catch (e) { }
+  }
+}
+function zupicoBroadcast() {
+  const js = "window.__zusageProjectIcons && window.__zusageProjectIcons(" + JSON.stringify(zupicoView()) + ")";
+  for (const wc of webContents.getAllWebContents()) {
+    if (!isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) continue;
+    wc.executeJavaScript(js, true).catch(() => { });
+  }
+}
+const ZUPICO_REQ_KEYS = {
+  "project-icons-read": new Set(["action", "requestId"]),
+  "project-icon-set": new Set(["action", "requestId", "host", "id", "icon", "expectedRev"]),
+  "project-icon-reset": new Set(["action", "requestId", "host", "id", "expectedRev"]),
+  "project-icons-enable": new Set(["action", "requestId", "enabled", "expectedRevision"]),
+};
+async function handleProjectIconsRequest(req, wc) {
+  const requestId = typeof req.requestId === "string" ? req.requestId : "";
+  const respond = (result) => deliverPluginRequest(wc, requestId, result);
+  const fail = (error) => respond({ ok: false, error });
+  try {
+    /* 载荷键集严格白名单（规格 §4「无多余键」；action/requestId 是泵传输层字段）：未知键
+     * 按 invalid 拒绝，防未来字段静默漂移与拼凑载荷。 */
+    const allowed = ZUPICO_REQ_KEYS[req.action];
+    if (!allowed) { fail("invalid"); return; }
+    const rk = Object.keys(req);
+    for (let i = 0; i < rk.length; i++) {
+      if (!allowed.has(rk[i])) { fail("invalid"); return; }
+    }
+    if (req.action === "project-icons-read") {
+      const st = zupicoReadState();
+      respond({ ok: true, protocol: 1, enabled: st.enabled, revision: st.revision, entries: st.entries, state: st.state });
+      return;
+    }
+    if (req.action === "project-icons-enable") {
+      if (typeof req.enabled !== "boolean" || !Number.isInteger(req.expectedRevision) || req.expectedRevision < 0) { fail("invalid"); return; }
+      const r = await zupicoEnqueue({ kind: "enable", enabled: req.enabled, expectedRevision: req.expectedRevision });
+      if (r.error) { fail(r.error); return; }
+      zupicoBroadcast();
+      respond({ ok: true, revision: r.revision, enabled: req.enabled });
+      return;
+    }
+    if (!zupicoValidHostId(req.host) || !zupicoValidHostId(req.id)) { fail("invalid"); return; }
+    const expectedRev = req.expectedRev == null ? null : req.expectedRev;   // 仅 null/undefined 视为「期望无条目」
+    if (expectedRev !== null && (!Number.isInteger(expectedRev) || expectedRev < 0)) { fail("invalid"); return; }
+    if (req.action === "project-icon-set") {
+      if (!zupicoValidIcon(req.icon)) { fail("invalid"); return; }
+      const r = await zupicoEnqueue({ kind: "set", host: req.host, id: req.id, icon: req.icon, expectedRev });
+      if (r.error) { fail(r.error); return; }
+      zupicoBroadcast();
+      respond({ ok: true, revision: r.revision, entry: r.entry || null });
+      return;
+    }
+    if (req.action === "project-icon-reset") {
+      const r = await zupicoEnqueue({ kind: "reset", host: req.host, id: req.id, expectedRev });
+      if (r.error) { fail(r.error); return; }
+      zupicoBroadcast();
+      respond({ ok: true, revision: r.revision });
+      return;
+    }
+    fail("invalid");
+  } catch (e) {
+    LOG("project icons request failed:", e && e.message);
+    fail("io_error");
+  }
+}
 /* 阶段 3 源配置：quota-secrets.json（运行目录 0600，凭据只进此文件，不进 config.json/日志/诊断）。
  * 同目录原子替换（tmp+rename），字段白名单防任意键；写入后 credentialsChanged 解冻重读。 */
 const QUOTA_SECRET_FIELDS = new Set(["apiKey", "cookie", "token", "accessKeyId", "secretAccessKey", "baseUrl", "planCredits", "planStart", "region", "modelPatterns"]);
@@ -2086,10 +3423,8 @@ function writeQuotaSecrets(mutate) {
     quotaClient.credentialsChanged();
     if (quotaDataEnabled()) {
       quotaClient.tick();   // 总开关关闭时不触发联网（与手动刷新同口径）
-      if (lastGoodPayload) {
-        const withQuota = Object.assign({}, lastGoodPayload, { quota: quotaClient.view() });
-        for (const wc of webContents.getAllWebContents()) pushOnce(wc, withQuota);
-      }
+      const withQuota = Object.assign({}, quotaPushBase(), { quota: quotaClient.view() });
+      for (const wc of webContents.getAllWebContents()) pushOnce(wc, withQuota);
     }
   }
   broadcastPluginState();   // 面板状态无论开关都要刷新（写入结果回显）
@@ -2195,6 +3530,144 @@ async function setResetBadgeEnabled(enabled, wc, requestId) {
     LOG("reset_badge_enabled toggle failed:", e.message);
     deliverPluginRequest(wc, requestId, { ok: false, error: e.message });
   }
+}
+/* 侧边栏「上下文洞察」入口开关（⚙ 面板）：原子写 config.json 的 insights_entry_enabled（缺省开）。
+ * 扩展进程监听运行目录的 config.json，写入后自行重打 nav.primary 条目的可见性，这里不用通知它。 */
+async function setInsightsEntryEnabled(enabled, wc, requestId) {
+  try {
+    const { updateConfig } = require("./plugin-updater.cjs");
+    await updateConfig(HERE, { insights_entry_enabled: enabled }, readCfgCached().python_path || (process.platform === "win32" ? "python" : "python3"));
+    cfgCache = null;
+    broadcastPluginState();
+    deliverPluginRequest(wc, requestId, { ok: true });
+  } catch (e) {
+    LOG("insights_entry_enabled toggle failed:", e.message);
+    deliverPluginRequest(wc, requestId, { ok: false, error: e.message });
+  }
+}
+/* 套餐额度消耗明细（specs/quota-usage-details.md）：quota-detail-* 前缀动作的唯一冷接线。
+   - prefs：配置事务写 config.json（只合并传入的键）；
+   - local：本机调用记录——这里直接起一次性只读 Python（zusage.py tool-usage），额度客户端受
+     结构锁约束不得自带子进程 / 网络模块；请求体只挑白名单键、单个 JSON 位置参数（无 shell）、
+     上限 4KB，枚举与范围由 Python 严格校验；同窗允许多条在途（每窗上限见 QUOTA_DETAIL_LOCAL_MAX：
+     概览 / 会话分析 / 记录页各自同时发 2–3 条），超限才终止最早的一条并回 busy；
+   - 其余：转交可热换额度客户端的 detailRequest（旧热模块没有该方法时如实回 restart_required）。
+   本机统计开关关闭时不查库；结果只回请求所属窗口，不进全局快照 / 日志 / 中继。 */
+const QUOTA_DETAIL_LOCAL_KEYS = ["kind", "view", "fromMs", "toMs", "q", "category", "status", "agent", "session", "project", "official", "limit", "cursor", "dim", "merge", "offset", "rankLimit"];
+/* 每窗在途上限。原先「同窗只许一条、新查询顶掉旧的」会让同一页面并发的另一条查询永远不回包
+   * （2026-12-01 真实数据实测：概览页的本机汇总被趋势查询顶掉，会话分析的两个 KPI 显示为空）。
+   * 本机查询通常零点几秒即回，正常使用到不了上限；查询变慢（大库、锁等待）时连续切换筛选可能到上限——
+   * 被终止的最早一条多半是已切走的旧筛选（渲染端按令牌丢弃），回 busy、界面写明原因。 */
+const QUOTA_DETAIL_LOCAL_MAX = 6;
+const quotaDetailLocalInflight = new Map();   // wc.id → Map(requestId → 在途子进程)
+async function handleQuotaDetailRequest(req, wc) {
+  const sub = String(req.action).slice("quota-detail-".length);
+  if (sub === "prefs") return setQuotaDetailPrefs(req, wc, req.requestId);
+  if (sub === "local") return quotaDetailLocal(req, wc);
+  /* quota_enabled 的门控在控制器内按动作判定（caps / 快照列表不联网，额度总开关关时照常） */
+  if (!quotaClient || typeof quotaClient.detailRequest !== "function") {
+    return deliverPluginRequest(wc, req.requestId, { ok: false, status: "unavailable", reason: "restart_required" });
+  }
+  let result;
+  try { result = await quotaClient.detailRequest(req); } catch (e) { result = { ok: false, status: "unavailable", reason: "internal" }; }
+  return deliverPluginRequest(wc, req.requestId, result);
+}
+async function setQuotaDetailPrefs(req, wc, requestId) {
+  const patch = {};
+  for (const key of ["tool", "mcp", "local", "compare", "snapshot"]) {
+    if (req[key] === undefined) continue;
+    if (typeof req[key] !== "boolean") return deliverPluginRequest(wc, requestId, { ok: false, error: "invalid " + key });
+    patch["quota_detail_" + key] = req[key];
+  }
+  if (req.retentionDays !== undefined) {
+    const days = req.retentionDays;
+    if (days !== 30 && days !== 90 && days !== 180) return deliverPluginRequest(wc, requestId, { ok: false, error: "invalid retentionDays" });
+    patch.quota_detail_retention_days = days;
+  }
+  if (req.cacheMinutes !== undefined) {
+    const mins = req.cacheMinutes;
+    if (mins !== 5 && mins !== 10 && mins !== 30) return deliverPluginRequest(wc, requestId, { ok: false, error: "invalid cacheMinutes" });
+    patch.quota_detail_cache_min = mins;
+  }
+  if (!Object.keys(patch).length) return deliverPluginRequest(wc, requestId, { ok: true, prefs: quotaDetailPrefs() });   // 没有可写键：不碰 config.json
+  try {
+    const { updateConfig } = require("./plugin-updater.cjs");
+    await updateConfig(HERE, patch, readCfgCached().python_path);
+    cfgCache = null;
+    broadcastPluginState();
+    deliverPluginRequest(wc, requestId, { ok: true, prefs: quotaDetailPrefs() });
+  } catch (e) {
+    LOG("quota detail prefs failed:", e.message);
+    deliverPluginRequest(wc, requestId, { ok: false, error: "config write failed" });
+  }
+}
+async function quotaDetailLocal(req, wc) {
+  const payload = { v: 1 };
+  for (const key of QUOTA_DETAIL_LOCAL_KEYS) if (req[key] !== undefined) payload[key] = req[key];
+  let arg = "";
+  try { arg = JSON.stringify(payload); } catch (e) { arg = ""; }
+  if (!arg || arg.length > 4096) return deliverPluginRequest(wc, req.requestId, { ok: false, status: "bad_request", reason: "bad_request" });
+  if (!quotaDetailPrefs().local) return deliverPluginRequest(wc, req.requestId, { ok: true, status: "disabled", reason: "local_disabled" });
+  let inflight = quotaDetailLocalInflight.get(wc.id);
+  if (!inflight) { inflight = new Map(); quotaDetailLocalInflight.set(wc.id, inflight); }
+  while (inflight.size >= QUOTA_DETAIL_LOCAL_MAX) {   // 到上限：终止最早的一条，并如实回 busy（不留永久加载）
+    const oldestId = inflight.keys().next().value, oldest = inflight.get(oldestId);
+    inflight.delete(oldestId);
+    oldest.__zuQdSuperseded = true;
+    try { oldest.kill(); } catch (e) { }
+    deliverPluginRequest(wc, oldestId, { ok: false, status: "unavailable", reason: "busy" });
+  }
+  const key = req.requestId;
+  let py;
+  try { py = spawn(readCfgCached().python_path, ["-B", ZUSAGE, "tool-usage", arg], { windowsHide: true }); }
+  catch (e) {
+    if (!inflight.size) quotaDetailLocalInflight.delete(wc.id);
+    return deliverPluginRequest(wc, key, { ok: false, status: "unavailable", reason: "spawn_failed" });
+  }
+  inflight.set(key, py);
+  let finished = false;
+  const chunks = []; let size = 0;
+  const release = () => {   // 只摘自己那一项；窗内没有在途了再把窗摘掉
+    if (inflight.get(key) === py) inflight.delete(key);
+    if (!inflight.size && quotaDetailLocalInflight.get(wc.id) === inflight) quotaDetailLocalInflight.delete(wc.id);
+  };
+  const finish = (result) => {
+    if (finished) return;
+    if (py.__zuQdSuperseded) return abandon();   // 已被终止的那条不回第二次：超限终止时已回过 busy，窗口销毁时不回（error / 超时兜底也走这里）
+    finished = true;
+    clearTimeout(killTimer);
+    release();
+    deliverPluginRequest(wc, key, result);
+  };
+  const abandon = () => {   // 只收尾不回包：窗口已销毁；或因超限被终止（终止时已经回过 busy）
+    if (finished) return;
+    finished = true;
+    clearTimeout(killTimer);
+    release();
+  };
+  const killTimer = setTimeout(() => { try { py.kill(); } catch (e) { } finish({ ok: false, status: "unavailable", reason: "timeout" }); }, 20000);
+  if (killTimer && typeof killTimer.unref === "function") killTimer.unref();
+  py.stdout.on("data", (d) => { size += d.length; if (size <= 4 * 1024 * 1024) chunks.push(d); });
+  py.stderr.on("data", () => { });   // 只排空：诊断信息不进回包
+  py.on("error", () => finish({ ok: false, status: "unavailable", reason: "spawn_failed" }));
+  py.on("close", (code) => {
+    if (py.__zuQdSuperseded || (typeof wc.isDestroyed === "function" && wc.isDestroyed())) return abandon();
+    if (size > 4 * 1024 * 1024) return finish({ ok: false, status: "unavailable", reason: "too_large" });
+    let parsed = null;
+    try {
+      const text = Buffer.concat(chunks).toString("utf8");
+      const nl = text.indexOf("\n");
+      parsed = JSON.parse(nl >= 0 ? text.slice(0, nl) : text);
+    } catch (e) { parsed = null; }
+    if (code !== 0 || !parsed || typeof parsed !== "object" || parsed.v !== 1 || typeof parsed.ok !== "boolean") {
+      return finish({ ok: false, status: "unavailable", reason: "bad_output" });
+    }
+    /* 本机数据是设备口径，不随账号走；仍盖当前账号代际，渲染端对整份弹框用同一套「旧代际回包丢弃」规则。
+     * 方向性：子进程运行期间额度客户端若热换，这里取到的是新实例的代际——只会让渲染端多重取一次，不会留下别的账号的数据 */
+    let ep;
+    try { ep = quotaClient && typeof quotaClient.detailEpoch === "function" ? quotaClient.detailEpoch() : undefined; } catch (e) { ep = undefined; }
+    finish(typeof ep === "number" ? Object.assign({}, parsed, { epoch: ep }) : parsed);
+  });
 }
 /* 移动端推送开关：锁内只合并 enabled；关闭时撤销代际、回收中继查询，不干预宿主远控。 */
 async function setMobileRelayEnabled(enabled, wc, requestId) {
@@ -2741,6 +4214,9 @@ function syncGitWatchers(all) {
 }
 
 async function pollPluginRequests() {
+  /* 规则 28：1s 节拍内按窗口状态限频（聚焦每拍 / 失焦可见 5s / 全隐藏不执行）。typeof 守卫：切片
+   * 测试只装载本函数体，没有 pluginPollDue 时按到拍处理。 */
+  if (typeof pluginPollDue === "function" && !pluginPollDue(Date.now())) return;
   if (pluginRequestBusy) return;
   pluginRequestBusy = true;
   try {
@@ -2771,6 +4247,8 @@ async function pollPluginRequests() {
           setQuotaEnabled(req.enabled, wc, req.requestId);
         } else if (req && req.action === "quota-reset" && typeof req.enabled === "boolean") {
           setResetBadgeEnabled(req.enabled, wc, req.requestId);
+        } else if (req && req.action === "insights-entry" && typeof req.enabled === "boolean") {
+          setInsightsEntryEnabled(req.enabled, wc, req.requestId);
         } else if (req && req.action === "mobile-relay") {
           if (typeof req.enabled === "boolean") await setMobileRelayEnabled(req.enabled, wc, req.requestId);
           else deliverPluginRequest(wc, req.requestId, { ok: false, error: "invalid enabled" });
@@ -2790,6 +4268,8 @@ async function pollPluginRequests() {
           handleEnhanceHistoryAction(req, wc);
         } else if (req && ["enhance-provider-list", "enhance-provider-models", "enhance-provider-save"].includes(req.action)) {
           handleEnhanceProviderAction(req, wc).catch(() => deliverPluginRequest(wc, req.requestId, { ok: false, error: "provider operation failed" }));
+        } else if (req && ["enhance-context-save", "enhance-context-targets", "enhance-context-grant"].includes(req.action)) {   // v521 issue #553：上下文策略/目标/授权
+          handleEnhanceContextAction(req, wc).catch(() => deliverPluginRequest(wc, req.requestId, { ok: false, error: "context operation failed" }));
         } else if (req && req.action === "prompt-enhance-cancel" && typeof req.requestId === "string") {   // v344.1：增强中再点=取消在途请求
           handlePromptEnhanceCancel(req, wc);
         } else if (req && req.action === "enhance" && typeof req.enabled === "boolean") {   // ⚙ 面板开关（同 rate-line/quota 族命名）
@@ -2798,7 +4278,7 @@ async function pollPluginRequests() {
           handleReleaseNotesRequest(req, wc);
         } else if (req && req.action === "quota-refresh") {   // ⚙/chip 手动刷新：绕过 TTL 与软冻结
           const started = quotaClient && quotaEnabled() && (typeof req.sourceId === "string" && req.sourceId.length <= 256
-            ? quotaClient.refreshSource(req.sourceId) : quotaClient.refresh());
+            ? quotaClient.refreshSource(req.sourceId, req.exact === true) : quotaClient.refresh());
           deliverPluginRequest(wc, req.requestId, started ? { ok: true, pending: true } : { ok: false, error: "quota query already running or unavailable" });
         } else if (req && req.action === "quota-poke") {   // v361 重置卡软强刷（窗口恢复可见/悬停徽标）：30s 防抖，门控与退避语义在 pokeReset 内
           const poked = quotaClient ? quotaClient.pokeReset() : 0;
@@ -2814,6 +4294,16 @@ async function pollPluginRequests() {
           const refreshed = !!(sysmonClient && sysmonWantAny());
           if (refreshed) sysmonClient.refreshNow();
           deliverPluginRequest(wc, req.requestId, refreshed ? { ok: true, pending: true } : { ok: false, error: "sysmon not subscribed" });
+        } else if (req && req.action === "stats-wake") {   // 规则 22/28：切回可见，立即补拉一帧（不等 activity_min_ms，仍受规则 16 冷却）
+          deliverPluginRequest(wc, req.requestId, requestStatsWake() ? { ok: true } : { ok: false, error: "busy" });
+        } else if (req && req.action === "need-full-snapshot") {   // 规则 27：渲染端 _ref 缓存缺失 → 清记录并立即补推全量
+          sentRevByWc.delete(wc.id);
+          const pushed = pushLastGoodFull(wc);
+          deliverPluginRequest(wc, req.requestId, pushed ? { ok: true } : { ok: false, error: "no snapshot" });
+        } else if (req && typeof req.action === "string" && req.action.indexOf("resmon-") === 0) {   // 资源中心（冷文件接线）：固定白名单动作在 handleResmonRequest 内逐个校验，未知动作 ok:false
+          handleResmonRequest(req, wc).catch(() => deliverPluginRequest(wc, req.requestId, { ok: false, error: "resmon action failed" }));
+        } else if (req && typeof req.action === "string" && req.action.indexOf("quota-detail-") === 0 && typeof req.requestId === "string") {   // 套餐额度消耗明细（冷接线）：固定前缀，子动作在 handleQuotaDetailRequest 内逐个校验
+          handleQuotaDetailRequest(req, wc).catch(() => deliverPluginRequest(wc, req.requestId, { ok: false, status: "unavailable", reason: "internal" }));
         } else if (req && req.action === "open-ext-view") {   // Phase 1：弹层/设置快捷按钮唤起扩展视图
           const viewId = req.viewId === "insights" ? "insights" : req.viewId === "context" ? "context" : "";
           if (!viewId) {
@@ -2834,8 +4324,17 @@ async function pollPluginRequests() {
               deliverPluginRequest(wc, req.requestId, { ok: false, error: (e && e.message) || "write failed" });
             }
           }
+        } else if (req && (req.action === "project-icons-read" || req.action === "project-icon-set" || req.action === "project-icon-reset" || req.action === "project-icons-enable")) {   // issue #549 项目自定义图标：载荷校验与 fail-closed 语义在 handleProjectIconsRequest 内
+          handleProjectIconsRequest(req, wc);
         } else if (req && req.action === "relaunch") {   // v172：⚙ 更新页「重启 ZCode」按钮（浮层已二次确认）
-          if (pluginUpdater && pluginUpdater.status().busy) {   // 更新进行中拒绝重启：quit 会打断下载/安装
+          /* 更新进行中拒绝重启：quit 会打断下载/安装。issue #548：busy 只表示本更新器实例有操作在途，
+           * 恢复阶段里上一个实例留下的安装进程仍存活时 busy 已清零——installActive 是更新器读取时
+           * 现探的跨实例信号，受理前与真正退出前（quitNow）各核验一次。 */
+          const restartBlocked = () => {
+            const status = pluginUpdater ? pluginUpdater.status() : null;
+            return !!(status && (status.busy || status.installActive));
+          };
+          if (restartBlocked()) {
             deliverPluginRequest(wc, req.requestId, { ok: false, error: "update in progress" });
           } else {
             // v244：回执送达（executeJavaScript 已在渲染端执行回调）后 30ms 即退出，替代固定 300ms——
@@ -2856,6 +4355,10 @@ async function pollPluginRequests() {
             const quitNow = () => {
               if (quitArmed) return;
               quitArmed = true;
+              /* issue #548：受理回执到这里只隔 30ms（渲染端无响应时 800ms），定时 tick 可能刚开一轮
+               * 检查或安装、或刚发现仍存活的安装进程——此刻退出同样打断它。中止退出：窗口尚未隐藏、
+               * 交接请求尚未写，无物可回滚；回执回调一次性、无法回传，渲染端由 90s 仍存活兜底还原按钮。 */
+              if (restartBlocked()) { LOG("relaunch aborted: update in progress"); return; }
               /* issue #372：有合法待收尾 asar 时不能 app.relaunch()——Windows 的
                * relauncher 助手本身也是 ZCode.exe，monitor 的「全部进程退出」判据在
                * 应用内重启期间永不成立，TMP 永远不 rename、marker 永不销账。
@@ -2928,6 +4431,11 @@ if (pluginUpdater) pluginUpdater.tick().catch((e) => LOG("plugin auto update:", 
 
 function injectOverlay(wc, reload = false) {
   if (!overlaySrc || !isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) return;   // 外部页面不注入（数据面门控，同 pollPluginRequests）
+  /* 规则 27：首注入 / 重注入 = 渲染端全局缓存换代，rev 记录作废，下一帧必为全量（下方暖推即全量）。
+   * 规则 28：页面可能是重载后的新文档，wants 缓存作废；窗口句柄此刻必已就绪，补挂可见性事件。 */
+  sentRevByWc.delete(wc.id);
+  invalidateWants(wc.id);
+  hookHostWindowActivity(wc);
   const cleanup = '(function(){if(window.__zusageDispose)window.__zusageDispose();else{document.querySelectorAll(".zusage-root,.zusage-tip-root,.zusage-exc").forEach(function(e){e.remove()});if(window.__zusageRateCleanup)window.__zusageRateCleanup()}window.__zusageOverlay=false;})();\n';
   /* turn-stats.js 先于 overlay.js 注入（IIFE 幂等，重复执行只是重挂 ZUsageTurnStats）：
    * overlay 启动即读取该全局做实时/确定性统计；overlay 缺它时自动降级为 DB 轮询路径。 */
@@ -2936,12 +4444,21 @@ function injectOverlay(wc, reload = false) {
     pushPluginState(wc, pluginUpdater ? pluginUpdater.status() : {});
     /* 注入即补推最近一次成功快照（v13）：maybeSpawn 的去重在 wants/db mtime 均未变化时
      * 直接短路，新窗口/整页重载后若无新写入就没有下一次推送，条只能停在零值。overlay
-     * 装好立刻喂上一帧，数据随后由正常查询链刷新；quota 合并与 onUpdate 补推同款。 */
-    if (lastGoodPayload) {
+     * 装好立刻喂上一帧，数据随后由正常查询链刷新；quota 合并与 onUpdate 补推同款。无统计快照时只要额度开着也推
+     * （空壳 + quota），否则统计持续失败期间新注入的页面永远等不到额度。 */
+    if (lastGoodPayload || (quotaClient && quotaEnabled())) {
       const warm = (quotaClient && quotaEnabled())
-        ? Object.assign({}, lastGoodPayload, { quota: quotaClient.view() }) : lastGoodPayload;
+        ? Object.assign({}, quotaPushBase(), { quota: quotaClient.view() }) : lastGoodPayload;
       pushOnce(wc, warm);
     }
+    /* 规则 26：首份 diag 还没落盘（首帧早于注入）时，渲染端既已就绪就立即补探一次 */
+    if (diagBootPending) collectDiag();
+    /* 规则 28：注入入口那次作废只管得住它之前发起的求值（代际对不上会丢弃）。注入在途期间发起的求值排在注入
+     * 脚本之后执行，读到的是浮层首个有效 refreshWants 之前的空回退串（输入框未就绪），而它算「成功读」会缓存 5s——
+     * 新窗口 / 整页重载后，分栏里的非聚焦会话与远端绑定要等下一个触发点才被看到（聚焦会话恒由 activeSid 带上，
+     * 不受影响）。注入脚本完成后再作废一次（换代，丢弃那批在途求值）并安排补拍。 */
+    invalidateWants(wc.id);
+    scheduleRetry(300);
   }).catch(() => { });
 }
 
@@ -2951,12 +4468,27 @@ const hook = (wc) => {
                      // 省重启后首查的串行解释器启动；pyRes 已在/无窗/不稳定时内部自拒，
                      // 预热后无查询则随 30s 空闲自停回收（空闲零进程契约不变）。
   wc.on("destroyed", () => {
+    /* 规则 27/28：随窗口销毁释放本窗的 rev 记录、wants 缓存与窗口事件挂载标记 */
+    sentRevByWc.delete(wc.id);
+    invalidateWants(wc.id);
+    activityHooked.delete(wc.id);
     activeSid.delete(wc.id);
     windowWorkspaces.delete(wc.id);
     windowTasks.delete(wc.id);
     scopeBindings.delete(wc.id);
     remoteEvidence.delete(wc.id);
     windowQuotaSelections.delete(wc.id);
+    if (typeof quotaDetailLocalInflight !== "undefined") {   // 套餐额度明细：本窗全部在途的只读查询随窗终止，不留到超时
+      const qdInflight = quotaDetailLocalInflight.get(wc.id);
+      if (qdInflight) {
+        for (const qdChild of qdInflight.values()) { qdChild.__zuQdSuperseded = true; try { qdChild.kill(); } catch (e) { } }
+        qdInflight.clear();
+        quotaDetailLocalInflight.delete(wc.id);
+      }
+    }
+    sysmonConfigs.delete(wc.id);
+    sysmonPaths.delete(wc.id);
+    if (typeof sysmonRcProto === "object" && sysmonRcProto) sysmonRcProto.delete(wc.id);   // 资源中心 V2：协商记录随窗清理
     if (sysmonSubs.delete(wc.id)) sysmonSyncSubscribed();   // v356：窗口销毁摘订阅，末窗关闭即停采样
     invalidateMobileTarget(wc.id);
     syncQuotaProviders();
@@ -2971,19 +4503,31 @@ const hook = (wc) => {
   wc.on("did-start-navigation", (event, url, inPlace, isMainFrame) => {
     if (isMainFrame === false || inPlace) return;
     if (mobileTarget && mobileTarget.wc === wc) { mobileDiscovery++; revokeMobileTarget(); }
-    windowQuotaSelections.set(wc.id, {});
+    /* 规则 27/28：主文档即将换新（渲染端全局缓存随之清空）——rev 记录与 wants 缓存先行作废 */
+    sentRevByWc.delete(wc.id);
+    invalidateWants(wc.id);
+    windowQuotaSelections.set(wc.id, { panes: {} });
     syncQuotaProviders();
   });
+  /* 规则 27/28：主文档导航完成（整页重载 / 跳转；SPA 的 pushState 属 did-navigate-in-page，不触发）。
+   * did-start-navigation 后导航被取消时这里多删一次记录，代价只是下一帧全量，安全方向。 */
+  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWants(wc.id); });
+  hookHostWindowActivity(wc);   // 规则 28：窗口可见性/焦点事件（句柄未就绪时由 injectOverlay 重试）
   /* dom-ready 即注入（v13）：did-finish-load 要等全部子资源（图片/字体/懒加载）结束才
    * 触发，重启后条晚出现数秒；dom-ready 在 DOM 可用时到达，overlay 自带输入框轮询等待，
    * 早注入无副作用；did-finish-load 保留兜底（SPA 内部导航后重新装载的情况）。 */
-  wc.on("dom-ready", () => injectOverlay(wc));
-  wc.on("did-finish-load", () => injectOverlay(wc));
+  /* 规则 27/28：页面装载完成 = 渲染端全局缓存换代。rev 记录与 wants 缓存先行作废再注入——injectOverlay
+   * 自己也会删，但它对未就绪 / 外部页会早退，did-finish-load 与 dom-ready 必须是独立成立的失效点。 */
+  const onLoad = () => { sentRevByWc.delete(wc.id); invalidateWants(wc.id); injectOverlay(wc); };
+  wc.on("dom-ready", onLoad);
+  wc.on("did-finish-load", onLoad);
   if (wc.isLoading()) return;
   injectOverlay(wc);
 };
 app.on("web-contents-created", (e, wc) => hook(wc));
 for (const wc of webContents.getAllWebContents()) hook(wc);
+/* 规则 28：app 级窗口焦点变化也补一拍（窗口自身的 focus 事件之外的双保险） */
+app.on("browser-window-focus", onHostWindowActivity);
 
 /* 测试接缝：vm 沙箱加载后取内部引用复现真实控制流；生产加载方（asar 动态 import）不用它。 */
 if (typeof module === "object" && module && module.exports) {
@@ -2996,6 +4540,11 @@ if (typeof module === "object" && module && module.exports) {
     disposeQuotaSubsystem,   // v258：退出清理测试入口（watcher 关闭断言）
     quotaWatcherCount: () => quotaWatchers.length,
     hotModuleState: () => ({ mtimes: { ...hotModuleMtimes }, busy: hotMainBusy, hashes: { ...loadedHashes } }),
+    /* F-01（specs/perf-lag-reduction.md 规则 26–28）主进程侧测试入口 */
+    pollPluginRequests, pushOnce, requestStatsWake, pushLastGoodFull, hotTickBody, onDbEvent, fireDbEvent,
+    windowActivity, syncMainCadence, pluginPollDue,
+    perfState: () => ({ sentRevByWc, wantsCache, sent: (id) => ({ ...(sentRevByWc.get(id) || {}) }),
+      wakePending, mainPausedNow, pushCount, diagBootPending }),
   };
 }
 
@@ -3008,6 +4557,8 @@ app.on("before-quit", () => {
   if (mobileRelay) { try { mobileRelay.dispose(); } catch (e) { } mobileRelay = null; }
   clearTimeout(retryTimer);
   clearTimeout(debounceTimer);
+  debounceTimer = 0;
+  wakePending = false;
   clearTimeout(pendingZipDebounce);
   stopResident();
   disposeQuotaSubsystem();   // v258：连同凭据目录 watcher 一并释放（此前 watcher 从不关闭）

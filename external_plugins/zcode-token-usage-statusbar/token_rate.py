@@ -49,7 +49,8 @@ from pathlib import Path
 
 from runtime_lock import bounded_mkstemp, file_lock
 from usage_stats import (MIN_GEN_MS, MAX_GEN_MS, hides_reasoning,
-                         request_stats, aggregate_requests, round1 as _round1)
+                         request_stats, aggregate_requests, scope_totals,
+                         round1 as _round1)
 try:
     from usage_stats import query_first_token_covers
 except ImportError:
@@ -265,27 +266,42 @@ def fallback_session_id(db):
     return row[0] if row else None
 
 
-def _has_col(db, name):
+def _model_usage_cols(db):
+    """model_usage 列集合（WP5：一次 pragma 供 scope_for 与 _turn_cost 共享，逐次
+    调用各探一遍的成本在逐问一次性进程里可省）；db 为 None 或探测失败返回空集，
+    消费端按缺列回退（语义同 _has_col 的 OperationalError 分支）。"""
+    if db is None:
+        return frozenset()
+    try:
+        return frozenset(r[1] for r in db.execute("pragma table_info(model_usage)"))
+    except sqlite3.OperationalError:
+        return frozenset()
+
+
+def _has_col(db, name, cols=None):
     """旧库/测试桩可能缺列（见 _provider_fallback 的同款降级）：缺列时不把该列选进
-    scope，消费端按缺省容错，别让整条查询崩掉。"""
+    scope，消费端按缺省容错，别让整条查询崩掉。cols 传入已探测列集时可省一次 pragma。"""
     if db is None:
         return False
-    try:
-        return any(r[1] == name for r in db.execute("pragma table_info(model_usage)"))
-    except sqlite3.OperationalError:
-        return False
+    if cols is None:
+        cols = _model_usage_cols(db)
+    return name in cols
 
 
-def _has_provider_col(db):
-    return _has_col(db, "provider_id")
+def _has_provider_col(db, cols=None):
+    return _has_col(db, "provider_id", cols)
 
 
-def scope_for(db, sid):
-    """有 main_turn 数据时只统计 main_turn，否则回退为该会话全部请求。"""
+def scope_for(db, sid, provider_col=None):
+    """有 main_turn 数据时只统计 main_turn，否则回退为该会话全部请求。
+    provider_col：调用方已用 _model_usage_cols 探测过列集时直接传布尔值，
+    省一次 pragma；None（缺省）保持自行探测（既有调用方不变）。"""
     cols = ("model_id, output_tokens, reasoning_tokens, input_tokens,"
             " cache_read_input_tokens, started_at, first_token_at, completed_at,"
             " time_to_first_token_ms, status")
-    if _has_provider_col(db):
+    if provider_col is None:
+        provider_col = _has_provider_col(db)
+    if provider_col:
         cols += ", provider_id"
     base = f"select {cols} from model_usage where status='completed' and query_source='main_turn'"
     tail = " and session_id = ?" if sid else ""
@@ -317,28 +333,27 @@ def to_item(r, covers=frozenset()):
 
 
 def session_aggregate(db, scope_sql, args, rated, covers=frozenset()):
-    """会话累计用独立 SUM（不受窗口限制）；均/峰由已评分窗口计算。
-    sessionAvg = 全会话加权平均：把 scope 内全部行过一遍 request_stats 后交给
-    aggregate_requests（Σ可评分输出 ÷ Σ生成窗口），长段权重自然；「近N次均」是
-    算术平均，两者互补。全会话行数即会话请求量（几百行毫秒级），一次性进程可接受。"""
+    """会话累计不受窗口限制；均/峰由已评分窗口计算。
+    sessionAvg = 全会话加权平均（Σ可评分输出 ÷ Σ生成窗口，公式单源
+    usage_stats.scope_totals，与 request_stats 同一判定），长段权重自然；「近N次均」
+    是算术平均，两者互补。WP5：SUM 查询与逐行 to_item 物化合并为单趟累计
+    （2 万行长会话 ~65ms/14.6MB 峰值 → 个位毫秒/百 KB 级，SQL 少一条），总量与
+    SQL count(*)/coalesce(sum(…),0) 逐值相等（specs/perf-token-rate-aggregation.md）。"""
     if db is None:
         return None
-    row = db.execute(
-        f"select count(*), coalesce(sum(output_tokens),0), coalesce(sum(reasoning_tokens),0),"
-        f" coalesce(sum(input_tokens),0), coalesce(sum(cache_read_input_tokens),0)"
-        f" from ({scope_sql})", args).fetchone()
-    whole = aggregate_requests(to_item(r, covers) for r in db.execute(scope_sql, args))
+    t = scope_totals(db.execute(scope_sql, args), covers)
     return {
         "samples": len(rated),
-        "requests": row[0],
+        "requests": t["requests"],
         "avg": _round1(sum(i["tokPerSec"] for i in rated) / len(rated)) if rated else None,
         "max": max(i["tokPerSec"] for i in rated) if rated else None,
         "min": min(i["tokPerSec"] for i in rated) if rated else None,
-        "sessionAvg": whole["tokPerSec"],
-        "totalOutput": row[1],
-        "totalReasoning": row[2],
-        "totalInput": row[3],
-        "totalCacheRead": row[4],
+        # 可评分段生成窗口 ≥ MIN_GEN_MS(200ms)，ratedGenMs>0 ⟺ 存在可评分段
+        "sessionAvg": _round1(t["ratedOutput"] / t["ratedGenMs"] * 1000) if t["ratedGenMs"] else None,
+        "totalOutput": t["totalOutput"],
+        "totalReasoning": t["totalReasoning"],
+        "totalInput": t["totalInput"],
+        "totalCacheRead": t["totalCacheRead"],
     }
 
 
@@ -459,7 +474,9 @@ def query_turn(session_id=None, current=False, turn_id=None, turn_ref=None):
         sid = session_id or fallback_session_id(db)
         if not sid:
             return {"sessionId": None, "turnId": None, "turn": None, "session": None}
-        scope_sql, args = scope_for(db, sid)
+        # WP5：一次 pragma 探测列集，scope_for 与 _turn_cost 共享（逐问一次性进程省 2 条探测）
+        mu_cols = _model_usage_cols(db)
+        scope_sql, args = scope_for(db, sid, provider_col="provider_id" in mu_cols)
         session = None
         if db is not None:
             covers = first_token_covers(db)
@@ -519,7 +536,9 @@ def query_turn(session_id=None, current=False, turn_id=None, turn_ref=None):
                 seen_models.append(mid)
         turn["models"] = seen_models
         _pricing_configure_for_cost()
-        turn["cost_usd"] = _turn_cost(db, sid, turn_id)
+        turn["cost_usd"] = _turn_cost(db, sid, turn_id,
+                                      provider_col="provider_id" in mu_cols,
+                                      creation_col="cache_creation_input_tokens" in mu_cols)
         return {"sessionId": sid, "turnId": turn_id, "turn": turn, "session": session,
                 "turnIdentitySource": identity_source,
                 "currentTurnIdentityVerified": identity_source in ("explicitTurnId", "parentTurnRef")}
@@ -646,16 +665,18 @@ def _pricing_configure_for_cost():
         pass
 
 
-def _turn_cost(db, sid, turn_id):
+def _turn_cost(db, sid, turn_id, provider_col=None, creation_col=None):
     """本轮预估费用（USD）：本轮已完成行按 (model_id, provider_id) 计价求和。
     直接查 model_usage（不经 scope_for——它的 SELECT 未含 turn_id/缓存写列，套子查询会
     缺列），turn_id 即本轮身份，已完成行即可；价表缺失/查询失败/无有效分组返回 None
-    （消费端整段省略，不显假 0）。"""
+    （消费端整段省略，不显假 0）。provider_col/creation_col：调用方已探测过列集时直接
+    传布尔值（WP5 与 scope_for 共享同一次 pragma），None（缺省）保持自行探测。"""
     if _pricing is None or db is None:
         return None
     try:
-        has_provider = _has_provider_col(db)
-        has_creation = _has_col(db, "cache_creation_input_tokens")
+        has_provider = provider_col if provider_col is not None else _has_provider_col(db)
+        has_creation = creation_col if creation_col is not None \
+            else _has_col(db, "cache_creation_input_tokens")
         creation = "cache_creation_input_tokens" if has_creation else "0"
         cols = (f"input_tokens, output_tokens, cache_read_input_tokens, {creation} as cw, model_id"
                 + (", provider_id" if has_provider else ""))

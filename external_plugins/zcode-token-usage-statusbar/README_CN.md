@@ -6,7 +6,7 @@
 
 ## 你能得到什么
 
-- 桌面悬浮状态条：生成速度（tok/s）、本轮 / 会话 / 今日 token 用量、缓存命中率、子代理明细、上下文容量、套餐额度 chip、Git 状态 chip。悬停看明细，⚙ 面板可调整显示项。
+- 桌面悬浮状态条：生成速度（tok/s）、本轮 / 会话 / 今日 token 用量、缓存命中率、子代理明细、上下文容量、套餐额度 chip、Git 状态 chip。悬停看明细，⚙ 面板可调整显示项。额度源按实测证据分级：未经实测的源带「实验性」徽标、默认不凭 key 自动激活（可在 ⚙ 面板打开）；单个源连续查询失败会暂停它的自动查询，面板里可「立即重试」。
 - 每条回答末尾自动追加逐问速率行：tok/s、首字延迟、输出 token、生成耗时、会话累计。
 - `/usage` 命令（today / week / models / current）、`token_usage` MCP 工具，以及一个教会智能体查询用量的技能。
 - 源码能力：宿主模型设置中的「⚡ 拉取模型」在确认保存前检测勾选模型，可提示路径修复、补齐有依据的模型配置和工具历史兼容性警告。检测会请求当前供应商、可能消耗额度；正式渠道可用范围及操作边界见[用户指南（中文）](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#拉取模型与确认检测)。
@@ -14,7 +14,7 @@
 ## 环境要求
 
 - Python **3.8+**，仅标准库，无需安装任何 pip 包。
-- Hook 命令按 `python3` → `python` → `py -3` 自动回退（兼容 Windows；候选解释器低于 Python 3.8 时自动跳过）。stdio MCP 服务由 ZCode 内置的 `zcode-python` 直接启动——需桌面 **3.19.0 及以上**，且预装工具已下载完成（宿主把预装工具的 bin 目录放在 MCP 子进程 PATH 首位）：不再经 `node` 中转，也无需手工改 `.mcp.json`。更旧的桌面版或预装工具尚未就绪时没有 `token_usage` MCP 工具；状态条、Hook 与 `/usage` CLI 不受影响，技能会退回 CLI。
+- Hook 命令按 `zcode-python` → `python3` → `python` → `py -3` 自动回退（候选解释器低于 Python 3.8 时自动跳过；`zcode-python` 是 ZCode 自带的托管解释器——机器没有独立安装 Python 时，比如 Windows 上 `python3`/`python` 是静默失败、退出码 9009 的 Microsoft Store 存根，它是唯一能跑通的候选）。stdio MCP 服务由 ZCode 内置的 `zcode-python` 直接启动——需桌面 **3.19.0 及以上**，且预装工具已下载完成（宿主把预装工具的 bin 目录放在 MCP 子进程 PATH 首位）：不再经 `node` 中转，也无需手工改 `.mcp.json`。更旧的桌面版或预装工具尚未就绪时没有 `token_usage` MCP 工具；状态条、Hook 与 `/usage` CLI 不受影响，技能会退回 CLI。
 - 以前用过独立安装器（`install.py`）？它可能把同一个 MCP 服务注册进了 `~/.zcode/cli/config.json`，导致每个会话各拉起两份 `usage_mcp.py`。插件会在会话启动时移除这些遗留注册（历史名 `zcode-token-usage-statusbar` / `token-usage` / `zusage`），且仅当其指向本插件运行目录或插件目录内的 `usage_mcp.py`；带自定义键（如 `env`）的条目与其它条目一律保留。插件自己的 `.mcp.json` 继续提供 `token_usage` 工具；需要保留可把 `ZUSAGE_KEEP_LEGACY_MCP` 设为任意非空值（如 `1`）。
 
 ## 安装与首次运行
@@ -23,15 +23,15 @@
 2. 新建或重新打开会话，插件会自动安装 / 修复状态条。**这一步会修改 `app.asar`，请确认信任此项目。**
 3. **完全退出并重开 ZCode。**
 
-自动安装始终开启（旧配置 `plugin_auto_install_overlay` 与环境变量 `ZUSAGE_PLUGIN_AUTO_INSTALL` 已不再读取）；`/uninstall-overlay` 会留下卸载豁免标记，是阻止自动重注入的唯一出口。待重启/有新版本时状态条 ⚙ 齿轮显示红点（点进 ⚙ 面板「插件更新」分区后消失），也可在该分区直接点「重启 ZCode」；不再注入会话内文字提醒（自动安装失败的故障提示和远控中继补装提示除外）。自动安装失败时执行 `/install-overlay` 按输出排查，成功后仍需完全重启。状态条、工具栏 chip 或回答末尾的速率行不显示时，新开一个会话运行 `/zusage-doctor`：它只读、不改任何文件，逐项报告哪里不对并给出对应的修法。
+自动安装始终开启（旧配置 `plugin_auto_install_overlay` 与环境变量 `ZUSAGE_PLUGIN_AUTO_INSTALL` 已不再读取）；`/uninstall-overlay` 会留下卸载豁免标记，是阻止自动重注入的唯一出口。待重启/有新版本时状态条 ⚙ 齿轮显示红点（点进 ⚙ 面板「插件更新」分区后消失），也可在该分区直接点「重启 ZCode」；不再注入会话内文字提醒（自动安装失败的故障提示、远控中继补装提示，以及卸载豁免后每个插件版本一次的 Zero-Patch 运行模式说明除外）。自动安装失败时执行 `/install-overlay` 按输出排查，成功后仍需完全重启。状态条、工具栏 chip 或回答末尾的速率行不显示时，新开一个会话运行 `/zusage-doctor`：它只读、不改任何文件，逐项报告哪里不对并给出对应的修法。
 
 GitHub 访问受限时，改用 `https://gitcode.com/tanranran/zcode-token-usage-statusbar.git#plugin-releases-gitcode` 添加市场（同一份经过校验的正式 Release；需本机装有 Git，地址里的 `.git` 不能省）。
 
 ## 移动端远程控制页面
 
-在打开远控页面的浏览器中，用 Tampermonkey 等脚本管理器[安装正式版油猴脚本](https://raw.githubusercontent.com/ByteRax/zcode-token-usage-statusbar/main/zusage-mobile.user.js)。在桌面状态栏的 **⚙ → 维护 → 移动端远程控制** 开启「推送状态栏数据到远控页」（默认关闭）。同一分区也可复制「正式版脚本链接」。随后开启 ZCode 自带的「移动端远程控制」，打开 `https://zcode.z.ai/remote/`。
+在打开远控页面的浏览器中，用 Tampermonkey 等脚本管理器[安装正式版油猴脚本](https://github.com/ByteRax/zcode-token-usage-statusbar/releases/latest/download/zusage-mobile.user.js)。在桌面状态栏的 **⚙ → 维护 → 移动端远程控制** 开启「推送状态栏数据到远控页」（默认关闭）。同一分区也可复制「正式版脚本链接」。随后开启 ZCode 自带的「移动端远程控制」，打开 `https://zcode.z.ai/remote/`。
 
-脚本链接提供 `main` 上的发布快照，可能落后于桌面源码。请搭配支持同一中继协议的桌面插件。桌面正式渠道的功能可用性以对应 Release 说明为准。安装、数据范围与排障见[移动端远程控制页面指南](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#手机远控页面)。
+脚本链接指向最新正式 Release 的资产，随桌面插件发版一起更新。请搭配支持同一中继协议的桌面插件。桌面正式渠道的功能可用性以对应 Release 说明为准。从旧版本升级：旧脚本的更新地址已失效，请在脚本管理器里删除旧脚本后从上面的链接重新安装一次。安装、数据范围与排障见[移动端远程控制页面指南](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#手机远控页面)。
 
 ## 工作原理与副作用
 
@@ -56,6 +56,7 @@ SSH/WSL 远端会话需要在每台远端手工部署同版本 `zusage.py`；远
 - `"enhance_enabled": false`——在状态条 ⚙ →「提示词增强」→「增强提示词按钮」关闭，隐藏工具栏按钮并禁用新测试。
 - `"restart_notice": false`——关闭更新/待重启的红点提醒（状态条 ⚙ 与「插件更新」项；命令行输出与故障提示不受影响）。
 - `"quota_enabled": false`——停止套餐额度查询并隐藏额度 chip（此后不再读取凭据）。
+- `"insights_entry_enabled": false`——隐藏左侧主导航的「上下文洞察」入口（ZCode 4.0+ 扩展视图）。「上下文组成」标签页、`/context` 与弹层「上下文明细」按钮照常可用。在状态条 ⚙ →「通用」→「显示『上下文洞察』入口」关闭，切换后数秒内生效，无需重启。
 - `"auto_compact_patch": false`——关闭自动压缩上下文阈值注入（v188 起默认开；建议用 ⚙ 面板开关）。给客户端引擎打按版本白名单的补丁，使压缩触发点成为可配置的窗口百分比；关闭开关即还原引擎字节。只影响桌面客户端，终端 CLI 不受影响。
 - `"plugin_auto_update": false`——关闭更新检查。
 - `"mobile_relay": {"enabled": false}`——停止插件握手公告、统计查询及快照推送，默认关闭；不影响官方远控，无需另行关闭远控页面上行。

@@ -20,15 +20,16 @@ const MARK = "__zusageAutoCompactThreshold";
 const PROLOGUE_PREFIX = "/* zcode-token-usage-statusbar v179 auto-compact threshold hook */";
 const BACKUP_PREFIX = ".pre-acthreshold-";
 const SENTINEL = "engine-patch.json";
-/* 锚点/replacement 与已装 bundle 逐字节核对（bufferTokens 全 bundle 唯一）。
+/* 锚点/replacement 与已装 bundle 逐字节核对（完整锚点串全文件唯一，逐代实测；
+ * bufferTokens 本身可作字段名出现在枚举串里，不作唯一性依据）。
  * `??Math.max(0,t-n)` 兜底必须有：hook 存在但返回空（配置缺失/损坏）时若直接返回
  * undefined，阈值判定会恒 false——那等于永远不压缩而不是回默认。 */
 const anchorFor = (fn, dflt) => "n=" + fn + "(e.bufferTokens)??" + dflt + ";return Math.max(0,t-n)";
 const replacementFor = (fn, dflt) => "n=" + fn + "(e.bufferTokens)??" + dflt +
   ";return (globalThis." + MARK + "&&globalThis." + MARK + "(t,n))??Math.max(0,t-n)";
 /* 最新登记版本的锚点对；旧版本符号轮换见 ENGINE_TARGETS 各条目。 */
-const ANCHOR = anchorFor("$ue", "fZo");
-const REPLACEMENT = replacementFor("$ue", "fZo");
+const ANCHOR = anchorFor("Xue", "XYo");
+const REPLACEMENT = replacementFor("Xue", "XYo");
 
 /* 阈值 hook 本体（PROLOGUE_BASE）：插入引擎文件头。优先级 enabled:false > thresholdPercent(30-99，
  * v194 起总窗口口径：引擎判定只认扣除输出预留后的有效窗口 eff，按 eff+21K 近似
@@ -197,10 +198,17 @@ const PROLOGUE_V2 = (() => {
  * 不在/多处仍拒绝并明示，等登记跟上。 */
 const ENGINE_TARGETS = [
   {
-    build: "4.0.0",
-    engineSha256: "0de95ddd65d7712a3beeccc8ee6de53ea0ce96338eb427e52b2717ba2f3afe19",
+    build: "4.1.2",
+    engineSha256: "4d21a0e0fce9d961c80de5f11045cf56d7ccc890aae76f513f3437901e284b1d",
     anchor: ANCHOR,
     replacement: REPLACEMENT,
+    prologue: PROLOGUE,
+  },
+  {
+    build: "4.0.0",
+    engineSha256: "0de95ddd65d7712a3beeccc8ee6de53ea0ce96338eb427e52b2717ba2f3afe19",
+    anchor: anchorFor("$ue", "fZo"),
+    replacement: replacementFor("$ue", "fZo"),
     prologue: PROLOGUE,
   },
   {

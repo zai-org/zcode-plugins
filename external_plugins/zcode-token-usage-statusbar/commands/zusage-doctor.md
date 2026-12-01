@@ -7,11 +7,11 @@ description: 只读体检 ZCode 用量状态条插件：安装登记、注入状
 
     python3 "<插件根目录>/overlay_install.py" doctor
 
-Windows 上 `python3` 可能是 Microsoft Store 存根（静默失败），依次改用 `python`、`py -3`；macOS/Linux 用 `python3`。
+解释器依次尝试 `zcode-python`、`python3`、`python`、`py -3`：`zcode-python` 是 ZCode 桌面 3.19.0+ 自带的托管解释器，机器没有独立安装 Python 时（Windows 的 `python3`/`python` 是 Microsoft Store 存根：能启动、退出码 9009、零输出，也没有 `py` 启动器）只有它能跑通；macOS/Linux 用 `python3`。
 
 结果处理：
 
-- 把输出原样转述给用户：`[OK]` 正常，`[WARN]` 需要注意，`[FAIL]` 异常；再按「建议动作」的编号逐条说明。
+- 把输出原样转述给用户：`[OK]` 正常，`[WARN]` 需要注意，`[FAIL]` 异常，`[INFO]` 是中性说明（原样转述即可，不需要处理）；再按「建议动作」的编号逐条说明。
 - 「建议动作」里涉及修改客户端文件、提权、重启 ZCode 或卸载的，先征得用户同意再执行；不要自行重启 ZCode。
 - 输出以「体检未能完成」开头时，说明体检脚本自身出错：原样转述，不要猜测原因或声称已修复。
 - 不要凭退出码下结论：体检跑完恒为 0，结论只看输出里的状态标签与建议动作。
@@ -19,6 +19,6 @@ Windows 上 `python3` 可能是 Microsoft Store 存根（静默失败），依�
 补充说明（用户问起时再展开，不必每次输出）：
 
 - 体检只读取插件登记、归档入口、运行目录与诊断文件，不读取也不输出任何凭据。唯一的落盘动作是在客户端安装目录做一次「建后即删」的可写性探针，与安装器用的是同一个。
-- 状态条未注入时 `/install-overlay` 可手动安装；自动安装始终开启，新建或恢复会话也会自动修复。
+- 状态条未注入时 `/install-overlay` 可手动安装；自动安装始终开启，新建或恢复会话也会自动修复。运行目录里有卸载豁免标记 `.plugin-overlay-optout` 时不自动安装，这是 Zero-Patch 纯原生模式：上下文洞察扩展、`/usage`、MCP 工具照常可用，需要状态条时运行 `/install-overlay`。
 
 用户附加要求：$ARGUMENTS

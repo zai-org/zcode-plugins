@@ -343,10 +343,16 @@
       timer = null;
       if (closed || !pending) return;
       pending = false;
+      // 资源中心任务插桩（specs/perf-observe.md）：合并批尾部的墙钟耗时经全局入口上报（独立脚本看不到 overlay 内的 zuPerfMark）
+      const perfFlush = typeof window === 'object' && window && typeof window.__zuPerfFlush === 'function' ? now() : null;
       run(true);   // 合并入库：间隔内的中间帧被跳过
+      if (perfFlush !== null) { try { window.__zuPerfFlush(Math.max(0, now() - perfFlush)); } catch (e) { } }
     };
+    flush.__zuOwnTask = 'turnstats.flush';   // 资源中心 T1 定时器归因的自有任务标记（specs/perf-patches.md）：不与插件自身插桩重复归因
     const update = () => {
       if (closed) return;
+      // 资源中心只读观测（specs/perf-observe.md）：每次 store 通知计数，微秒级；注入缝由 overlay 观测分片设置，热更新后新代重设
+      if (typeof window === 'object' && window && typeof window.__zuPerfNotify === 'function') { try { window.__zuPerfNotify(); } catch (e) { } }
       if (lastCost >= BUDGET_MIN_COST_MS) {
         const wait = Math.min(BUDGET_MAX_GAP_MS, lastCost * BUDGET_GAP_RATIO) - (now() - lastEnd);
         if (wait > 0) {
@@ -357,6 +363,9 @@
             if (t !== null && t !== undefined) {
               timer = t;
               if (typeof timer.unref === 'function') timer.unref();   // 不挂住 Node 测试进程
+              // 资源中心合成统一下限（specs/perf-patches.md §C）：把成本预算刚排定的合并间隔告知补丁登记表，
+              // 宿主通知合并类补丁的有效间隔取 max(预算间隔, 场景下限)——只在昂贵路径（≥8ms）到达，廉价会话零影响
+              if (typeof window === 'object' && window && window.__zuPatchRegistry && typeof window.__zuPatchRegistry.budgetFloor === 'function') { try { window.__zuPatchRegistry.budgetFloor(wait); } catch (e) { } }
               return;
             }
             pending = false;   // 无法排尾部定时器：退回同步处理，绝不留下无人冲刷的 pending
@@ -368,11 +377,15 @@
       // 同步处理（廉价会话 / 间隔已过 / 无法排定时器）：先作废待冲刷的尾部定时器——它被后台节流而迟到时，
       // 新通知已处理了最新状态，再让它读一次整窗只是白拷贝。定时器迟到期间的通知确实被跳过了，这一条按
       // 合并入库告知 tracker（issue #483）；无法排定时器的回退没有跳过任何通知，仍是逐条入库。
+      // 资源中心合成统一下限（specs/perf-patches.md §C）：廉价路径把预算窗归零，上一次昂贵排定的
+      // 预算间隔不再持续抬高宿主通知合并窗口
+      if (typeof window === 'object' && window && window.__zuPatchRegistry && typeof window.__zuPatchRegistry.budgetFloor === 'function') { try { window.__zuPatchRegistry.budgetFloor(0); } catch (e) { } }
       const skipped = pending;
       if (timer !== null) { try { disarm(timer); } catch (e) { } timer = null; }
       pending = false;
       run(skipped);
     };
+    update.__zuOwnListener = true;   // 资源中心补丁标记（specs/perf-patches.md）：宿主通知合并类补丁对插件自有订阅直通
     const off = store.subscribe(update);
     if (typeof off !== 'function') { closed = true; return null; }
     update();

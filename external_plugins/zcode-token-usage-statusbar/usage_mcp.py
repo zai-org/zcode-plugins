@@ -43,6 +43,8 @@ def revive_finalize_monitor():
         cfg_path = Path(__file__).parent / "config.json"
         if not cfg_path.is_file():
             cfg_path = Path.home() / ".zcode" / "zcode-token-usage-statusbar" / "config.json"
+        if not cfg_path.is_file():
+            return   # 没有 config.json（Zero-Patch 纯原生模式的常态）：从未完成过安装，无事可做
         asar = json.loads(cfg_path.read_text(encoding="utf-8")).get("asar_path")
         if not isinstance(asar, str) or not asar:
             return   # 无安装目标记录（未完成过安装）：无事可做
