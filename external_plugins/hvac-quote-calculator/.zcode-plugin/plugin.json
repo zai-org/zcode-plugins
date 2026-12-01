@@ -1,0 +1,16 @@
+{
+  "name": "hvac-quote-calculator",
+  "version": "1.0.2",
+  "description": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/hvac-quote-calculator"
+  },
+  "skills": "./skills/hvac-quote-calculator",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
+    "zh-CN": "为暖通空调维修、盘管清洗与设备更换计算分项人工、配件加价、税费与定金，并附调试检查清单。"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "plumber-quote-builder",
+  "version": "1.0.2",
+  "description": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/plumber-quote-builder"
+  },
+  "skills": "./skills/plumber-quote-builder",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
+    "zh-CN": "精准核算水暖维修与安装工时、材料加价、税费与定金比例，快速生成带范围与免责条款的客户报价单。"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tenant-screening-guide": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/tenant-screening-guide?source=zcode"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "plumber-quote-builder": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/plumber-quote-builder?source=zcode"
+    }
+  }
+}

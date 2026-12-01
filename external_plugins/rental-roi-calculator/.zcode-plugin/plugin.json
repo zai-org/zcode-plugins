@@ -1,0 +1,16 @@
+{
+  "name": "rental-roi-calculator",
+  "version": "1.0.2",
+  "description": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/rental-roi-calculator"
+  },
+  "skills": "./skills/rental-roi-calculator",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
+    "zh-CN": "精准测算投资房产年净营运收入（NOI）、资本化率（Cap Rate）、现金回报率与 1% 法则，并排查运营成本遗漏。"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "cleaning-quote-estimator",
+  "version": "1.0.2",
+  "description": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/cleaning-quote-estimator"
+  },
+  "skills": "./skills/cleaning-quote-estimator",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
+    "zh-CN": "为家庭深度保洁、退租清洁与商业保洁核算团队工时、耗材加价、税费与预约定金，并生成分区域验收清单。"
+  }
+}
