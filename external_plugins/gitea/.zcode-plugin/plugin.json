@@ -1,0 +1,29 @@
+{
+  "name": "gitea",
+  "version": "0.2.0",
+  "description": "Gitea integration with compact, context-friendly MCP output: token auth plus issues, pull requests, repositories, labels, milestones, releases, organizations and Gitea Actions through the Gitea REST API, including self-hosted instances.",
+  "description_i18n": {
+    "en": "Gitea integration with compact, context-friendly MCP output: token auth plus issues, pull requests, repositories, labels, milestones, releases, organizations and Gitea Actions through the Gitea REST API, including self-hosted instances.",
+    "zh-CN": "Gitea 集成，MCP 输出精简、节省上下文：基于令牌认证，通过 Gitea REST API 管理 Issue、Pull Request、仓库、标签、里程碑、Release、组织与 Gitea Actions，支持自托管实例。"
+  },
+  "author": {
+    "name": "Lloyd Culpepper",
+    "url": "https://github.com/OPVL"
+  },
+  "homepage": "https://github.com/OPVL/gitea-mcp",
+  "repository": "https://github.com/OPVL/gitea-mcp",
+  "license": "Apache-2.0",
+  "keywords": [
+    "git",
+    "gitea",
+    "issues",
+    "pull-request",
+    "repository",
+    "releases",
+    "actions",
+    "self-hosted",
+    "mcp"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}
