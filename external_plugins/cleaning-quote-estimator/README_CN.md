@@ -1,4 +1,4 @@
-# House & Commercial Cleaning Quote Helper
+# Cleaning Quote & Bid Helper
 
 Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.
 

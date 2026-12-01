@@ -1,4 +1,4 @@
-# Plumber Estimate & Job Quote Builder
+# Plumber Quote & Bid Builder
 
 Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.
 
@@ -19,7 +19,7 @@ Build accurate itemized plumbing job estimates with labor hours, parts markup, t
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. Plumber Estimate & Job Quote Builder is independent and not sponsored or endorsed by QuoteIQ.
+Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. Plumber Quote & Bid Builder is independent and not sponsored or endorsed by QuoteIQ.
 
 - Website: https://webquest.site/plugins/plumber-quote-builder
 - Support: https://webquest.site/support

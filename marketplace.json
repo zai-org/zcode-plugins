@@ -1702,7 +1702,7 @@
     {
       "name": "plumber-quote-builder",
       "source": "./external_plugins/plumber-quote-builder",
-      "displayName": "Plumber Estimate & Job Quote Builder",
+      "displayName": "Plumber Quote & Bid Builder",
       "description": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
       "description_i18n": {
         "en": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
@@ -1731,7 +1731,7 @@
     {
       "name": "hvac-quote-calculator",
       "source": "./external_plugins/hvac-quote-calculator",
-      "displayName": "HVAC Service Quote & Load Estimator",
+      "displayName": "HVAC Quote & Load Estimator",
       "description": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
       "description_i18n": {
         "en": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
@@ -1760,7 +1760,7 @@
     {
       "name": "cleaning-quote-estimator",
       "source": "./external_plugins/cleaning-quote-estimator",
-      "displayName": "House & Commercial Cleaning Quote Helper",
+      "displayName": "Cleaning Quote & Bid Helper",
       "description": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
       "description_i18n": {
         "en": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
@@ -1789,7 +1789,7 @@
     {
       "name": "handyman-estimate-pro",
       "source": "./external_plugins/handyman-estimate-pro",
-      "displayName": "Handyman & Contractor Bid Estimator",
+      "displayName": "Handyman Bid & Quote Pro",
       "description": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
       "description_i18n": {
         "en": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
@@ -1818,7 +1818,7 @@
     {
       "name": "landlord-lease-helper",
       "source": "./external_plugins/landlord-lease-helper",
-      "displayName": "Landlord Lease Review & Notice Helper",
+      "displayName": "Landlord Lease & Fee Helper",
       "description": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
       "description_i18n": {
         "en": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
@@ -1847,7 +1847,7 @@
     {
       "name": "rental-roi-calculator",
       "source": "./external_plugins/rental-roi-calculator",
-      "displayName": "Rental Property Cash Flow & Cap Rate Audit",
+      "displayName": "Rental ROI & Cap Rate Audit",
       "description": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
       "description_i18n": {
         "en": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
@@ -1876,7 +1876,7 @@
     {
       "name": "tenant-screening-guide",
       "source": "./external_plugins/tenant-screening-guide",
-      "displayName": "Landlord Move-In & Rent Proration Helper",
+      "displayName": "Landlord Move-In & Proration",
       "description": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",
       "description_i18n": {
         "en": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",

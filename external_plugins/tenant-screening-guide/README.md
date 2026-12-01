@@ -1,4 +1,4 @@
-# Landlord Move-In & Rent Proration Helper
+# Landlord Move-In & Proration
 
 Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.
 
@@ -19,7 +19,7 @@ Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrou
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Landlord Move-In & Rent Proration Helper is independent and not sponsored or endorsed by DoorLoop.
+Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Landlord Move-In & Proration is independent and not sponsored or endorsed by DoorLoop.
 
 - Website: https://webquest.site/plugins/tenant-screening-guide
 - Support: https://webquest.site/support

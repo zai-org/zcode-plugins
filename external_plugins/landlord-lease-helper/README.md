@@ -1,4 +1,4 @@
-# Landlord Lease Review & Notice Helper
+# Landlord Lease & Fee Helper
 
 Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.
 
@@ -19,7 +19,7 @@ Audit residential lease drafts for missing clauses, calculate exact late fees an
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Landlord Lease Review & Notice Helper is independent and not sponsored or endorsed by DoorLoop.
+Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Landlord Lease & Fee Helper is independent and not sponsored or endorsed by DoorLoop.
 
 - Website: https://webquest.site/plugins/landlord-lease-helper
 - Support: https://webquest.site/support

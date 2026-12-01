@@ -1,4 +1,4 @@
-# HVAC Service Quote & Load Estimator
+# HVAC Quote & Load Estimator
 
 Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.
 
@@ -19,7 +19,7 @@ Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes 
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. HVAC Service Quote & Load Estimator is independent and not sponsored or endorsed by QuoteIQ.
+Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. HVAC Quote & Load Estimator is independent and not sponsored or endorsed by QuoteIQ.
 
 - Website: https://webquest.site/plugins/hvac-quote-calculator
 - Support: https://webquest.site/support

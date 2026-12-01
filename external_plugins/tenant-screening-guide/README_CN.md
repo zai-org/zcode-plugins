@@ -1,4 +1,4 @@
-# Landlord Move-In & Rent Proration Helper
+# Landlord Move-In & Proration
 
 Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.
 

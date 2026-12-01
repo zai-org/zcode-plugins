@@ -1,4 +1,4 @@
-# House & Commercial Cleaning Quote Helper
+# Cleaning Quote & Bid Helper
 
 Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.
 
@@ -19,7 +19,7 @@ Price residential deep cleans, move-out turnovers, and commercial janitorial bid
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. House & Commercial Cleaning Quote Helper is independent and not sponsored or endorsed by QuoteIQ.
+Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. Cleaning Quote & Bid Helper is independent and not sponsored or endorsed by QuoteIQ.
 
 - Website: https://webquest.site/plugins/cleaning-quote-estimator
 - Support: https://webquest.site/support

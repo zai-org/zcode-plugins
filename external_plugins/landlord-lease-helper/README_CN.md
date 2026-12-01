@@ -1,4 +1,4 @@
-# Landlord Lease Review & Notice Helper
+# Landlord Lease & Fee Helper
 
 Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.
 

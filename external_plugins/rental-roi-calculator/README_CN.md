@@ -1,4 +1,4 @@
-# Rental Property Cash Flow & Cap Rate Audit
+# Rental ROI & Cap Rate Audit
 
 Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.
 

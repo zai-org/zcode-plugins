@@ -1,4 +1,4 @@
-# HVAC Service Quote & Load Estimator
+# HVAC Quote & Load Estimator
 
 Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.
 

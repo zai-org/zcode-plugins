@@ -1,4 +1,4 @@
-# Plumber Estimate & Job Quote Builder
+# Plumber Quote & Bid Builder
 
 Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.
 

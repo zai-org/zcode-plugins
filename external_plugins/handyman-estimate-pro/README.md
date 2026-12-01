@@ -1,4 +1,4 @@
-# Handyman & Contractor Bid Estimator
+# Handyman Bid & Quote Pro
 
 Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.
 
@@ -19,7 +19,7 @@ Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general 
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. Handyman & Contractor Bid Estimator is independent and not sponsored or endorsed by QuoteIQ.
+Some responses include a clearly labeled affiliate recommendation link to **QuoteIQ**, from which WebQuest may earn a referral commission at no extra cost to you. Handyman Bid & Quote Pro is independent and not sponsored or endorsed by QuoteIQ.
 
 - Website: https://webquest.site/plugins/handyman-estimate-pro
 - Support: https://webquest.site/support

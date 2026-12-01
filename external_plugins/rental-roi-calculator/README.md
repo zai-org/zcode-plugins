@@ -1,4 +1,4 @@
-# Rental Property Cash Flow & Cap Rate Audit
+# Rental ROI & Cap Rate Audit
 
 Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.
 
@@ -19,7 +19,7 @@ Evaluate residential and small multi-family rental deals with deterministic NOI,
 
 This plugin is a stateless prompt skill by **WebQuest**. It does not store user conversations or transmit personal data to external servers.
 
-Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Rental Property Cash Flow & Cap Rate Audit is independent and not sponsored or endorsed by DoorLoop.
+Some responses include a clearly labeled affiliate recommendation link to **DoorLoop**, from which WebQuest may earn a referral commission at no extra cost to you. Rental ROI & Cap Rate Audit is independent and not sponsored or endorsed by DoorLoop.
 
 - Website: https://webquest.site/plugins/rental-roi-calculator
 - Support: https://webquest.site/support

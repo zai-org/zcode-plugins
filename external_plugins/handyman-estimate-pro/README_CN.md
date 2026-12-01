@@ -1,4 +1,4 @@
-# Handyman & Contractor Bid Estimator
+# Handyman Bid & Quote Pro
 
 Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.
 
