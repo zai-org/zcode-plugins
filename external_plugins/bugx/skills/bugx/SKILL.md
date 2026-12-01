@@ -41,6 +41,9 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
   - **动作**：按标准生命周期流转（`engine pre` -> 门禁确认 -> Explore -> Mutate -> Repair -> 结算）。
 - **分支 C：环境诊断 / 依赖修复 / 宿主状态排查**
   - **动作**：优先运行 `bugx doctor --root <ROOT> --json` 与 `bugx engine --root <ROOT> status --json`，绝不盲目 `init` 或 `--force`。
+  - **首次使用的环境自修复**（由你执行；禁止在插件目录内安装运行时）：
+    - Supervisor MCP 工具未加载：在当前项目运行 `bugx install --agent <宿主> --root <ROOT>`（宿主名见 `bugx hosts --json`；无全局 bugx 时用 `npx --yes bugx-cli install --agent <宿主> --root <ROOT>`）。它写项目级 MCP（Kimi `.kimi-code/mcp.json`、MiniMax `.mcp.json`，绝对根），随后请用户新建会话。
+    - `bugx` 报 `REPAIR_REQUIRED`（缺少 Python 3.11+）：按输出中的平台化步骤修复宿主环境（或设置 `BUGX_PYTHON`），再执行 `bugx doctor --json` 自检；插件永不下载或安装 Python。
 
 ### 2. 标准五步操作闭环（5-Step Execution Loop）
 1. **定根**：确定被测项目根绝对路径 `<ROOT>`，严格在 `<ROOT>` 内部执行，禁止全盘发散扫描。
