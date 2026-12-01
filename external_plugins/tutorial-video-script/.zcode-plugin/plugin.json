@@ -1,0 +1,16 @@
+{
+  "name": "tutorial-video-script",
+  "version": "1.0.2",
+  "description": "Script clear software tutorials, flipped-classroom lessons, customer help videos, and async Loom-style demos with shot lists, visual cues, and crisp narration.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/tutorial-video-script"
+  },
+  "skills": "./skills/tutorial-video-script",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Script clear software tutorials, flipped-classroom lessons, customer help videos, and async Loom-style demos with shot lists, visual cues, and crisp narration.",
+    "zh-CN": "为产品演示与教程视频编写带时长估算的口播脚本、画面切换提示与清晰引导文案。"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "essay-ai-check": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/essay-ai-check?source=zcode"
+    }
+  }
+}

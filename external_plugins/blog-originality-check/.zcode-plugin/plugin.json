@@ -1,0 +1,16 @@
+{
+  "name": "blog-originality-check",
+  "version": "1.0.2",
+  "description": "Audit SEO blog posts for Google E-E-A-T signals, thin AI-generated fluff, missing first-hand data, and originality risks before hitting publish.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/blog-originality-check"
+  },
+  "skills": "./skills/blog-originality-check",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Audit SEO blog posts for Google E-E-A-T signals, thin AI-generated fluff, missing first-hand data, and originality risks before hitting publish.",
+    "zh-CN": "针对 SEO 博客文章评估 Google E-E-A-T 信号、空洞套话与原创风险，发布前给出逐项优化建议。"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "essay-ai-check",
+  "version": "1.0.2",
+  "description": "Review academic essays, literature reviews, and research papers for paraphrase originality risks, unsupported claims, and APA 7 / MLA 9 / Chicago citation formatting issues.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/essay-ai-check"
+  },
+  "skills": "./skills/essay-ai-check",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Review academic essays, literature reviews, and research papers for paraphrase originality risks, unsupported claims, and APA 7 / MLA 9 / Chicago citation formatting issues.",
+    "zh-CN": "检查学术论文与文献综述中的近似改写风险、论据缺失及 APA 7 / MLA 9 / Chicago 引用格式问题。"
+  }
+}

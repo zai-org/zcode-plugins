@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ai-detector-guide": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/ai-detector-guide?source=zcode"
+    }
+  }
+}
