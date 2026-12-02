@@ -2609,5 +2609,13 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "163-mail",
+    "icon": "163-mail/icon.png",
+    "source": "Original AI-generated artwork contributed by plugin author gugulogs (MIT, same as repository)",
+    "matchedBy": "contributor-original",
+    "mimeType": "image/png",
+    "sha256": "339aeeada8824142a6231a13bf19f26dc8ed0a2f27694550a0043917d92c2644"
   }
 ]
