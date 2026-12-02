@@ -1,0 +1,28 @@
+{
+  "name": "163-mail",
+  "version": "0.3.4",
+  "description": "All-in-one NetEase Mail assistant (163 / 126 / yeah.net / 188 & Enterprise): check unread mail, search with Chinese-safe keywords, read cleaned text, save attachments safely, extract verification codes, save drafts, compose new mail, and reply with automatic threading and quoted originals—with two-phase preview confirmation before sending or moving. Supports multiple accounts via an auto-opened local setup page with built-in official authorization-code tutorials and an account manager. Zero external dependencies; credentials stay encrypted locally (Windows DPAPI / macOS Keychain) and connect directly to NetEase servers. Includes an offline self-check and demo.",
+  "description_i18n": {
+    "en": "All-in-one NetEase Mail assistant (163 / 126 / yeah.net / 188 & Enterprise): check unread mail, search with Chinese-safe keywords, read cleaned text, save attachments safely, extract verification codes, save drafts, compose new mail, and reply with automatic threading and quoted originals—with two-phase preview confirmation before sending or moving. Supports multiple accounts via an auto-opened local setup page with built-in official authorization-code tutorials and an account manager. Zero external dependencies; credentials stay encrypted locally (Windows DPAPI / macOS Keychain) and connect directly to NetEase servers. Includes an offline self-check and demo.",
+    "zh-CN": "网易邮箱收发一体助手（支持 163 / 126 / yeah.net / 188 及网易企业邮）：查未读、按中文关键字搜邮件、看正文、安全存附件、提取登录验证码，也能存草稿、写新邮件和回复——回复自动串会话并引用原文，发信与移动邮件均经预览确认后执行。支持配置多个邮箱账号，首次配置自动弹出本机安全网页表单，内置官方授权码获取教程与直达链接，填完自动验证保存；后续说「换个账号」即可打开同一页面的账号管理视图，随时新增、删除或切换默认账号。零外部依赖，授权码仅加密保存于本机（Windows DPAPI / macOS 钥匙串），直连网易服务器不经任何第三方；自带离线自检与样例演示，无需账号即可确认功能正常。"
+  },
+  "author": {
+    "name": "gugulogs",
+    "url": "https://github.com/gugulogs"
+  },
+  "license": "MIT",
+  "keywords": [
+    "netease",
+    "163",
+    "126",
+    "yeah",
+    "qiye-163",
+    "email",
+    "mail",
+    "imap",
+    "smtp",
+    "mcp"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}
