@@ -1,0 +1,16 @@
+{
+  "name": "ebook-launch-planner",
+  "version": "1.0.2",
+  "description": "Plan indie eBook and paperback launches with exact 70% vs 35% royalty tier math, unit-sales targets for $1,000 profit, writing-to-launch timelines, and Gumroad/KDP release checklists.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/ebook-launch-planner"
+  },
+  "skills": "./skills/ebook-launch-planner",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Plan indie eBook and paperback launches with exact 70% vs 35% royalty tier math, unit-sales targets for $1,000 profit, writing-to-launch timelines, and Gumroad/KDP release checklists.",
+    "zh-CN": "对比电子书 70% 与 35% 版税档位、计算达成 $1,000 收益所需销量，并输出从完稿到上线的完整发布排期。"
+  }
+}

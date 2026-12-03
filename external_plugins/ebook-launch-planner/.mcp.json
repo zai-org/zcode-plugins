@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ebook-launch-planner": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/ebook-launch-planner?source=zcode"
+    }
+  }
+}
