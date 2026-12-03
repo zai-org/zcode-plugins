@@ -1,0 +1,16 @@
+{
+  "name": "ebook-kindle-converter",
+  "version": "1.0.2",
+  "description": "Check EPUB, AZW3, KFX, MOBI, and PDF compatibility for Kindle, Kobo, and Apple Books, verify Send-to-Kindle size caps, and plan clean DRM-free personal eBook library conversions.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/ebook-kindle-converter"
+  },
+  "skills": "./skills/ebook-kindle-converter",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Check EPUB, AZW3, KFX, MOBI, and PDF compatibility for Kindle, Kobo, and Apple Books, verify Send-to-Kindle size caps, and plan clean DRM-free personal eBook library conversions.",
+    "zh-CN": "核查 EPUB/AZW3/KFX/MOBI/PDF 在 Kindle、Kobo 与 Apple Books 的格式兼容与传输体积限制。"
+  }
+}

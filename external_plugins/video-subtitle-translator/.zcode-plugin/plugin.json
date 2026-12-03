@@ -1,0 +1,16 @@
+{
+  "name": "video-subtitle-translator",
+  "version": "1.0.2",
+  "description": "Audit SRT/VTT subtitle readability, compute exact characters-per-second (CPS) pacing, forecast multilingual expansion ratios, and tighten captions for global video localization.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/video-subtitle-translator"
+  },
+  "skills": "./skills/video-subtitle-translator",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Audit SRT/VTT subtitle readability, compute exact characters-per-second (CPS) pacing, forecast multilingual expansion ratios, and tighten captions for global video localization.",
+    "zh-CN": "精准解析 SRT/VTT 字幕时间戳、每秒字符数（CPS）与多语种翻译膨胀率，优化全球化视频字幕可读性。"
+  }
+}

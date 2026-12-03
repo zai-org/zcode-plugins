@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ebook-kindle-converter": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/ebook-kindle-converter?source=zcode"
+    }
+  }
+}

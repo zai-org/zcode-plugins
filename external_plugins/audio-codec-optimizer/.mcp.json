@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "audio-codec-optimizer": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/audio-codec-optimizer?source=zcode"
+    }
+  }
+}

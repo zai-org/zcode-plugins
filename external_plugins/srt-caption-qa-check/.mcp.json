@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "srt-caption-qa-check": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/srt-caption-qa-check?source=zcode"
+    }
+  }
+}

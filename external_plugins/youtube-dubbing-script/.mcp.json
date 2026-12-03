@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "youtube-dubbing-script": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/youtube-dubbing-script?source=zcode"
+    }
+  }
+}
