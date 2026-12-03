@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上下文占用</title>
+<style>
+  :root {
+    --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3; --dim:#8b949e;
+    --accent:#58a6ff; --grid:#21262d; --tip-bg:#1c2128;
+  }
+  html.light {
+    --bg:#ffffff; --panel:#f6f8fa; --border:#d0d7de; --fg:#1f2328; --dim:#656d76;
+    --accent:#0969da; --grid:#eaeef2; --tip-bg:#ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px 16px 40px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+  .brand { font-size:15px; font-weight:650; }
+  .brand .ver { font-size:11px; color:var(--dim); font-weight:400; margin-left:6px; }
+  .controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .controls select, .controls button {
+    background:var(--bg); color:var(--fg); border:1px solid var(--border); border-radius:6px;
+    padding:4px 8px; font-size:12px; max-width:280px;
+  }
+  .controls button { cursor:pointer; }
+  .controls button:hover { border-color:var(--accent); color:var(--accent); }
+  .viewtoggle { display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .viewtoggle button { border:none; border-radius:0; background:var(--bg); color:var(--dim); padding:4px 12px; font-size:12px; cursor:pointer; max-width:none; }
+  .viewtoggle button.active { background:var(--accent); color:#fff; }
+  table tr.sessrow { cursor:pointer; }
+  table tr.sessrow:hover td { background:#1f6feb14; }
+  table .rank { color:var(--dim); font-variant-numeric:tabular-nums; }
+  .advice-badge{display:inline-block;padding:0 8px;border-radius:99px;font-size:10.5px;line-height:18px;white-space:nowrap}
+  .a-off{background:#7ee78722;color:#3fb950}
+  .a-active{background:#58a6ff22;color:#58a6ff}
+  .a-minor{background:#8b949e26;color:var(--dim)}
+  .a-builtin{background:#8b949e26;color:var(--dim)}
+  .top-chips { color:var(--dim); font-size:11.5px; }
+  .sub { color:var(--dim); font-size:12px; margin: 2px 0 14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .status { border:1px solid var(--border); border-radius:10px; padding:14px; margin:12px 0; font-size:13px; }
+  .status.loading { color:var(--dim); }
+  .status.error { color:#ff7b72; border-color:#f8514966; background:#f8514911; white-space:pre-wrap; }
+  html.light .status.error { color:#cf222e; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .card .v { font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .card .l { color:var(--dim); font-size:11.5px; margin-top:2px; }
+  .card .s { font-size:11px; margin-top:3px; color:var(--dim); }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .panel h2 { font-size:13px; margin:0 0 10px; color:var(--fg); }
+  .toolbar { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:11.5px; color:var(--dim); margin-top:8px; }
+  .legend span b { color:var(--fg); font-weight:600; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; vertical-align:baseline; }
+  .stacked { display:flex; height:24px; border-radius:8px; overflow:hidden; border:1px solid var(--border); margin:4px 0; }
+  .stacked > div { min-width:0; }
+  .gauge { margin-top:10px; }
+  .gauge .track { height:12px; background:var(--grid); border-radius:6px; overflow:hidden; }
+  .gauge .fill { height:100%; background:linear-gradient(90deg,#2ea043,#f2cc60 70%,#f85149); border-radius:6px; transition:width .3s; }
+  .gauge .lbl { font-size:11.5px; color:var(--dim); margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; color:var(--dim); font-weight:500; font-size:11.5px; padding:5px 7px; border-bottom:1px solid var(--border); }
+  td { padding:5px 7px; border-bottom:1px solid var(--grid); font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:none; }
+  td.num, th.num { text-align:right; }
+  .bar-cell { position:relative; min-width:90px; }
+  .bar-cell .fill { height:7px; border-radius:4px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width: 760px) { .cols { grid-template-columns:1fr; } }
+  svg text { font-size:10px; fill:var(--dim); }
+  .items { padding-left:16px; margin:0; }
+  .items li { margin:6px 0; }
+  .items .meta { color:var(--dim); font-size:11.5px; }
+  .items code { background:var(--grid); border-radius:5px; padding:1px 5px; font-size:11.5px; }
+  .snip { color:var(--dim); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:520px; }
+  .foot { color:var(--dim); font-size:11px; margin-top:6px; }
+  .tip { position:fixed; pointer-events:none; background:var(--tip-bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; display:none; z-index:9; box-shadow:0 4px 16px #000a; max-width:320px; color:var(--fg); }
+  .tip .t { color:var(--dim); font-size:11px; margin-bottom:3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">🧩 上下文占用<span class="ver">v0.6.0</span></div>
+    <div class="controls">
+      <div class="viewtoggle">
+        <button id="viewSessionBtn" class="active">会话</button>
+        <button id="viewBoardBtn">总排行</button>
+      </div>
+      <select id="sessSel" title="选择会话"></select>
+      <select id="winSel" title="上下文窗口大小">
+        <option value="128000">窗口 128k</option>
+        <option value="200000" selected>窗口 200k</option>
+        <option value="400000">窗口 400k</option>
+        <option value="1000000">窗口 1M</option>
+      </select>
+      <button id="refreshBtn">↻ 刷新</button>
+    </div>
+  </div>
+  <div class="sub" id="subline">尚未加载</div>
+  <div id="status" hidden></div>
+
+  <div id="leaderboardView" hidden>
+    <div class="sub" id="lbSubline" style="margin-top:0"></div>
+    <div class="cards" id="lbCards"></div>
+    <div class="sub" id="lbCoverage" style="margin:0 0 10px"></div>
+    <div class="panel">
+      <h2>🏆 工具消耗排行榜(基于仍有日志的会话)</h2>
+      <table id="lbToolTable"></table>
+    </div>
+    <div class="panel">
+      <h2>💡 插件停用建议 <span style="color:var(--dim);font-weight:400;font-size:11.5px">(使用次数 × token 消耗综合排名)</span></h2>
+      <div class="sub" id="adviceHint" style="margin:0 0 10px"></div>
+      <table id="adviceTable"></table>
+    </div>
+    <div class="panel">
+      <h2>会话排行 — 点击任意行下钻该会话 ↓</h2>
+      <table id="lbSessTable"></table>
+    </div>
+    <div class="foot">口径:「累计」= 结果在其后每次请求中重复计入(历史包袱的代价视角)。「上下文消耗」来自本地使用统计库的真实 usage(input+缓存),非估算。会话明细切回「会话」视图。</div>
+  </div>
+
+  <div id="content" hidden>
+    <div class="cards" id="cards"></div>
+
+    <div class="panel">
+      <h2>每次请求的上下文填充</h2>
+      <div class="toolbar">
+        <span class="legend" style="margin:0">
+          <span><span class="dot" style="background:#1f6feb"></span>缓存读取 <b id="lgCache"></b></span>
+          <span><span class="dot" style="background:#58a6ff"></span>新输入 <b id="lgFresh"></b></span>
+        </span>
+        <span style="color:var(--dim);font-size:11.5px">点击柱条查看该次请求明细 ↓</span>
+      </div>
+      <div id="chart"></div>
+      <div class="gauge">
+        <div class="track"><div class="fill" id="gaugeFill" style="width:0%"></div></div>
+        <div class="lbl" id="gaugeLbl"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 id="detailTitle">占用构成</h2>
+      <div class="stacked" id="stacked"></div>
+      <div class="legend" id="catLegend"></div>
+      <div style="height:10px"></div>
+      <table id="catTable"></table>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <h2>工具结果 Top(该请求)</h2>
+        <table id="resTable"></table>
+      </div>
+      <div class="panel">
+        <h2>最大单项占用(该请求)</h2>
+        <ul class="items" id="itemList"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>工具成本账单 — 决定停用谁</h2>
+      <div class="sub" id="billSubline" style="margin:0 0 10px"></div>
+      <h2 style="color:var(--dim)">① 工具定义开销(每次请求固定占用)</h2>
+      <table id="defBillTable"></table>
+      <div class="foot" id="defBillHint" style="margin:6px 0 12px"><h2 style="color:var(--dim)">③ 零调用工具 — 停用候选(定义税照付却从未调用)</h2>
+      <table id="zombieTable"></table>
+      <div class="foot" id="zombieHint" style="margin-top:6px"></div>
+    </div>
+      <h2 style="color:var(--dim)">② 工具结果消耗(会话累计)</h2>
+      <table id="resBillTable"></table>
+    </div>
+
+    <div class="panel">
+      <h2>工具定义 Top(该请求)</h2>
+      <table id="defTable"></table>
+    </div>
+
+    <div class="foot">token 分类值为按字符比例的估算,总量已用真实 usage 校准;图片/视频按固定值估算。</div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script>/*__PANEL_BUNDLE__*/</script>
+</body>
+</html>

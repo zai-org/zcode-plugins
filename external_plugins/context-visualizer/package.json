@@ -1,0 +1,21 @@
+{
+  "name": "context-visualizer",
+  "version": "1.0.0",
+  "description": "ZCode 插件:分析会话的 model-io 日志,生成 magpie 风格的上下文占用可视化仪表盘 —— 每次请求上下文窗口的填充程度、缓存命中率、以及具体是什么在占用上下文(系统提示词、 工具定义、工具结果、思考推理、注入内容等分类)。",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
