@@ -1,0 +1,16 @@
+{
+  "name": "novel-chapter-pacing",
+  "version": "1.0.2",
+  "description": "Structure fiction novels with deterministic chapter word budgets, 3-act/4-act pacing milestones, daily drafting schedules, revision buffers, and paperback page-count projections.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/novel-chapter-pacing"
+  },
+  "skills": "./skills/novel-chapter-pacing",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Structure fiction novels with deterministic chapter word budgets, 3-act/4-act pacing milestones, daily drafting schedules, revision buffers, and paperback page-count projections.",
+    "zh-CN": "按目标总字数与日更速度自动拆解小说章节字数预算、三幕结构里程碑与初稿/修订排期。"
+  }
+}

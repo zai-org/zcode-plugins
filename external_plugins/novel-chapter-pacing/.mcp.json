@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "novel-chapter-pacing": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/novel-chapter-pacing?source=zcode"
+    }
+  }
+}

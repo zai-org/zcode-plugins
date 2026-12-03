@@ -1,0 +1,16 @@
+{
+  "name": "kdp-book-outline-coach",
+  "version": "1.0.2",
+  "description": "Plan Amazon KDP nonfiction and fiction books with deterministic page counts, exact spine widths (inches/mm), printing cost estimates, 60% paperback / 70% eBook royalties, and structured chapter outlines.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/kdp-book-outline-coach"
+  },
+  "skills": "./skills/kdp-book-outline-coach",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Plan Amazon KDP nonfiction and fiction books with deterministic page counts, exact spine widths (inches/mm), printing cost estimates, 60% paperback / 70% eBook royalties, and structured chapter outlines.",
+    "zh-CN": "精确核算 Amazon KDP 书籍页数、书脊厚度（英寸/毫米）、印刷成本与 60%/70% 版税，并生成章节大纲与出版清单。"
+  }
+}
