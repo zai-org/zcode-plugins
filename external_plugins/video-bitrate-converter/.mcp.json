@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "video-bitrate-converter": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/video-bitrate-converter?source=zcode"
+    }
+  }
+}

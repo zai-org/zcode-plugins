@@ -1,0 +1,16 @@
+{
+  "name": "audio-codec-optimizer",
+  "version": "1.0.2",
+  "description": "Calculate exact MP3, AAC/M4A, and Opus audio file sizes for podcasts, audiobooks, and voiceovers, solve target-MB bitrates, and generate clean FFmpeg encoding commands.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/audio-codec-optimizer"
+  },
+  "skills": "./skills/audio-codec-optimizer",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Calculate exact MP3, AAC/M4A, and Opus audio file sizes for podcasts, audiobooks, and voiceovers, solve target-MB bitrates, and generate clean FFmpeg encoding commands.",
+    "zh-CN": "精确核算播客、有声书与配音的 MP3/AAC/Opus 文件大小与安全码率，并生成一键 FFmpeg 转码命令。"
+  }
+}

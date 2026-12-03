@@ -1,0 +1,16 @@
+{
+  "name": "pdf-media-compress-guide",
+  "version": "1.0.2",
+  "description": "Hit strict file upload limits (email 10 MB, Discord 25 MB, LMS 50 MB, Kindle 200 MB) with deterministic compression bitrate math, percentage size-savings estimates, and lossless-safe recipes.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/pdf-media-compress-guide"
+  },
+  "skills": "./skills/pdf-media-compress-guide",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Hit strict file upload limits (email 10 MB, Discord 25 MB, LMS 50 MB, Kindle 200 MB) with deterministic compression bitrate math, percentage size-savings estimates, and lossless-safe recipes.",
+    "zh-CN": "面向邮件 10MB、Discord 25MB、Kindle 200MB 等上传上限，反推精确压缩码率、体积节省率与安全方案。"
+  }
+}

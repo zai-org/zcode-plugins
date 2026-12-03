@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pdf-media-compress-guide": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/pdf-media-compress-guide?source=zcode"
+    }
+  }
+}
