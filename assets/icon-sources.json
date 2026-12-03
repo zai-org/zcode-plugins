@@ -2609,5 +2609,13 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "aifroi-video",
+    "icon": "aifroi-video/icon.png",
+    "source": "Aifroi brand artwork provided by the publisher (https://aifroi.com); no third-party material",
+    "homepage": "https://aifroi.com",
+    "mimeType": "image/png",
+    "sha256": "772cd61ddcc4ed7e6dc96692cfb4531199362f2c78df8be94b590f5f12d135c9"
   }
 ]
