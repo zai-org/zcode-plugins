@@ -1,0 +1,57 @@
+{
+  "name": "context-visualizer",
+  "version": "0.6.3",
+  "description": "Analyze ZCode session logs and visualize context-window occupancy: cross-session tool consumption leaderboard, zero-call tool list, plugin disable advice, per-plugin install cost preview, and a native interactive dashboard.",
+  "description_i18n": {
+    "en": "Analyze ZCode session logs and visualize context-window occupancy: cross-session tool consumption leaderboard, zero-call tool list, plugin disable advice, per-plugin install cost preview, and a native interactive dashboard.",
+    "zh-CN": "分析会话日志，可视化上下文占用：跨会话工具消耗总排行、零调用工具停用候选清单、插件停用建议（使用次数×定义开销综合排名）、插件安装成本预览。侧栏常驻按钮一键打开，窗口大小按模型自动检测。"
+  },
+  "author": {
+    "name": "hangtian"
+  },
+  "skills": "./skills",
+  "commands": "./commands",
+  "mcpServers": {
+    "context-visualizer": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs"
+      ],
+      "env": {
+        "ZCODE_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}"
+      }
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "context-visualizer",
+        "title": {
+          "zh-CN": "上下文占用",
+          "en-US": "Context Usage"
+        },
+        "icon": "gauge",
+        "server": "context-visualizer",
+        "resourceUri": "ui://context-visualizer/panel.html",
+        "availability": "session"
+      }
+    ]
+  },
+  "slots": {
+    "nav.primary": [
+      {
+        "id": "open-context-panel",
+        "title": {
+          "zh-CN": "上下文占用",
+          "en-US": "Context Usage"
+        },
+        "icon": "gauge",
+        "target": {
+          "surface": "context-visualizer"
+        }
+      }
+    ]
+  },
+  "license": "Apache-2.0"
+}
