@@ -47,6 +47,8 @@ POST https://api.figma.com/v1/oauth/mcp/register  ->  403 Forbidden
 
 Without a client registration there is no authorization URL, so ZCode never shows a prompt. The entry stays disabled, and `figma-desktop` is the supported path. If Figma opens registration to third-party clients, enabling `figma-remote` and authorizing once will be enough — no code change is needed.
 
+There is no per-user allowlist to request: Figma admits MCP **clients**, not individual accounts, and the list is the [Figma MCP catalog](https://www.figma.com/mcp-catalog). ZCode is not in it. A client vendor can join Figma's [new-client waitlist](https://form.asana.com/?k=kBG-ejRQTdY8x_H6a4vM3Q&d=10497086658021) or apply to register for remote access through their Figma account team. Until that happens, no configuration on the user side can make the remote endpoint authorize.
+
 ## Tools
 
 Verified against Figma Dev Mode MCP Server 1.0.0. Names and schemas change between Figma releases; use the tools the session actually registers.

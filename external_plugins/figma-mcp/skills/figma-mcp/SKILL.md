@@ -10,7 +10,7 @@ This plugin ships two HTTP MCP servers that expose the same Figma tools:
 | Server key | Endpoint | State | Notes |
 |---|---|---|---|
 | `figma-desktop` | `http://127.0.0.1:3845/mcp` | enabled | The Figma desktop app's local server. No authorization. Needs the desktop app, Dev Mode and a Dev/Full seat. |
-| `figma-remote` | `https://mcp.figma.com/mcp` | disabled | Figma's hosted server. It requires OAuth, and Figma currently rejects dynamic client registration from third-party clients with `403 Forbidden`, so ZCode cannot obtain a client and never offers an authorization prompt. Government accounts use `https://mcp.figma-gov.com/mcp`. |
+| `figma-remote` | `https://mcp.figma.com/mcp` | disabled | Figma's hosted server. Figma admits only MCP clients listed in its catalog, and ZCode is not listed: dynamic client registration returns `403 Forbidden`, so no authorization URL is ever produced. New clients must apply to Figma (waitlist or their account team) before this entry can work. Government accounts use `https://mcp.figma-gov.com/mcp`. |
 
 Run only one at a time: both expose the same tool names, so enabling both duplicates every Figma tool.
 
@@ -82,7 +82,7 @@ Only when the repo actually has Code Connect set up:
 | Symptom | Cause | Fix |
 |---|---|---|
 | No Figma tools | Session started before the plugin loaded | Restart the session, then check **Settings → MCP**. |
-| `figma-remote` fails with `Dynamic Client Registration rejected (HTTP 403)` | Figma's OAuth server refuses to register third-party clients | Expected, not a ZCode bug. Keep `figma-remote` disabled and use `figma-desktop`. Revisit only if Figma opens registration. |
+| `figma-remote` fails with `Dynamic Client Registration rejected (HTTP 403)` | Figma only admits clients from its MCP catalog, and ZCode is not in it | Expected, not a ZCode bug. Keep `figma-remote` disabled and use `figma-desktop`. To unblock: the client vendor joins Figma's new-client waitlist (`https://form.asana.com/?k=kBG-ejRQTdY8x_H6a4vM3Q&d=10497086658021`) or applies through their Figma account team; the catalog is at `https://www.figma.com/mcp-catalog`. |
 | `Version negotiation probe timed out after 5000ms` on the remote server | Slow response to the 5 s startup probe | Same as above; the remote path is unusable without a client registration. |
 | Every Figma tool appears twice | Both servers are enabled | Disable one in **Settings → MCP**. |
 | Desktop server `Connection refused` | Figma app closed, file not in Dev Mode, toggle off | Run the steps in §1; re-run the probe. |

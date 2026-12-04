@@ -47,6 +47,8 @@ POST https://api.figma.com/v1/oauth/mcp/register  ->  403 Forbidden
 
 没有客户端注册就没有授权链接，所以 ZCode 始终不会弹出授权提示。该条目保持关闭，`figma-desktop` 是受支持的路径。若 Figma 将来向第三方客户端开放注册，只需启用 `figma-remote` 并完成一次授权，无需改代码。
 
+这里不存在按用户申请的 allowlist：Figma 放行的是 MCP **客户端**，名单就是 [Figma MCP catalog](https://www.figma.com/mcp-catalog)，其中没有 ZCode。客户端厂商可以加入 Figma 的[新客户端 waitlist](https://form.asana.com/?k=kBG-ejRQTdY8x_H6a4vM3Q&d=10497086658021)，或通过其 Figma 客户团队申请远程访问注册。在此之前，用户侧任何配置都无法让远程端点完成授权。
+
 ## 工具
 
 以下清单基于 Figma Dev Mode MCP Server 1.0.0 实测。工具名与参数会随 Figma 版本变化，以会话实际注册的工具为准。
