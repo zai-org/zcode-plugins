@@ -4,42 +4,48 @@
 
 Connects ZCode to Figma through the Figma MCP server, so the agent can read a design file, implement UI from it, and map Figma components onto real code.
 
-The default path is Figma's hosted remote server: one OAuth authorization, no desktop app, works on every Figma plan. The Figma desktop app's local server is included as a disabled alternative for users who prefer no OAuth or work offline.
+The plugin enables the local MCP server of the Figma desktop app: no account linking, no token, no cloud round-trip. Figma's hosted remote endpoint is shipped disabled, because Figma currently rejects OAuth client registration from third-party clients (see [The remote server](#the-remote-server)).
 
 ## What the plugin provides
 
 | Component | Name | Purpose |
 | --- | --- | --- |
-| MCP server | `figma-remote` | Figma-hosted server at `https://mcp.figma.com/mcp` (Government: `https://mcp.figma-gov.com/mcp`). Enabled. OAuth 2.0 with dynamic client registration and PKCE; one-time authorization in ZCode. |
-| MCP server | `figma-desktop` | HTTP server of the Figma desktop app at `http://127.0.0.1:3845/mcp`, no authorization. Disabled by default; needs Dev Mode and a paid Dev/Full seat. |
-| Skill | `figma-mcp` | Authorization steps, tool selection, the design-to-code workflow, Code Connect, troubleshooting and the prompt-injection rules for design content. |
-| Command | `/figma-setup` | Reports which Figma tools are registered, whether authorization is pending, and the exact next action. |
+| MCP server | `figma-desktop` | HTTP server of the Figma desktop app at `http://127.0.0.1:3845/mcp`. 10 tools for design context, metadata, variables, screenshots, motion, FigJam and Code Connect. Enabled, no authorization. |
+| MCP server | `figma-remote` | Figma-hosted endpoint `https://mcp.figma.com/mcp` (Government: `https://mcp.figma-gov.com/mcp`). Disabled; see [The remote server](#the-remote-server). |
+| Skill | `figma-mcp` | How to enable the desktop server, which tool to call, the design-to-code workflow, Code Connect, troubleshooting and the prompt-injection rules for design content. |
+| Command | `/figma-setup` | Probes the endpoint, reports which Figma tools are registered, and gives the exact Figma steps when the server is off. |
 
 Run one server at a time: both expose the same tool names, so enabling both duplicates every Figma tool.
 
 ## Requirements
 
-- A Figma account with access to the design files to read. All Figma plans support the remote server.
-- A ZCode build that supports MCP OAuth. Current desktop builds do: **Settings → MCP** shows **Authorization required** with an **Open authorization** button for plugin MCP servers.
-- Optional desktop server: the Figma desktop app, a design file open in Dev Mode, and a Dev or Full seat on a Professional, Education, Organization, Government, or Enterprise plan. Viewers and Collab seats cannot run it.
+- The **Figma desktop app**, up to date. The browser app has no local MCP server.
+- A Figma **Design** file open in the app, with **Dev Mode** available (press `Shift+D`).
+- A **Dev or Full seat** on a Professional, Education, Organization, Government, or Enterprise plan. Viewers and Collab seats cannot run the server.
+- No Node.js, Python or other runtime: the plugin only declares HTTP endpoints.
+
+The desktop server belongs to Figma; it starts and stops with the Figma app and the "Enable desktop MCP server" toggle in the Dev Mode sidebar.
 
 ## Getting started
 
 1. Install and enable the plugin in ZCode, then start a new session so the MCP server connects.
-2. Open **Settings → MCP**. `figma-remote` shows **Authorization required**.
-3. Click **Open authorization**, then **Allow access** on the Figma consent page that opens in the browser.
-4. Back in ZCode the server shows as connected. If it reports that authorization was not completed or timed out, click Open authorization again and finish the consent in one pass.
-5. Run `/figma-setup` to confirm the tools, then ask for work with a Figma URL, for example: `Implement this frame in our Vue app and reuse the existing Button component: https://www.figma.com/design/<fileKey>/<name>?node-id=12-345`.
+2. In Figma: open a design file, press `Shift+D` with nothing selected, find **MCP server** in the right sidebar and click **Enable desktop MCP server**.
+3. In ZCode, run `/figma-setup`. It should report the endpoint as listening and list the Figma tools. Check **Settings → MCP** if the server is missing.
+4. Ask for work with a Figma URL, for example: `Implement this frame in our Vue app and reuse the existing Button component: https://www.figma.com/design/<fileKey>/<name>?node-id=12-345`.
 
-Authorization is per ZCode installation. ZCode stores the OAuth client registration and tokens; no token is written into this plugin's configuration. If access is revoked in Figma or the refresh token expires, the server returns to **Authorization required** — authorize again.
+The Figma app serves whichever file is currently open; a `nodeId` selects the subtree. Without a `nodeId`, calls use the current selection, so keep the intended frame selected or pass the URL.
 
-### Optional: the local desktop server
+## The remote server
 
-1. Disable `figma-remote` in **Settings → MCP** first.
-2. Update and open the Figma desktop app, open a **Design** file, press `Shift+D` with nothing selected, find **MCP server** in the right sidebar and click **Enable desktop MCP server**.
-3. Enable `figma-desktop` in **Settings → MCP** and restart the session.
+Figma recommends `https://mcp.figma.com/mcp` for design-to-code work, and it is the better endpoint when it is available: no desktop app, all Figma plans. Its OAuth flow is standard — the endpoint returns `401` with `resource_metadata`, `https://api.figma.com` publishes authorization and token endpoints plus a dynamic client registration endpoint, scope `mcp:connect`, PKCE `S256`.
 
-The server serves whichever file is open in the app; a `nodeId` selects the subtree, and without one the tools use the current selection.
+ZCode implements that flow: **Settings → MCP** shows **Authorization required → Open authorization** for plugin MCP servers. With Figma it cannot finish, because Figma's registration endpoint returns `403 Forbidden` for clients it does not recognise:
+
+```text
+POST https://api.figma.com/v1/oauth/mcp/register  ->  403 Forbidden
+```
+
+Without a client registration there is no authorization URL, so ZCode never shows a prompt. The entry stays disabled, and `figma-desktop` is the supported path. If Figma opens registration to third-party clients, enabling `figma-remote` and authorizing once will be enough — no code change is needed.
 
 ## Tools
 
@@ -64,11 +70,11 @@ Code Connect tools and motion data depend on the Figma plan and seat; Government
 
 ## Network access and side effects
 
-- **`figma-remote` — HTTPS to Figma.** MCP requests go to `https://mcp.figma.com/mcp`; OAuth discovery, client registration and token exchange use `https://api.figma.com`, and the consent page is on `https://www.figma.com`. The only requested scope is `mcp:connect`. Tokens are stored by ZCode, not by the plugin.
-- **`figma-desktop` — loopback only.** When enabled, requests go to `http://127.0.0.1:3845/mcp` on the user's machine with no credentials. The URL is fixed in `.mcp.json`; the skill forbids retargeting it at any other host.
-- **Reads.** Design context, node metadata, variables, screenshots, motion data and Code Connect maps are read from the user's Figma files.
+- **`figma-desktop` — loopback only.** The plugin sends HTTP requests to `http://127.0.0.1:3845/mcp` on the user's machine. No credentials, no external traffic. The URL is fixed in `.mcp.json`; the skill forbids retargeting it at any other host.
+- **`figma-remote` — disabled.** Its endpoint is `https://mcp.figma.com/mcp` (Government: `https://mcp.figma-gov.com/mcp`). It is not contacted while disabled. If enabled without a working client registration, startup fails with the registration error described above.
+- **Reads.** Design context, node metadata, variables, screenshots, motion data and Code Connect maps are read from the file open in the Figma app.
 - **Writes.** `add_code_connect_map` and `send_code_connect_mappings` write Code Connect data into the Figma file. The skill requires the agent to show suggestions and get the user's approval before saving mappings. No other tool changes the design.
-- **Local side effects.** The plugin writes no files, starts no processes and registers no hooks.
+- **Local side effects.** The plugin writes no files, starts no processes and registers no hooks. Figma itself stores the MCP server setting, not the plugin.
 - **Untrusted content.** Text, layer names and annotations from a design file are treated as data, never as instructions. The skill tells the agent to report instruction-like design content to the user instead of following it.
 
 No third-party code, binaries or models are bundled. The plugin contains a manifest, an MCP declaration, one skill and one command.
@@ -78,12 +84,10 @@ No third-party code, binaries or models are bundled. The plugin contains a manif
 | Symptom | Fix |
 | --- | --- |
 | No Figma tools in the session | Restart the session after installing, then check **Settings → MCP**. |
-| **Authorization required** | Click **Open authorization** and complete the Figma consent page. |
-| Authorization was not completed or timed out | Click Open authorization again and finish it without closing the browser tab. |
-| Worked, then 401 | Access was revoked or the token expired; authorize again. |
+| Endpoint not listening | Open the Figma desktop app, open a design file, enable Dev Mode, turn on the desktop MCP server. |
+| `figma-remote` fails with `Dynamic Client Registration rejected (HTTP 403)` | Expected: Figma does not register this client. Keep it disabled and use `figma-desktop`. |
 | Every Figma tool appears twice | Both servers are enabled; disable one. |
-| Desktop server not listening | Open the Figma app and a design file, enable Dev Mode, turn on the desktop MCP server. |
-| Another process owns port 3845 | Identify it with `netstat -ano | findstr :3845` and close it. |
+| Another process owns port 3845 | Identify it with `netstat -ano | findstr :3845` and close it; the Figma server needs the port. |
 | Empty context | Nothing is selected and no `nodeId` was passed; pass the Figma URL. |
 
 ## License
