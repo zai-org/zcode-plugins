@@ -1,0 +1,26 @@
+{
+  "name": "figma-mcp",
+  "version": "0.1.0",
+  "description": "Connect ZCode to the Figma MCP server: read design context, variables, screenshots and motion data, implement UI from Figma files, and map components with Code Connect.",
+  "description_i18n": {
+    "en": "Connect ZCode to the Figma MCP server: read design context, variables, screenshots and motion data, implement UI from Figma files, and map components with Code Connect.",
+    "zh-CN": "将 ZCode 连接到 Figma MCP 服务器：读取设计上下文、变量、截图与动效数据，按 Figma 文件实现 UI，并用 Code Connect 映射组件。"
+  },
+  "author": {
+    "name": "devcustrom",
+    "url": "https://github.com/devcustrom"
+  },
+  "keywords": [
+    "figma",
+    "mcp",
+    "design",
+    "design-to-code",
+    "dev-mode",
+    "code-connect",
+    "figjam",
+    "motion"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills",
+  "commands": "./commands"
+}
