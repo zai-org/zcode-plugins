@@ -1,14 +1,14 @@
 {
   "mcpServers": {
-    "figma-desktop": {
-      "type": "http",
-      "url": "http://127.0.0.1:3845/mcp",
-      "enabled": true,
-      "timeoutMs": 120000
-    },
     "figma-remote": {
       "type": "http",
       "url": "https://mcp.figma.com/mcp",
+      "enabled": true,
+      "timeoutMs": 120000
+    },
+    "figma-desktop": {
+      "type": "http",
+      "url": "http://127.0.0.1:3845/mcp",
       "enabled": false,
       "timeoutMs": 120000
     }
