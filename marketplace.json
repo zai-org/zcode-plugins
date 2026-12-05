@@ -1673,6 +1673,27 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "quota-auto-resume",
+      "source": "./external_plugins/quota-auto-resume",
+      "description": "额度恢复后自动恢复任务：套餐额度用到阈值即停用高消耗工具让 Agent 收尾，额度恢复后由定时任务自动续跑。",
+      "description_i18n": {
+        "en": "Auto-resume tasks after quota recovery: stop high-cost tools when the plan quota reaches a threshold so the agent wraps up, then resume automatically through a scheduled task once quota recovers.",
+        "zh-CN": "额度恢复后自动恢复任务：套餐额度用到阈值即停用高消耗工具让 Agent 收尾，额度恢复后由定时任务自动续跑。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "tech.leshang"
+      },
+      "category": "productivity",
+      "keywords": [
+        "quota",
+        "usage",
+        "hooks",
+        "auto-resume",
+        "coding-plan"
+      ]
     }
   ]
 }
