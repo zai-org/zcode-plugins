@@ -1,0 +1,27 @@
+{
+  "name": "quota-auto-resume",
+  "version": "0.1.0",
+  "description": "额度恢复后自动恢复任务：套餐额度用到阈值即停用高消耗工具让 Agent 收尾，额度恢复后由定时任务自动续跑。",
+  "author": {
+    "name": "tech.leshang"
+  },
+  "hooks": "./hooks/hooks.json",
+  "commands": "./commands",
+  "license": "MIT",
+  "keywords": [
+    "quota",
+    "usage",
+    "hooks",
+    "auto-resume",
+    "coding-plan"
+  ],
+  "description_i18n": {
+    "en": "Auto-resume tasks after quota recovery: stop high-cost tools when the plan quota reaches a threshold so the agent wraps up, then resume automatically through a scheduled task once quota recovers.",
+    "zh-CN": "额度恢复后自动恢复任务：套餐额度用到阈值即停用高消耗工具让 Agent 收尾，额度恢复后由定时任务自动续跑。"
+  },
+  "displayName": "额度恢复后自动恢复任务",
+  "displayName_i18n": {
+    "en": "Auto Resume After Quota Recovery",
+    "zh-CN": "额度恢复后自动恢复任务"
+  }
+}
