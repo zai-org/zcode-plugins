@@ -1,0 +1,23 @@
+{
+  "name": "aibesee-video",
+  "version": "1.0.0",
+  "description": "Plan and generate AI creative transformation videos with AIBeSee across five modes (video swap, single/multi-stage beat-sync, talking-head, text-to-video, and outfit swap). Six skills plus the AIBeSee remote MCP (OAuth): every generation previews live credits first and charges points only after browser confirmation.",
+  "description_i18n": {
+    "en": "Plan and generate AI creative transformation videos with AIBeSee across five modes (video swap, single/multi-stage beat-sync, talking-head, text-to-video, and outfit swap). Six skills plus the AIBeSee remote MCP (OAuth): every generation previews live credits first and charges points only after browser confirmation.",
+    "zh-CN": "使用 AIBeSee 策划并制作五种 AI 创意变身短视频（视频变身、单/多段卡点变身、口播变身、文本变身与服装换装）。包含 6 个技能与 AIBeSee 远程 MCP（OAuth 授权）：生成前先实时报价，经本人在浏览器确认后才扣点数。"
+  },
+  "author": {
+    "name": "AIBeSee",
+    "url": "https://jimeng.yunzhi-union.cn/website/#/"
+  },
+  "homepage": "https://jimeng.yunzhi-union.cn/website/#/",
+  "keywords": [
+    "video-generation",
+    "ai-video",
+    "beat-sync",
+    "talking-head",
+    "outfit-swap",
+    "short-video",
+    "mcp"
+  ]
+}
