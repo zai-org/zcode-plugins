@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "aibesee": {
+      "type": "http",
+      "url": "https://jimeng.yunzhi-union.cn/aibesee-open/mcp",
+      "timeoutMs": 120000
+    }
+  }
+}
