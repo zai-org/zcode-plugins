@@ -1,6 +1,6 @@
 {
   "name": "aifroi-video",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",
   "description_i18n": {
     "en": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",

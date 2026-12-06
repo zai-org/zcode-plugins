@@ -27,4 +27,4 @@ mode=swap，保留原视频的镜头与节奏，将其中的商品、人物或�
 
 1. 调用 create_smart_video(mode=swap, ...) 必填：description（按 [原文透传规则](prompt-integrity.md) 使用用户本人写的替换要求原文或其确认的组合稿，助手不代写替换说明）、publicSlotId、sourceVideoUrl、idempotencyKey、materialConsentConfirmed=true，以及至少一项替换元素（productImageUrls+sameCategory、roleIpId 或 sceneId）。
 2. 分段档位必须把 get_creation_options(mode=swap, sourceVideoUrl=...) 返回的 pointsCostMax（无则取 pointsCost）原样传为 confirmedPointsMax。若提交返回 409 REPLICA_SWAP_QUOTE_CHANGED，向用户展示最新算力报价，等用户确认后再用新报价提交。
-3. 拿到 taskId 后按 [每 30 秒自动查询](delivery.md) 用 get_smart_video_task 跟进。元素替换正式生成前会先做原片分析与审核，返回 preparing 及 preparationStage 时用白话告知当前阶段（如“正在分析原视频镜头”），正常等待即可；若审核未通过返回 REPLICA_SWAP_MODERATION_FAILED，如实转达服务端原因，不自动重试或换素材代提。
+3. 拿到 taskId 后按 [自动查询与交付](delivery.md) 从收到 taskId 起累计最多跟进 10 分钟，第 3 分钟首查，之后至少间隔 30 秒，用 get_smart_video_task 跟进。元素替换正式生成前会先做原片分析与审核，返回 preparing 及 preparationStage 时用白话告知当前阶段（如“正在分析原视频镜头”），正常等待即可；若审核未通过返回 REPLICA_SWAP_MODERATION_FAILED，如实转达服务端原因，不自动重试或换素材代提。
