@@ -273,7 +273,7 @@
  * ============================================================== */
 
 const SURFACE = 'android-runner';
-const VERSION = '0.6.0'; // 与 .zcode-plugin/plugin.json 保持一致
+const VERSION = '0.6.1'; // 与 .zcode-plugin/plugin.json 保持一致
 const PROTOCOL = '2026-01-26';
 
 const pending = new Map();
@@ -728,6 +728,9 @@ function pollJob(jobId, action) {
       }
       if (res.output.includes('构建缓存残留') || res.output.includes('清理重建')) {
         showNotice('检测到构建缓存残留(重复类/重复定义),建议点「清理重建」后重试。');
+      }
+      if (res.output.includes('已降级安装')) {
+        showNotice('设备上原版本更高,已降级安装并保留应用数据。');
       }
     }
     if (res.running) {

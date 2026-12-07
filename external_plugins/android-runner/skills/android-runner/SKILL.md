@@ -73,7 +73,8 @@ node "${ZCODE_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/ar.js" <命令> [参�
 
 ## 4. 安全政策(必须遵守)
 
-- **安装会自动替换**:`install` / `run` 遇到签名不一致或版本回退时,会**自动卸载重装**,并清空该应用在设备上的本地数据(登录态等)。这是默认行为 —— **执行后必须主动告知用户"已自动卸载重装,本地数据被清空"**,不要静默略过。需要临时关闭时加 `--no-reinstall`(此时以退出码 3 报错);`--reinstall` 显式允许,优先于 `--no-reinstall`。卸载前脚本会核对设备上实际安装的包名(兼容 `applicationIdSuffix`,如 `com.foo.debug`)。
+- **版本回退**:设备上已装版本更高时,自动用 `adb install -d` **降级安装并保留应用数据**;执行后告知用户"已降级安装(数据保留)"即可,不需要卸载。
+- **签名不一致**:只有签名冲突才会**自动卸载重装**并清空应用数据 —— 执行后必须主动告知用户"已自动卸载重装,本地数据被清空"。`--no-reinstall` 只关闭签名冲突的自动替换(版本回退仍会降级);`--reinstall` 显式允许。卸载前会核对设备实际包名(兼容 `applicationIdSuffix`);未识别包名时提示 `--package`。
 - `uninstall` / `clear-data` 仍属高破坏性操作:**先说明后果并征得用户同意**;面板里点这些按钮会弹确认框,你代为执行命令行时必须在用户同意后加 `--yes`。
 - 多台设备时不要替用户选,列出清单让用户挑(或在面板里让他点)。
 - logcat 可能含隐私信息,汇报时只摘录相关行。
@@ -86,7 +87,8 @@ node "${ZCODE_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/ar.js" <命令> [参�
 | 面板显示"未选择 Gradle 工程" | 工作区里没有或有多含 gradlew 的工程 → 用面板顶部下拉框选,或调用 `open_panel` 时传 `project` |
 | 设备 unauthorized | 手机上点「允许 USB 调试」 |
 | 设备 offline | 拔插 USB 或 `adb kill-server` |
-| 安装被拒(exit 3) | 签名不一致/版本回退;征得同意后 `ar install --reinstall` |
+| 安装被拒(exit 3) | 签名冲突且用了 `--no-reinstall`;征得同意后 `ar install --reinstall` |
+| 版本回退 | 自动降级安装(`adb install -d`),保留数据,无需卸载 |
 | 找不到 APK | 先编译;或 `--apk`;或检查 `--module`/`--variant` |
 | 未识别包名 | 模块 build.gradle 里确认 applicationId;或 `--package` |
 | 模拟器 180s 未就绪 | `ar doctor` 看环境;AVD 损坏时在 Android Studio 里重建 |

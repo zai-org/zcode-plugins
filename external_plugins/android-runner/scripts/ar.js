@@ -27,7 +27,7 @@ const cp = require('child_process');
 const { discoverModules, discoverFlavors, moduleDirectory, findApk, apkInfo } = require('./project-info.js');
 const mirror = require('./mirror.js');
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const EXIT = { OK: 0, FAIL: 1, ENV: 2, CONFIRM: 3, CANCELLED: 130 };
 
 class CliError extends Error {
@@ -1348,6 +1348,10 @@ async function runInstall(adb, serial, apk, extraArgs) {
   return { ok: r.ok && /Success/i.test(text), text, seconds };
 }
 
+/** 版本回退可以加 -d 降级安装并保留数据;签名冲突只能卸载重装。 */
+const INSTALL_DOWNGRADE_PATTERN = /INSTALL_FAILED_VERSION_DOWNGRADE|INSTALL_FAILED_PERMISSION_MODEL_DOWNGRADE/i;
+const INSTALL_SIGNATURE_PATTERN = /INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match/i;
+
 /** 读取设备上已安装的包名列表;失败时返回 null(不阻断后续流程)。 */
 async function installedPackages(device) {
   const r = await execFileP(detectAdb(), ['-s', device.serial, 'shell', 'pm', 'list', 'packages'], { timeout: 15000 });
@@ -1416,23 +1420,39 @@ async function installApk(device, { quiet = false } = {}) {
     return true;
   }
 
-  if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match|INSTALL_FAILED_VERSION_DOWNGRADE/i.test(result.text)) {
-    // --reinstall 显式允许替换,优先级高于 --no-reinstall;两者都没给时默认允许(与旧版一致)
+  // 设备上已装版本更高:加 -d 降级安装,保留应用数据(不必卸载重装)
+  if (INSTALL_DOWNGRADE_PATTERN.test(result.text)) {
+    console.log('  设备上已装版本更高,使用 -d 允许降级安装(保留应用数据)');
+    result = await runInstall(adb, device.serial, apk, ['-d']);
+    if (result.ok) {
+      console.log(`✅ 已降级安装(保留数据):${device.serial}`);
+      return true;
+    }
+  }
+
+  if (INSTALL_SIGNATURE_PATTERN.test(result.text)) {
+    // 签名冲突与版本回退分开处理;--reinstall 显式允许替换,优先于 --no-reinstall
     const allowReinstall = opts.reinstall || !opts.noReinstall;
     if (!allowReinstall) {
       throw new CliError(
         EXIT.CONFIRM,
-        `安装被拒绝(签名不一致或版本回退),当前已关闭自动替换。\n` +
+        `安装被拒绝(APK 签名与设备上已安装的应用不一致),当前已关闭自动替换。\n` +
           `去掉 --no-reinstall 后重试,即会自动卸载重装(会清空应用在设备上的本地数据)`
       );
     }
     const declared = resolvePackage();
+    if (!declared) {
+      throw new CliError(
+        EXIT.FAIL,
+        '安装被拒绝(签名不一致),且未识别到设备上的包名,无法卸载重装。\n用 --package <包名> 指定后重试'
+      );
+    }
     const pkg = await resolveInstalledPackage(device, declared);
     if (!pkg) {
-      throw new CliError(EXIT.FAIL, '安装被拒绝且未能识别包名,无法自动卸载重装;可用 --package 指定包名');
+      throw new CliError(EXIT.FAIL, '安装被拒绝(签名不一致)且未能识别包名;可用 --package 指定包名');
     }
     if (declared !== pkg) console.log(`  提示:声明的 applicationId 是 ${declared}`);
-    console.log(`⚠ 签名不一致或版本回退 → 自动卸载重装(会清空 ${pkg} 在设备上的本地数据)`);
+    console.log(`⚠ 签名不一致 → 自动卸载重装(会清空 ${pkg} 在设备上的本地数据)`);
     const un = await execFileP(adb, ['-s', device.serial, 'uninstall', pkg], { timeout: 60000 });
     if (!un.ok && !/Unknown package|not installed/i.test(`${un.stdout}${un.stderr}`)) {
       console.log(`  卸载返回:${((un.stdout || '') + (un.stderr || '')).trim().split(/\r?\n/).slice(-2).join(' ')}`);

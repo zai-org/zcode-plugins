@@ -74,7 +74,8 @@ node scripts/ar.js mirror          # 投屏到电脑(scrcpy 外部窗口)
 
 - **命令执行**:在本机运行工程自己的 `gradlew` 和 `adb`,插件自身不联网。
 - **文件写入**:**默认不改工程文件**(不再自动创建 `local.properties`;构建通过 `ANDROID_HOME` 传给 Gradle)。需要时可加 `--local-properties`。偏好记在 `~/.android-runner/`,构建产物在 `build/`。
-- **破坏性**:签名不一致或版本回退时,安装会**自动卸载重装**,并清空该应用的本地数据。可用 `--no-reinstall` 关闭,`--reinstall` 显式允许(优先于 `--no-reinstall`)。卸载前会核对设备上实际安装的包名,兼容 `applicationIdSuffix`。
+- **版本回退**:设备上已装版本的 `versionCode` 更高时,自动用 `adb install -d` **降级安装并保留应用数据**,不再卸载重装。
+- **签名不一致**:APK 签名与设备上已安装应用不一致时,才会**自动卸载重装**(清空该应用本地数据)。可用 `--no-reinstall` 关闭(版本回退仍会自动降级),`--reinstall` 显式允许替换。卸载前会核对设备上实际安装的包名,兼容 `applicationIdSuffix`;未识别到包名时会提示用 `--package` 指定。
 - `uninstall` / `clear-data` 属破坏性操作:面板里会二次确认,命令行需要显式 `--yes`。
 - **多设备**:同时连接多台设备且未选择目标时,面板会提示先「设为当前」,安装/启动类操作暂不可用;`build` 不受影响,无需选择设备。
 - **MCP 服务器**:本地 stdio 服务(`scripts/mcp-server.mjs`),承载面板并执行命令,不监听任何端口。

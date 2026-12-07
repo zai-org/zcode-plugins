@@ -73,7 +73,8 @@ Anything undetected can be passed explicitly: `--module`, `--variant`, `--flavor
 
 - **Command execution**: runs the project's own `gradlew` and `adb` on the local machine. No network access of its own.
 - **File writes**: **the project is not modified by default** — no more auto-created `local.properties`; builds pass the SDK via `ANDROID_HOME`. Opt in with `--local-properties` if needed. Preferences live in `~/.android-runner/`; build outputs in `build/`.
-- **Destructive**: on signature mismatch or version downgrade, install **uninstalls and reinstalls automatically**, wiping the app's local data. Opt out with `--no-reinstall`; `--reinstall` opts back in and wins over `--no-reinstall`. Before uninstalling it verifies the package actually installed on the device, so `applicationIdSuffix` builds are handled.
+- **Version downgrade**: when the installed `versionCode` is higher, install retries with `adb install -d` — a **downgrade install that keeps app data**, no uninstall.
+- **Signature mismatch**: only then does install **uninstall and reinstall automatically**, wiping the app's local data. Opt out with `--no-reinstall` (downgrades still work); `--reinstall` opts back in and wins over `--no-reinstall`. Before uninstalling it verifies the package actually installed on the device, so `applicationIdSuffix` builds are handled; if the package cannot be resolved it asks for `--package`.
 - `uninstall` / `clear-data` are destructive: the panel asks for confirmation, the CLI requires an explicit `--yes`.
 - **Multiple devices**: with more than one online device and no target selected, the panel asks you to pick one and disables install/launch-style actions. `build` is unaffected and never needs a device.
 - **MCP server**: a local stdio server (`scripts/mcp-server.mjs`) serving the panel and running the CLI. It binds no ports.
