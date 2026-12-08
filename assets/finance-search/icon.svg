@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Financial Search</title>
+  <rect width="512" height="512" fill="#087F73"/>
+  <g fill="none" stroke="#FFF" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="220" cy="217" r="116" stroke-width="28"/>
+    <path d="M306 303 403 400" stroke-width="40"/>
+    <path d="M165 264v-46m55 46v-78m55 78V157" stroke-width="24"/>
+  </g>
+</svg>

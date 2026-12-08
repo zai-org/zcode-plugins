@@ -1,0 +1,32 @@
+{
+  "name": "finance",
+  "displayName": "Finance",
+  "displayName_i18n": {
+    "en": "Finance",
+    "zh-CN": "金融分析"
+  },
+  "description": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
+  "description_i18n": {
+    "en": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
+    "zh-CN": "金融研究与建模：11 个 Skill、五类独立数据源，以及查询来源的本地保存与回读。"
+  },
+  "version": "0.4.3",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "finance",
+    "research",
+    "modeling",
+    "sources"
+  ],
+  "dependencies": [
+    "hexin",
+    "wind",
+    "tianyancha",
+    "sec-search",
+    "finance-search"
+  ]
+}

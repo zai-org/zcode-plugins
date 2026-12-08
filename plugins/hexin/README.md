@@ -15,24 +15,26 @@ Agents should select the service from tools discovered in the current session an
 
 ## MCP services
 
-| Server key | Gateway route identifier |
+| Server key | ToolHub route suffix |
 | --- | --- |
-| `hexin-stock` | `finance_hexin_stock` |
-| `hexin-global-stock` | `finance_hexin_global_stock` |
-| `hexin-index` | `finance_hexin_index` |
-| `hexin-fund` | `finance_hexin_fund` |
-| `hexin-bond` | `finance_hexin_bond` |
+| `hexin-stock` | `ifind_mcp/stock` |
+| `hexin-global-stock` | `ifind_mcp/global-stock` |
+| `hexin-index` | `ifind_mcp/index` |
+| `hexin-fund` | `ifind_mcp/fund` |
+| `hexin-bond` | `ifind_mcp/bond` |
 
-The `mcpServers` field in [`.mcp.json`](./.mcp.json) is authoritative. ZCode automatically discovers this file at the plugin root. All services use remote HTTP with the URL prefix `${ZCODE_BASE_URL}/api/v1/mcp/server/`.
+The `mcpServers` field in [`.mcp.json`](./.mcp.json) is authoritative. ZCode automatically discovers this file at the plugin root. All services use remote HTTP with the URL prefix `${ZCODE_BASE_URL}/api/v1/toolhub/mcp/`.
 
-## Authentication and permissions
+## Authentication and access
 
-A ZCode login and the applicable paid service entitlement are required (`requiresPaidPlan: true`). The host injects authentication through `auth: {type: zcode_official, provider: jwt_token}`. No vendor API key, token, or account needs to be configured.
+A ZCode login is required. The host injects authentication through `auth: {type: zcode_official, provider: jwt_token}`; no vendor API key, ToolHub token, or account needs to be configured. ZCode proxies requests to ToolHub and supplies the service-side identity and billing context. Access and pricing follow the current server policy; this package does not define prices or promise permanent free access. The existing `requiresPaidPlan` marketplace hint is retained; it does not enforce installation or billing.
 
-If tools are missing, check that the plugin is enabled. If authentication or authorization fails, check your login and plan permissions. Report query errors explicitly instead of inventing data.
+Currently available only in the domestic test environment; not offered in overseas deployments.
+
+If tools are missing, check that the plugin is enabled. For authentication, access, or availability failures, check the login, account permissions, and deployment environment. Report query failures without fabricating data.
 
 ## Scope and side effects
 
 The plugin itself runs no local programs, writes no files, and installs no dependencies. Queries are sent to remote services through the ZCode gateway; the plugin contains neither direct vendor endpoints nor credentials.
 
-Existing financial workflow plugins retain their own MCP declarations. Enabling them alongside this plugin may expose the same data source under different plugin namespaces; enable plugins as needed.
+This plugin installs and works independently of financial-domain skills or expert plugins. If legacy finance workflow plugins are already installed, disable or uninstall them in the plugin manager to avoid duplicate data-source registrations.

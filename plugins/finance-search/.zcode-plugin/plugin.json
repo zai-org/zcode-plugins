@@ -1,11 +1,11 @@
 {
   "name": "finance-search",
-  "description": "MCP services for SEC EDGAR filing search and financial web and news search.",
+  "description": "MCP service for financial web, news, and research-material search.",
   "description_i18n": {
-    "en": "MCP services for SEC EDGAR filing search and financial web and news search.",
-    "zh-CN": "SEC EDGAR 文件检索与财经网页、新闻搜索 MCP 服务。"
+    "en": "MCP service for financial web, news, and research-material search.",
+    "zh-CN": "金融网页、新闻与研究材料的垂直搜索 MCP 服务。"
   },
-  "version": "0.1.0",
+  "version": "0.2.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"
@@ -13,12 +13,13 @@
   "keywords": [
     "finance-search",
     "finance",
+    "search",
     "mcp"
   ],
-  "displayName": "金融聚合搜索",
+  "displayName": "金融垂搜",
   "displayName_i18n": {
-    "en": "Financial Aggregated Search",
-    "zh-CN": "金融聚合搜索"
+    "en": "Financial Search",
+    "zh-CN": "金融垂搜"
   },
   "requiresPaidPlan": true
 }

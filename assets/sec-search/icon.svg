@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>SEC Filings</title>
+  <rect width="512" height="512" fill="#173453"/>
+  <path d="M134 72h158l92 92v250a22 22 0 0 1-22 22H134a22 22 0 0 1-22-22V94a22 22 0 0 1 22-22Z" fill="#FFF"/>
+  <path d="M292 72v70a22 22 0 0 0 22 22h70Z" fill="#B7CEE4"/>
+  <g fill="none" stroke="#173453" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M193 226c-8-11-40-12-43 5-4 22 44 16 44 39-1 20-34 22-47 8"/>
+    <path d="M267 222h-42v64h42m-41-33h33"/>
+    <path d="M341 228c-23-17-47-3-47 26s25 42 47 25"/>
+  </g>
+  <g fill="none" stroke="#91ABC3" stroke-width="13" stroke-linecap="round">
+    <path d="M154 335h188M154 369h128"/>
+  </g>
+</svg>

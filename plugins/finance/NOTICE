@@ -1,0 +1,29 @@
+Finance for ZCode
+Copyright 2026 Z.AI Co., Ltd.
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+The 11 Skills and their business references are adapted from Zwork.
+Revision: e0f305441145b967668bd8b97f1ebaaff649d4a9
+Path: packages/zwork-vertical-financial-analysis/pack/skills/
+This is the common source revision before the Skill Store split.
+Store update: Zwork 2.7.0, official domestic macOS catalog, 2026-12-02.
+  1.0.1: finance-credit, finance-deals, finance-due-diligence, finance-funds, finance-portfolio, finance-prospecting
+  1.0.2: finance-company-research, finance-macro, finance-modeling, finance-overview, finance-quant
+
+Modifications: portable relative links; ZCode ToolSearch and direct data-source
+invocation; local Hook/source readback guidance; removal of the old usage-price
+reference and its entry points. The existing 100-query consent rule is retained.
+Modified Skill/reference files carry adaptation notices. data-access.md is new.
+No legacy expert definitions, network adapters, credential management, or
+third-party application code from Zwork is included.
+
+The source-store behavior follows Zwork's immutable session source semantics.
+The implementation is new and uses Node.js built-ins. The MCP transport is
+adapted from this repository's Apache-2.0 example-plugin/mcp/hello-server.mjs.
+
+SessionStart routing follows the short Skill-pointer pattern in this repository's
+Apache-2.0 design plugin.
+Revision: d39df72b191c580402623fc56018631f26ea53cc
+Reference: plugins/design/hooks/design-rules
+The Node.js implementation and financial routing text are new; no design Skill
+content or shell launcher is included.
