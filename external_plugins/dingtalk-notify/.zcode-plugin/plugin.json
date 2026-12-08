@@ -1,0 +1,16 @@
+{
+  "name": "dingtalk-notify",
+  "version": "0.1.0",
+  "description": "DingTalk push notifications when ZCode waits for permission approval or ends a turn, with an optional one-tap remote-control link. Zero dependencies: runs on ZCode's bundled Python.",
+  "description_i18n": {
+    "en": "DingTalk push notifications when ZCode waits for permission approval or ends a turn, with an optional one-tap remote-control link. Zero dependencies: runs on ZCode's bundled Python.",
+    "zh-CN": "ZCode 等待权限确认或回合结束时,自动推送钉钉卡片提醒,可附一键远程控制链接。零依赖,使用 ZCode 自带 Python 运行。"
+  },
+  "author": {
+    "name": "songsquirrel",
+    "url": "https://github.com/songsquirrel"
+  },
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json",
+  "skills": "./skills"
+}

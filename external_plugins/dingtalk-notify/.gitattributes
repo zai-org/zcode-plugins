@@ -1,0 +1,7 @@
+# The polyglot wrapper's sh heredoc section breaks with CRLF; keep LF on every
+# platform. cmd.exe executes LF-only batch files fine (same as the official
+# design plugin's distributed wrapper).
+run-hook.cmd text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
