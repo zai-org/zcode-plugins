@@ -8,23 +8,9 @@
 - **Skills（`skills/`）**：`bugx` 与 `bugx-zcode` 审计流程 Skill。
 - **MCP Server（`.mcp.json`）**：通过 stdio 将 ZCode 接入本地 `bugx mcp serve --root ${ZCODE_PROJECT_DIR}`。
 
-## 前置依赖
+## 开箱即用说明
 
-启用本插件前，请先在本机安装 `bugx-cli`（`>=0.1.9`）：
-
-```bash
-# Python (>=3.11)
-pip install bugx-cli
-
-# 或 Node.js (>=18)
-npm install -g bugx-cli
-```
-
-验证安装：
-
-```bash
-bugx --version
-```
+仅需 Node.js `>=18`（无需手动预先安装 `bugx-cli` 或 Python）。本插件 `.mcp.json` 通过 `npx --yes --quiet bugx-cli mcp serve --root ${ZCODE_PROJECT_DIR}` 自动启动；若宿主机缺少 Python >= 3.11，`bugx-cli` 首次运行时会自动下载、校验并部署独立便携运行时至 `~/.bugx/python`（纯内网离线环境可通过 `BUGX_PYTHON` 指定解释器）。
 
 ## 权限、网络与副作用说明
 

@@ -8,23 +8,9 @@ Autonomous code review and testing agent for ZCode. Provides dedicated audit age
 - **Skills (`skills/`)**: `bugx` and `bugx-zcode` audit workflow skills.
 - **MCP Server (`.mcp.json`)**: Connects ZCode to `bugx mcp serve --root ${ZCODE_PROJECT_DIR}` over stdio.
 
-## Prerequisites
+## Zero-Manual-Install Runtime
 
-Install `bugx-cli` (`>=0.1.9`) locally before enabling this plugin:
-
-```bash
-# Python (>=3.11)
-pip install bugx-cli
-
-# or Node.js (>=18)
-npm install -g bugx-cli
-```
-
-Verify installation:
-
-```bash
-bugx --version
-```
+Requires Node.js `>=18` only. The plugin's `.mcp.json` runs `npx --yes --quiet bugx-cli mcp serve --root ${ZCODE_PROJECT_DIR}`, and `bugx-cli` automatically provisions an isolated standalone Python 3.11+ runtime under `~/.bugx/python` if none is present on `PATH` (optional `BUGX_PYTHON` override for offline hosts).
 
 ## Capabilities, Permissions & Side Effects
 
