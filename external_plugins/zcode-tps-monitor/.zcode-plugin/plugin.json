@@ -1,0 +1,73 @@
+{
+  "name": "zcode-tps-monitor",
+  "version": "0.11.16-wsl.2",
+  "description": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
+  "description_i18n": {
+    "en": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
+    "zh-CN": "ZCode 桌面端的整轮 Token 速率监控：输入框底栏实时 tok/s、整轮模型/工具/TTFT 统计、多会话大屏，并支持 WSL 远程工作区。"
+  },
+  "author": {
+    "name": "lblblong",
+    "url": "https://github.com/lblblong"
+  },
+  "license": "MIT",
+  "keywords": [
+    "tps",
+    "monitor",
+    "metrics",
+    "performance",
+    "throughput"
+  ],
+  "commands": "commands",
+  "skills": "skills",
+  "extension": {
+    "engines": {
+      "zcode": "^1.4.0"
+    },
+    "main": "./extension.mjs",
+    "activationEvents": [
+      "onAvailable"
+    ],
+    "contributes": {
+      "commands": [
+        {
+          "id": "open-dashboard",
+          "title": {
+            "zh-CN": "打开 TPS 监控面板",
+            "en-US": "Open TPS dashboard"
+          }
+        }
+      ],
+      "views": [
+        {
+          "id": "dashboard",
+          "title": {
+            "zh-CN": "TPS 监控",
+            "en-US": "TPS Monitor"
+          },
+          "icon": "activity"
+        }
+      ]
+    }
+  },
+  "slots": {
+    "composer.status": [
+      {
+        "id": "tps",
+        "icon": "activity",
+        "target": {
+          "command": "open-dashboard"
+        }
+      }
+    ]
+  },
+  "userConfig": {
+    "metrics_url": {
+      "title": "Metrics URL",
+      "description": "HTTP 接口地址，返回包含 tps/qps 字段的 JSON；留空则使用演示数据。",
+      "type": "string",
+      "required": false,
+      "default": ""
+    }
+  }
+}
