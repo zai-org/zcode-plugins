@@ -1,0 +1,19 @@
+{
+  "name": "simple-muscle",
+  "version": "1.0.0",
+  "description": "Create strength-training plans and review workouts logged with Simple Muscle.",
+  "description_i18n": {
+    "en": "Create strength-training plans and review workouts logged with Simple Muscle.",
+    "zh-CN": "制定力量训练计划，查看通过 Simple Muscle 记录的训练。"
+  },
+  "author": {
+    "name": "Creafex Lab",
+    "url": "https://creafexlab.com/"
+  },
+  "homepage": "https://simplemuscle.ai/",
+  "keywords": [
+    "fitness",
+    "strength-training",
+    "mcp"
+  ]
+}
