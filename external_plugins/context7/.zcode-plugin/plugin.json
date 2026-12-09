@@ -1,0 +1,23 @@
+{
+  "name": "context7",
+  "description": "Context7 MCP server for ZCode: up-to-date library and framework documentation for the agent, with a built-in OAuth sign-in.",
+  "description_i18n": {
+    "en": "Context7 MCP server for ZCode: up-to-date library and framework documentation for the agent, with a built-in OAuth sign-in.",
+    "zh-CN": "Context7 MCP 服务：为 ZCode 智能体提供最新的库与框架文档，内置 OAuth 登录。"
+  },
+  "version": "0.2.0",
+  "author": {
+    "name": "fangfuzha",
+    "url": "https://github.com/fangfuzha"
+  },
+  "license": "MIT",
+  "keywords": [
+    "context7",
+    "documentation",
+    "mcp",
+    "oauth",
+    "library-docs"
+  ],
+  "skills": "skills",
+  "mcpServers": "./.mcp.json"
+}
