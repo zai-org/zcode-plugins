@@ -14,6 +14,39 @@
   ],
   "plugins": [
     {
+      "name": "devin",
+      "source": "./external_plugins/devin",
+      "description": "Devin MCP server for ZCode: repository wikis for public and private repositories, wiki generation, and the organization-wide devin_* tools. Authenticates with a Devin API key.",
+      "description_i18n": {
+        "en": "Devin MCP server for ZCode: repository wikis for public and private repositories, wiki generation, and the organization-wide devin_* tools. Authenticates with a Devin API key.",
+        "zh-CN": "Devin MCP 服务：为 ZCode 提供公开与私有仓库的文档站点、文档生成能力以及组织级 devin_* 工具，使用 Devin API Key 认证。"
+      },
+      "version": "0.4.0",
+      "author": {
+        "name": "fangfuzha",
+        "url": "https://github.com/fangfuzha"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "devin",
+        "deepwiki",
+        "wiki",
+        "documentation",
+        "mcp",
+        "private-repository"
+      ],
+      "examplePrompts": [
+        "Explain how the authentication module in this private repository works",
+        "List the documentation topics generated for my repository"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "讲讲这个私有仓库里的认证模块是怎么工作的",
+          "列出我的仓库已生成的文档主题"
+        ]
+      }
+    },
+    {
       "name": "cloudbase-skills",
       "source": "./plugins/cloudbase-skills",
       "description": "CloudBase development skills and MCP integration for building, deploying, and troubleshooting Web, WeChat Mini Program, database, cloud function, CloudRun, storage, and AI projects.",

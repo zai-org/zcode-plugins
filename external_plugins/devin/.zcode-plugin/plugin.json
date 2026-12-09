@@ -1,0 +1,40 @@
+{
+  "name": "devin",
+  "description": "Devin MCP server for ZCode: repository wikis for public and private repositories, wiki generation, and the organization-wide devin_* tools. Authenticates with a Devin API key.",
+  "description_i18n": {
+    "en": "Devin MCP server for ZCode: repository wikis for public and private repositories, wiki generation, and the organization-wide devin_* tools. Authenticates with a Devin API key.",
+    "zh-CN": "Devin MCP 服务：为 ZCode 提供公开与私有仓库的文档站点、文档生成能力以及组织级 devin_* 工具，使用 Devin API Key 认证。"
+  },
+  "version": "0.4.0",
+  "author": {
+    "name": "fangfuzha",
+    "url": "https://github.com/fangfuzha"
+  },
+  "license": "MIT",
+  "keywords": [
+    "devin",
+    "deepwiki",
+    "wiki",
+    "documentation",
+    "mcp",
+    "private-repository"
+  ],
+  "skills": "skills",
+  "mcpServers": "./.mcp.json",
+  "userConfig": {
+    "api_key": {
+      "title": "Devin API key",
+      "type": "string",
+      "default": "",
+      "required": true,
+      "sensitive": true,
+      "description": "Devin API key, sent as the Authorization: Bearer header. Required for this server. Create one at https://app.devin.ai/settings/api-keys."
+    },
+    "org_id": {
+      "title": "Devin organization id",
+      "type": "string",
+      "default": "",
+      "description": "Optional Devin organization id, sent as the X-Org-Id header. It selects the organization that the devin_* tools act in; without it the server resolves the first organization the key belongs to."
+    }
+  }
+}
