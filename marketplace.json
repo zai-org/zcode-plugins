@@ -478,6 +478,7 @@
         "finance-search"
       ],
       "category": "finance",
+      "requiresPaidPlan": true,
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance/icon.png"
     },
     {
