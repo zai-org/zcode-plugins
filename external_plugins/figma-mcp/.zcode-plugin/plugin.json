@@ -1,0 +1,26 @@
+{
+  "name": "figma-mcp",
+  "version": "0.1.2",
+  "description": "Read and write Figma designs from ZCode through the Figma desktop MCP server: design context, variables, screenshots, motion and Code Connect.",
+  "description_i18n": {
+    "en": "Read and write Figma designs from ZCode through the Figma desktop MCP server: design context, variables, screenshots, motion and Code Connect.",
+    "zh-CN": "在 ZCode 中通过 Figma 桌面版 MCP 服务器读写 Figma 设计：设计上下文、变量、截图、动效与 Code Connect。"
+  },
+  "author": {
+    "name": "devcustrom",
+    "url": "https://github.com/devcustrom"
+  },
+  "keywords": [
+    "figma",
+    "mcp",
+    "design",
+    "design-to-code",
+    "dev-mode",
+    "code-connect",
+    "figjam",
+    "motion"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills",
+  "commands": "./commands"
+}
