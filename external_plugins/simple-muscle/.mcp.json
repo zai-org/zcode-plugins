@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "simple-muscle": {
+      "type": "http",
+      "url": "https://api.simplemuscle.ai/mcp"
+    }
+  }
+}
