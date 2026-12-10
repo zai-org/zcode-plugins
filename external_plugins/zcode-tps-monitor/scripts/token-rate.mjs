@@ -359,11 +359,30 @@ function ingestRow(st, row) {
     st.turns += 1;
   }
   if (!st.turn || st.turn.id !== tid) {
-    st.turn = { id: tid, requests: 0, rated: 0, ttftMs: t.ttftMs, firstAt: t.completedAt, lastAt: t.completedAt, genMs: 0, totalOutput: 0, totalReasoning: 0, peak: null };
+    st.turn = {
+      id: tid, requests: 0, rated: 0, ttftMs: t.ttftMs, firstAt: t.completedAt, lastAt: t.completedAt,
+      genMs: 0, totalOutput: 0, totalReasoning: 0, peak: null,
+      // 整轮用时拆分(与 queryTurn 同式):各段首字求和/样本数、模型用时、工具用时、上一段完成时刻
+      ttftSum: 0, ttftCount: 0, modelMs: 0, toolMs: 0, timedCount: 0, prevCompletedAt: null,
+    };
   }
   st.turn.requests += 1;
   st.turn.lastAt = t.completedAt;
-  if (t.genMs != null) st.turn.genMs += t.genMs;
+  if (Number.isFinite(t.ttftMs)) {
+    st.turn.ttftSum += t.ttftMs;
+    st.turn.ttftCount += 1;
+  }
+  if (t.genMs != null) {
+    st.turn.genMs += t.genMs;
+    // 模型用时 = 本段首字等待 + 解码时间;工具用时 = 上一段完成到本段请求开始之间的空档
+    st.turn.modelMs += t.genMs + (t.ttftMs ?? 0);
+    if (st.turn.prevCompletedAt != null) {
+      const start = t.completedAt - t.genMs - (t.ttftMs ?? 0);
+      st.turn.toolMs += Math.max(0, start - st.turn.prevCompletedAt);
+    }
+    st.turn.timedCount += 1;
+  }
+  st.turn.prevCompletedAt = t.completedAt;
   st.turn.totalOutput += t.outputTokens;
   st.turn.totalReasoning += t.reasoningTokens;
   if (t.tokPerSec != null) {
@@ -384,6 +403,10 @@ function turnView(st, promptTs) {
     requests: t.requests,
     rated: t.rated,
     ttftMs: t.ttftMs,
+    // 整轮用时拆分:与 queryTurn 同口径,桥接泳道的悬停卡片需要这些字段
+    ttftAvgMs: t.ttftCount ? Math.round(t.ttftSum / t.ttftCount) : null,
+    modelMs: t.timedCount ? t.modelMs : null,
+    toolMs: t.timedCount ? t.toolMs : null,
     firstAt: t.firstAt,
     lastAt: t.lastAt,
     genMs: t.genMs,

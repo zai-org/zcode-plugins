@@ -97,6 +97,13 @@ function supportsDesktopVersion(version) {
   return major > 3 || (major === 3 && (minor > 18 || (minor === 18 && patch >= 2)));
 }
 
+// 扩展停用(重载/禁用/更新)时停掉桥接轮询:否则旧实例的定时器会一直对着已失效的上下文写底栏
+let stopCurrent = null;
+export function deactivate() {
+  stopCurrent?.();
+  stopCurrent = null;
+}
+
 export async function activate(ctx) {
   // The extension API version is also 1.4.0 on ZCode 3.18.0 and 3.18.1.
   let version;
@@ -187,6 +194,7 @@ export async function activate(ctx) {
     } catch {}
   }
   async function showBridge() {
+    if (stopped) return;
     for (const lane of bridgeLanes) {
       // 工作台里的会话由生成事件驱动,桥接不抢
       if (workbench.has(lane.sessionId)) continue;
@@ -206,17 +214,26 @@ export async function activate(ctx) {
   let bridgeUp = false;
   let bridgeError = null;
   let bridgeTimer;
+  let stopped = false;
+  const stopBridge = () => {
+    stopped = true;
+    if (bridgeTimer) clearTimeout(bridgeTimer);
+  };
+  stopCurrent = stopBridge;
   async function pollBridgeTick() {
+    if (stopped) return;
     // 取不到就沿用上一轮数据;探不到服务(会话主机不是远端、钩子还没跑过)时放慢重试
     let lanes = null;
     let failed = false;
     try {
       lanes = await fetchBridgeSessions();
+      if (stopped) return;
       if (lanes) {
         bridgeLanes = lanes;
         await showBridge();
       }
     } catch (error) {
+      if (stopped) return;
       failed = true;
       ctx.log.warn("Could not read the TPS bridge", error);
     }
@@ -227,6 +244,7 @@ export async function activate(ctx) {
       bridgeError = error;
       bridgeLog(bridgeUp ? "up" : "down", { sessions: lanes?.length ?? 0, ...(error ? { error } : {}) });
     }
+    if (stopped) return;
     bridgeTimer = setTimeout(pollBridgeTick, lanes && !failed ? BRIDGE_INTERVAL_MS : BRIDGE_RETRY_MS);
     bridgeTimer.unref?.();
   }

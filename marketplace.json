@@ -1457,7 +1457,7 @@
         "en": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
         "zh-CN": "ZCode 桌面端的整轮 Token 速率监控：输入框底栏实时 tok/s、整轮模型/工具/TTFT 统计、多会话大屏，并支持 WSL 远程工作区。"
       },
-      "version": "0.11.16-wsl.2",
+      "version": "0.11.16-wsl.4",
       "author": {
         "name": "lblblong",
         "url": "https://github.com/lblblong"

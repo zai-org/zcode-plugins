@@ -1,6 +1,6 @@
 {
   "name": "zcode-tps-monitor",
-  "version": "0.11.16-wsl.2",
+  "version": "0.11.16-wsl.4",
   "description": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
   "description_i18n": {
     "en": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
@@ -19,7 +19,6 @@
     "throughput"
   ],
   "commands": "commands",
-  "skills": "skills",
   "extension": {
     "engines": {
       "zcode": "^1.4.0"
