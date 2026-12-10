@@ -1449,6 +1449,48 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "aifroi-video",
+      "source": "./external_plugins/aifroi-video",
+      "displayName": "Aifroi Video Director",
+      "displayName_i18n": {
+        "en": "Aifroi Video Director",
+        "zh-CN": "AI 爆款编导"
+      },
+      "description": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",
+      "description_i18n": {
+        "en": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",
+        "zh-CN": "用商品图和卖点策划并生成抖音电商、巨量千川可用的 9:16 带货短视频。包含 6 个技能和 Aifroi 远程 MCP（OAuth 授权）：每次生成前先实时报价，用户确认后才扣 Aifroi 算力。"
+      },
+      "version": "1.0.1",
+      "author": {
+        "name": "Aifroi",
+        "url": "https://aifroi.com"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/aifroi-video/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "video-generation",
+        "e-commerce",
+        "douyin",
+        "short-video",
+        "storyboard",
+        "ad-creative",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Use assets/product.jpg; the key selling point is light, non-greasy hydration. Make a 15-second Douyin product video and show me the plan and quote first",
+        "Give me 3 Qianchuan test angles for this snack, each with a shot list",
+        "Is my video ready? How many points did it use"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "用 assets/product.jpg 这张商品图，主打保湿不油腻，帮我做一条 15 秒抖音带货视频，先给方案和报价",
+          "帮我给这款零食想 3 个千川测款方向，每个方向配分镜脚本",
+          "我的视频做好了吗？这条扣了多少算力"
+        ]
+      }
     }
   ]
 }

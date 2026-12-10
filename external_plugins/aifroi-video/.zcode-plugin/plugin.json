@@ -1,0 +1,23 @@
+{
+  "name": "aifroi-video",
+  "version": "1.0.1",
+  "description": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",
+  "description_i18n": {
+    "en": "Plan and generate 9:16 product videos for Douyin e-commerce from product images and selling points. Six skills plus the Aifroi remote MCP (OAuth): every generation shows a live quote first, and Aifroi points are charged only after you confirm.",
+    "zh-CN": "用商品图和卖点策划并生成抖音电商、巨量千川可用的 9:16 带货短视频。包含 6 个技能和 Aifroi 远程 MCP（OAuth 授权）：每次生成前先实时报价，用户确认后才扣 Aifroi 算力。"
+  },
+  "author": {
+    "name": "Aifroi",
+    "url": "https://aifroi.com"
+  },
+  "homepage": "https://aifroi.com",
+  "keywords": [
+    "video-generation",
+    "e-commerce",
+    "douyin",
+    "short-video",
+    "storyboard",
+    "ad-creative",
+    "mcp"
+  ]
+}
