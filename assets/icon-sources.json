@@ -2551,5 +2551,14 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "skill-funnel",
+    "icon": "skill-funnel/icon.png",
+    "source": "https://github.com/joslynSmall/skill-funnel/blob/main/assets/icon.png",
+    "matchedBy": "official-repository-asset",
+    "homepage": "https://github.com/joslynSmall/skill-funnel",
+    "mimeType": "image/png",
+    "sha256": "f5a141fd6d19c83ab4eb90c12854ddd1f0a71b4311e9c09ec83112032e083040"
   }
 ]

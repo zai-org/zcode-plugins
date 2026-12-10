@@ -1455,6 +1455,49 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "skill-funnel",
+      "displayName": "Skill Funnel",
+      "displayName_i18n": {
+        "en": "Skill Funnel",
+        "zh-CN": "三层漏斗懒加载路由"
+      },
+      "source": "./external_plugins/skill-funnel",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/skill-funnel/icon.png",
+      "description": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
+      "description_i18n": {
+        "en": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
+        "zh-CN": "ZCode 三层漏斗懒加载 Skill 与延迟 MCP 路由插件：L1 路径条件激活与子目录懒发现、L2 显式/正则直达、L3 本地 BM25 粗筛 + TypeSafe Jev（或本地模型）语义精排，并附带轻量 MCP 按需加载工具。"
+      },
+      "version": "0.2.0",
+      "author": {
+        "name": "joslynSmall",
+        "url": "https://github.com/joslynSmall"
+      },
+      "category": "productivity",
+      "keywords": [
+        "skills",
+        "lazy-loading",
+        "routing",
+        "jev",
+        "mcp",
+        "hooks"
+      ],
+      "componentTypes": [
+        "hook",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Call skill_status to inspect indexed lazy skills, reranker status, and deferred MCP hints",
+        "Search lazy skills with skill_search for code review workflows and load the best match"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "调用 skill_status 查看当前懒加载技能索引、精排配置与延迟 MCP 提示状态",
+          "用 skill_search 检索代码评审相关的懒加载技能并按需加载正文"
+        ]
+      }
     }
   ]
 }
