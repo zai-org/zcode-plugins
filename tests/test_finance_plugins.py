@@ -63,6 +63,7 @@ class FinancePluginsTest(unittest.TestCase):
     def test_finance_catalog_contains_five_sources_and_one_domain_package(self) -> None:
         for name in (*SERVICES, "finance"):
             self.assertEqual(self.entries[name]["category"], "finance", name)
+            self.assertIs(self.entries[name]["requiresPaidPlan"], True, name)
         for name in RETIRED:
             with self.subTest(retired=name):
                 self.assertNotIn(name, self.entries)

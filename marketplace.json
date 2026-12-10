@@ -377,6 +377,7 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/hexin",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hexin/icon.png"
@@ -404,6 +405,7 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/wind",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wind/icon.png"
@@ -431,6 +433,7 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tianyancha/icon.png"
@@ -460,6 +463,7 @@
         "zh-CN": "SEC"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/sec-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
@@ -496,7 +500,9 @@
         "sec-search",
         "finance-search"
       ],
-      "category": "finance"
+      "category": "finance",
+      "requiresPaidPlan": true,
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance/icon.png"
     },
     {
       "name": "finance-search",
@@ -522,6 +528,7 @@
         "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/finance-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance-search/icon.png"
