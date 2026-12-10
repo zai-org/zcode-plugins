@@ -25,7 +25,8 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/src/hook-cli.mjs"
             ],
-            "timeoutMs": 3000
+            "timeoutMs": 3000,
+            "statusMessage": "Skill Funnel: matching path & subdir skills..."
           }
         ]
       }
@@ -39,7 +40,8 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/src/hook-cli.mjs"
             ],
-            "timeoutMs": 7500
+            "timeoutMs": 7500,
+            "statusMessage": "Skill Funnel: routing lazy skills..."
           }
         ]
       }

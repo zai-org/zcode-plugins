@@ -1470,7 +1470,7 @@
         "en": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
         "zh-CN": "ZCode 三层漏斗懒加载 Skill 与延迟 MCP 路由插件：L1 路径条件激活与子目录懒发现、L2 显式/正则直达、L3 本地 BM25 粗筛 + TypeSafe Jev（或本地模型）语义精排，并附带轻量 MCP 按需加载工具。"
       },
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": {
         "name": "joslynSmall",
         "url": "https://github.com/joslynSmall"
@@ -1485,6 +1485,7 @@
         "hooks"
       ],
       "componentTypes": [
+        "command",
         "hook",
         "mcp"
       ],

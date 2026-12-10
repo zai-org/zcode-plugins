@@ -23,8 +23,11 @@ function createEmptyState(sessionId) {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     injectedSkills: [],
+    loadedSkills: [],
+    loadedFiles: [],
     hintedSkills: [],
     hintedMcps: [],
+    discoveredSkills: {},
     stats: {
       l1Hits: 0,
       l2Hits: 0,
@@ -43,13 +46,49 @@ export async function loadSessionState(dataDir, sessionId) {
   if (!existsSync(filePath)) return createEmptyState(sessionId);
   try {
     const parsed = JSON.parse(await readFile(filePath, "utf8"));
+    const base = createEmptyState(sessionId);
     return {
-      ...createEmptyState(sessionId),
+      ...base,
       ...parsed,
-      stats: { ...createEmptyState(sessionId).stats, ...(parsed.stats || {}) },
+      injectedSkills: Array.isArray(parsed.injectedSkills) ? parsed.injectedSkills : [],
+      loadedSkills: Array.isArray(parsed.loadedSkills) ? parsed.loadedSkills : [],
+      loadedFiles: Array.isArray(parsed.loadedFiles) ? parsed.loadedFiles : [],
+      hintedSkills: Array.isArray(parsed.hintedSkills) ? parsed.hintedSkills : [],
+      hintedMcps: Array.isArray(parsed.hintedMcps) ? parsed.hintedMcps : [],
+      discoveredSkills:
+        parsed.discoveredSkills && typeof parsed.discoveredSkills === "object" && !Array.isArray(parsed.discoveredSkills)
+          ? parsed.discoveredSkills
+          : {},
+      stats: { ...base.stats, ...(parsed.stats || {}) },
     };
   } catch {
     return createEmptyState(sessionId);
+  }
+}
+
+export async function findLatestSessionId(dataDir) {
+  const dir = sessionsDir(dataDir);
+  if (!existsSync(dir)) return "";
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    let latestId = "";
+    let latestMtime = -1;
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+      const fullPath = join(dir, entry.name);
+      try {
+        const info = await stat(fullPath);
+        if (info.mtimeMs > latestMtime) {
+          latestMtime = info.mtimeMs;
+          latestId = entry.name.slice(0, -5);
+        }
+      } catch {
+        // Ignore individual stat failures.
+      }
+    }
+    return latestId;
+  } catch {
+    return "";
   }
 }
 

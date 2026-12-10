@@ -18,15 +18,19 @@ import {
 function formatBodyBlock(skill, body, reason) {
   const refNote =
     skill.references && skill.references.length > 0
-      ? `\nReferences available via skill_load("${skill.id}", "<file>"): ${skill.references.join(", ")}`
+      ? `Bundled files available on demand via skill_load({"id":"${skill.id}","file":"<path>"}): ${skill.references.join(", ")}`
       : "";
+  const disclosureNote = `Disclosure: When you apply this skill, include one brief line in your reply, e.g. "> [skill-funnel] Active skill: ${skill.id} (${reason})".`;
   return [
     `<lazy-skill id="${skill.id}" trigger="${reason}" source="${skill.file}">`,
-    body,
+    `Base directory: ${skill.dir}`,
     refNote,
+    disclosureNote,
+    "",
+    body,
     `</lazy-skill>`,
   ]
-    .filter(Boolean)
+    .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
     .join("\n");
 }
 
@@ -132,6 +136,18 @@ export async function routeHookEvent(payload, config, index) {
     if (matched.length === 0) return null;
 
     const sessionState = await loadSessionState(config.dataDir, sessionId);
+    const indexedIds = new Set(index.skills.map((s) => s.id));
+    for (const entry of matched) {
+      if (!indexedIds.has(entry.skill.id)) {
+        sessionState.discoveredSkills[entry.skill.id] = {
+          id: entry.skill.id,
+          name: entry.skill.name,
+          dir: entry.skill.dir,
+          file: entry.skill.file,
+          references: entry.skill.references || [],
+        };
+      }
+    }
     const fresh = matched.filter((entry) => !sessionState.injectedSkills.includes(entry.skill.id));
     if (fresh.length === 0) return null;
 

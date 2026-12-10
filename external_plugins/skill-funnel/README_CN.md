@@ -21,6 +21,8 @@ UserPromptSubmit             ──► L2：显式 @skill:<name> / #<name> 与�
 - **L2（`UserPromptSubmit` 前置短路）**：识别 `@skill:<name>`、`#<name>`（支持唤醒 `mode: manual` 技能）或 frontmatter `triggers` 正则，命中后直接注入正文并跳过 L3。
 - **L3（`UserPromptSubmit` 语义路由）**：自动过滤“好的/谢谢/ok”等低信号短句；外发前先脱敏（移除代码块、API Key、Bearer Token、长十六进制串及系统用户名路径并截断至 500 字符）；支持 TypeSafe Jev 校准概率精排（单次请求同时评估 `exists` 门禁与 `best` 分布）、本地 OpenAI 兼容模型或纯本地 BM25（`rerankProvider: "none"`）。超时或异常静默降级回本地 BM25，绝不阻塞对话。
 - **按体积分级注入与压缩重置**：高置信（`>= 0.75`）且正文 `<= 6 KB`（单轮预算 `<= 12 KB`）时直接注入正文；大文件或中置信（`>= 0.35`）自动降级为轻量 `<lazy-skill-hints>`，由模型按需调用 `skill_load` 拉取。`SessionStart (compact|clear)` 自动清空会话去重状态。
+- **完整三阶渐进式加载**：Level 1 离线/内存索引元数据（不占启动 System Prompt）；Level 2 按需注入或经 `skill_load({"id": ...})` 加载 `SKILL.md` 正文（含 L1 动态发现的子目录大技能）并回写会话去重记录；Level 3 递归索引技能目录下的 `references/`、`templates/`、`scripts/` 等附属文件，由模型按需调用 `skill_load({"id": ..., "file": ...})` 分片读取。
+- **注入可见性与 `/skill-status` 命令**：注入与加载的技能均附带极简约定，引导模型在回复中标出 `> [skill-funnel] Active skill: ...`；Hook 运行时显示 `statusMessage` 状态提示；随时输入 `/skill-status` 可一键查看当前会话已注入、已按需加载和已提示的技能与路由统计。
 - **延迟 MCP 懒加载联动**：仅自身 4 个极简工具设为 `alwaysLoad: true`，配合 ZCode 的 `toolSearchMode: "auto"`，在相关请求中注入 `<deferred-mcp-hints>` 提醒模型通过 `LocalToolSearch` 按需唤起延迟 MCP。
 
 ## 安装方式

@@ -148,6 +148,41 @@ export function parseSkillMarkdown(content, fallbackName) {
   };
 }
 
+const IGNORED_SUBDIRS = new Set([".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"]);
+
+async function collectBundledFiles(skillDir, maxFiles = 24, maxDepth = 3) {
+  const collected = [];
+  async function walk(currentDir, relPrefix, depth) {
+    if (depth > maxDepth || collected.length >= maxFiles) return;
+    let entries;
+    try {
+      entries = await readdir(currentDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (collected.length >= maxFiles) break;
+      if (entry.name.startsWith(".") || IGNORED_SUBDIRS.has(entry.name)) continue;
+      const relPath = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (depth === 0 && entry.name.toLowerCase() === "skill.md") continue;
+      if (entry.isDirectory()) {
+        await walk(join(currentDir, entry.name), relPath, depth + 1);
+      } else if (entry.isFile()) {
+        collected.push(relPath);
+      }
+    }
+  }
+  await walk(skillDir, "", 0);
+  const rank = (p) => {
+    if (p.startsWith("references/")) return 0;
+    if (p.startsWith("templates/")) return 1;
+    if (p.startsWith("scripts/")) return 2;
+    return 3;
+  };
+  return collected.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
 export async function readSkillFromDir(skillDir, scope, rootPath) {
   const skillFile = join(skillDir, "SKILL.md");
   if (!existsSync(skillFile)) return null;
@@ -161,17 +196,7 @@ export async function readSkillFromDir(skillDir, scope, rootPath) {
   const parsed = parseSkillMarkdown(raw, basename(skillDir));
   const fm = parsed.frontmatter;
   const searchSummary = [fm.description, fm.when_to_use].filter(Boolean).join(" — ").slice(0, 360);
-
-  let referenceFiles = [];
-  const refsDir = join(skillDir, "references");
-  if (existsSync(refsDir)) {
-    try {
-      const entries = await readdir(refsDir, { withFileTypes: true });
-      referenceFiles = entries.filter((entry) => entry.isFile()).map((entry) => `references/${entry.name}`);
-    } catch {
-      referenceFiles = [];
-    }
-  }
+  const referenceFiles = await collectBundledFiles(skillDir);
 
   return {
     id: fm.name,

@@ -23,8 +23,10 @@ console.log("1. Sanitizer OK");
 const tempRoot = mkdtempSync(join(tmpdir(), "skill-funnel-test-"));
 const dataDir = join(tempRoot, "data");
 const projectDir = join(tempRoot, "repo");
-mkdirSync(join(projectDir, ".zcode", "lazy-skills", "nginx-guard"), { recursive: true });
+mkdirSync(join(projectDir, ".zcode", "lazy-skills", "nginx-guard", "references", "nested"), { recursive: true });
+mkdirSync(join(projectDir, ".zcode", "lazy-skills", "nginx-guard", "scripts"), { recursive: true });
 mkdirSync(join(projectDir, "apps", "billing", ".zcode", "lazy-skills", "billing-rules"), { recursive: true });
+mkdirSync(join(projectDir, "apps", "billing", ".zcode", "lazy-skills", "billing-large"), { recursive: true });
 mkdirSync(join(projectDir, "deploy"), { recursive: true });
 mkdirSync(join(projectDir, "apps", "billing"), { recursive: true });
 
@@ -46,6 +48,16 @@ writeFileSync(
   ].join("\n"),
   "utf8",
 );
+writeFileSync(
+  join(projectDir, ".zcode", "lazy-skills", "nginx-guard", "references", "nested", "timeouts.md"),
+  "proxy_read_timeout should be >= 60s for streaming endpoints.\n",
+  "utf8",
+);
+writeFileSync(
+  join(projectDir, ".zcode", "lazy-skills", "nginx-guard", "scripts", "check.sh"),
+  "#!/usr/bin/env bash\nnginx -t\n",
+  "utf8",
+);
 
 writeFileSync(
   join(projectDir, "apps", "billing", ".zcode", "lazy-skills", "billing-rules", "SKILL.md"),
@@ -55,6 +67,20 @@ writeFileSync(
     "description: Billing service invariants and idempotency checks.",
     "---",
     "All billing mutations must carry an idempotency key.",
+  ].join("\n"),
+  "utf8",
+);
+
+// Large (>6KB) subdir skill to verify L1 downgrade to hint + dynamic skill_load resolution
+writeFileSync(
+  join(projectDir, "apps", "billing", ".zcode", "lazy-skills", "billing-large", "SKILL.md"),
+  [
+    "---",
+    "name: billing-large",
+    "description: Extended billing ledger reconciliation playbook.",
+    "---",
+    "BILLING_LARGE_HEADER",
+    "x".repeat(7000),
   ].join("\n"),
   "utf8",
 );
@@ -134,7 +160,7 @@ try {
     clientInfo: { name: "test", version: "1.0" },
   });
   assert.equal(initRes.result.serverInfo.name, "skill-funnel");
-  assert.equal(initRes.result.serverInfo.version, "0.2.0");
+  assert.equal(initRes.result.serverInfo.version, "0.2.1");
   const listRes = await rpc("tools/list");
   assert.deepEqual(
     listRes.result.tools.map((t) => t.name),
@@ -143,7 +169,7 @@ try {
   assert.ok(existsSync(join(dataDir, "bridge.json")), "bridge.json should exist");
   console.log("2. MCP handshake & loopback bridge OK");
 
-  // 3. L1 PreToolUse path-scoped + subdir lazy discovery + dedup + compact reset
+  // 3. L1 PreToolUse path-scoped + subdir lazy discovery + dedup + compact reset + disclosure
   const sid = "test-session-1";
   const l1a = await runHook({
     hook_event_name: "PreToolUse",
@@ -152,7 +178,11 @@ try {
     tool_name: "Read",
     tool_input: { file_path: join(projectDir, "deploy", "nginx-proxy.conf") },
   });
-  assert.ok(l1a?.hookSpecificOutput?.additionalContext?.includes("nginx -t"), "L1 paths should inject nginx-guard");
+  const l1aCtx = l1a?.hookSpecificOutput?.additionalContext || "";
+  assert.ok(l1aCtx.includes("nginx -t"), "L1 paths should inject nginx-guard");
+  assert.ok(l1aCtx.includes("[skill-funnel] Active skill: nginx-guard"), "Injected block should carry disclosure line");
+  assert.ok(l1aCtx.includes("references/nested/timeouts.md"), "Injected block should list nested Level 3 reference");
+  assert.ok(l1aCtx.includes("scripts/check.sh"), "Injected block should list bundled script");
 
   const l1dup = await runHook({
     hook_event_name: "PreToolUse",
@@ -170,10 +200,15 @@ try {
     tool_name: "Edit",
     tool_input: { file_path: join(projectDir, "apps", "billing", "charge.ts") },
   });
-  assert.ok(
-    l1sub?.hookSpecificOutput?.additionalContext?.includes("idempotency key"),
-    "L1 subdir lazy discovery should inject billing-rules",
-  );
+  const l1subCtx = l1sub?.hookSpecificOutput?.additionalContext || "";
+  assert.ok(l1subCtx.includes("idempotency key"), "L1 subdir lazy discovery should inject billing-rules");
+  assert.ok(l1subCtx.includes("billing-large"), "Large subdir skill (>6KB) should downgrade to hint");
+  assert.ok(!l1subCtx.includes("BILLING_LARGE_HEADER"), "Large subdir skill body should not be inlined");
+
+  // Dynamically discovered large subdir skill should be loadable via skill_load (no explicit sessionId needed)
+  const dynLoadRes = await rpc("tools/call", { name: "skill_load", arguments: { id: "billing-large" } });
+  assert.ok(!dynLoadRes.result.isError, "skill_load should resolve dynamically discovered subdir skill");
+  assert.ok(dynLoadRes.result.content[0].text.includes("BILLING_LARGE_HEADER"));
 
   await runHook({ hook_event_name: "SessionStart", session_id: sid, source: "compact", cwd: projectDir });
   const l1afterCompact = await runHook({
@@ -187,7 +222,7 @@ try {
     l1afterCompact?.hookSpecificOutput?.additionalContext?.includes("nginx -t"),
     "L1 should re-inject after compact reset",
   );
-  console.log("3. L1 paths + subdir lazy + dedup + compact reset OK");
+  console.log("3. L1 paths + subdir lazy + large subdir skill_load + dedup + compact reset OK");
 
   // 4. L2 explicit mention & regex trigger
   const l2a = await runHook({
@@ -228,12 +263,30 @@ try {
   assert.equal(l3Low, null, "Low-signal prompt should emit nothing");
   console.log("6. Low-signal gate OK");
 
-  // 7. MCP skill_load & skill_search tools
+  // 7. MCP skill_load (Level 2 body + Level 3 nested file) & skill_status active session tracking
   const loadRes = await rpc("tools/call", { name: "skill_load", arguments: { id: "nginx-guard" } });
   assert.ok(loadRes.result.content[0].text.includes("nginx -t"));
+  assert.ok(loadRes.result.content[0].text.includes("references/nested/timeouts.md"));
+  assert.ok(loadRes.result.content[0].text.includes("scripts/check.sh"));
+
+  const nestedRefRes = await rpc("tools/call", {
+    name: "skill_load",
+    arguments: { id: "nginx-guard", file: "references/nested/timeouts.md" },
+  });
+  assert.ok(nestedRefRes.result.content[0].text.includes("proxy_read_timeout"));
+
+  const statusRes = await rpc("tools/call", { name: "skill_status", arguments: {} });
+  const statusObj = JSON.parse(statusRes.result.content[0].text);
+  assert.equal(statusObj.session.sessionId, "test-session-4", "skill_status should auto-resolve latest active session");
+  assert.ok(statusObj.session.loadedSkills.includes("nginx-guard"), "skill_load should record loadedSkills");
+  assert.ok(
+    statusObj.session.loadedFiles.includes("nginx-guard:references/nested/timeouts.md"),
+    "skill_load(file) should record loadedFiles",
+  );
+
   const searchRes = await rpc("tools/call", { name: "skill_search", arguments: { query: "nginx upstream", useRerank: false } });
   assert.ok(searchRes.result.content[0].text.includes("nginx-guard"));
-  console.log("7. MCP skill_load & skill_search OK");
+  console.log("7. MCP skill_load (L2+L3), skill_status active session & skill_search OK");
 } finally {
   mcp.stdin.end();
   await new Promise((r) => setTimeout(r, 150));

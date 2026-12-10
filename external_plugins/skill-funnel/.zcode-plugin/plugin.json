@@ -1,6 +1,6 @@
 {
   "name": "skill-funnel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
   "description_i18n": {
     "en": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",

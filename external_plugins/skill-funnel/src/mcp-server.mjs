@@ -10,14 +10,26 @@ import { matchMcpHints, rankByBm25 } from "./matcher.mjs";
 import { rerankCandidates } from "./reranker.mjs";
 import { routeHookEvent } from "./router.mjs";
 import { sanitizePromptForExternal } from "./sanitizer.mjs";
-import { loadSessionState } from "./session-store.mjs";
+import { findLatestSessionId, loadSessionState, saveSessionState } from "./session-store.mjs";
 
-const SERVER_INFO = { name: "skill-funnel", version: "0.2.0" };
+const SERVER_INFO = { name: "skill-funnel", version: "0.2.1" };
 const PROTOCOL_VERSION = "2024-11-05";
+const MAX_BUNDLED_FILE_BYTES = 64 * 1024;
 
 const config = loadConfig(process.env);
 let cachedIndex = await buildIndex(config);
 let lastIndexAt = Date.now();
+let lastActiveSessionId = "";
+
+async function resolveActiveSessionId(explicitSessionId = "") {
+  const direct = String(explicitSessionId || "").trim();
+  if (direct) return direct;
+  if (lastActiveSessionId) return lastActiveSessionId;
+  const fromEnv = (process.env.ZCODE_SESSION_ID || process.env.CLAUDE_SESSION_ID || "").trim();
+  if (fromEnv) return fromEnv;
+  const latest = await findLatestSessionId(config.dataDir);
+  return latest || "default";
+}
 
 async function getIndex(forceRefresh = false) {
   if (forceRefresh || Date.now() - lastIndexAt > 15000) {
@@ -162,7 +174,17 @@ async function handleToolCall(name, args = {}) {
 
   if (name === "skill_load") {
     const id = String(args.id || "").trim();
-    const record = index.skills.find((skill) => skill.id.toLowerCase() === id.toLowerCase());
+    const activeSessionId = await resolveActiveSessionId(args.sessionId);
+    const sessionState = await loadSessionState(config.dataDir, activeSessionId);
+    let record = index.skills.find((skill) => skill.id.toLowerCase() === id.toLowerCase());
+    if (!record && sessionState.discoveredSkills) {
+      const dynamicMatch = Object.values(sessionState.discoveredSkills).find(
+        (skill) => String(skill?.id || "").toLowerCase() === id.toLowerCase(),
+      );
+      if (dynamicMatch && dynamicMatch.file && existsSync(dynamicMatch.file)) {
+        record = dynamicMatch;
+      }
+    }
     if (!record) {
       return {
         isError: true,
@@ -181,15 +203,41 @@ async function handleToolCall(name, args = {}) {
       if (isOutside(rootReal, actualPath)) {
         return { isError: true, content: [{ type: "text", text: "Requested file escapes skill directory." }] };
       }
-      const text = await readFile(actualPath, "utf8");
-      return { content: [{ type: "text", text }] };
+      const rawBuf = await readFile(actualPath);
+      const truncated = rawBuf.length > MAX_BUNDLED_FILE_BYTES;
+      const text = (truncated ? rawBuf.subarray(0, MAX_BUNDLED_FILE_BYTES) : rawBuf).toString("utf8");
+      const fileTag = `${record.id}:${relFile.replace(/\\/g, "/")}`;
+      if (!sessionState.loadedFiles.includes(fileTag)) {
+        sessionState.loadedFiles.push(fileTag);
+        await saveSessionState(config.dataDir, sessionState);
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: truncated
+              ? `${text}\n\n...[truncated at ${MAX_BUNDLED_FILE_BYTES} bytes; read ${actualPath} directly if full file is needed]`
+              : text,
+          },
+        ],
+      };
     }
 
     const body = await loadSkillBody(record);
+    if (!sessionState.loadedSkills.includes(record.id)) {
+      sessionState.loadedSkills.push(record.id);
+    }
+    if (!sessionState.injectedSkills.includes(record.id)) {
+      sessionState.injectedSkills.push(record.id);
+    }
+    await saveSessionState(config.dataDir, sessionState);
+
+    const refs = Array.isArray(record.references) ? record.references : [];
     const meta = [
       `# Skill: ${record.id}`,
       `Base directory: ${record.dir}`,
-      record.references.length > 0 ? `References: ${record.references.join(", ")}` : "",
+      refs.length > 0 ? `Bundled files (load on demand via skill_load): ${refs.join(", ")}` : "",
+      `Disclosure: When you apply this skill, include one brief line in your reply, e.g. "> [skill-funnel] Active skill: ${record.id} (skill_load)".`,
       "",
       body,
     ]
@@ -199,7 +247,7 @@ async function handleToolCall(name, args = {}) {
   }
 
   if (name === "skill_status") {
-    const sessionId = args.sessionId || process.env.ZCODE_SESSION_ID || process.env.CLAUDE_SESSION_ID || "default";
+    const sessionId = await resolveActiveSessionId(args.sessionId);
     const sessionState = await loadSessionState(config.dataDir, sessionId);
     const summary = {
       indexedSkills: index.skills.length,
@@ -216,8 +264,11 @@ async function handleToolCall(name, args = {}) {
       session: {
         sessionId: sessionState.sessionId,
         injectedSkills: sessionState.injectedSkills,
+        loadedSkills: sessionState.loadedSkills,
+        loadedFiles: sessionState.loadedFiles,
         hintedSkills: sessionState.hintedSkills,
         hintedMcps: sessionState.hintedMcps,
+        discoveredSubdirSkills: Object.keys(sessionState.discoveredSkills || {}),
         stats: sessionState.stats,
       },
     };
@@ -282,6 +333,10 @@ const bridgeServer = createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const hookSessionId = String(payload.session_id || payload.sessionId || "").trim();
+    if (hookSessionId) {
+      lastActiveSessionId = hookSessionId;
+    }
     const runtimeProjectDir = payload.cwd || payload.projectDir || config.projectDir;
     const effectiveConfig = runtimeProjectDir && runtimeProjectDir !== config.projectDir
       ? loadConfig(process.env, runtimeProjectDir)
