@@ -1,0 +1,4 @@
+interface:
+  display_name: "OfficeSDK PPT Skill v1.0"
+  short_description: "从材料生成可编辑演示文稿，更新图表与关联数字，并保留人工修订。"
+  default_prompt: "用 $shimo-pptx 把这些资料做成一份可继续修改的演示文稿，按受众和内容决定页序与视觉重点。"

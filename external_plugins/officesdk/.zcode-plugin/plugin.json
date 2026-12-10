@@ -1,0 +1,58 @@
+{
+  "name": "officesdk",
+  "version": "1.0.6",
+  "description": "Create, edit and save Word, Excel and PowerPoint files in the ZCode workspace on Apple silicon Macs.",
+  "author": {
+    "name": "OfficeSDK"
+  },
+  "skills": "skills",
+  "mcpServers": {
+    "officesdk": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "ZCODE_WORKSPACE_ROOT": "${ZCODE_PROJECT_DIR}",
+        "ZCODE_PLUGIN_DATA": "${ZCODE_PLUGIN_DATA}"
+      },
+      "timeoutMs": 240000
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "editor",
+        "title": {
+          "en-US": "OfficeSDK",
+          "zh-CN": "OfficeSDK"
+        },
+        "server": "officesdk",
+        "resourceUri": "ui://officesdk/editor.html",
+        "availability": "session"
+      }
+    ]
+  },
+  "slots": {
+    "file.viewer": [
+      {
+        "id": "office-files",
+        "fileExtensions": [
+          ".docx",
+          ".xlsx",
+          ".pptx"
+        ],
+        "target": {
+          "surface": "editor"
+        }
+      }
+    ]
+  },
+  "description_i18n": {
+    "en": "Create, edit and save Word, Excel and PowerPoint files in the ZCode workspace on Apple silicon Macs.",
+    "zh-CN": "在 Apple 芯片 Mac 的 ZCode 工作区创建、编辑和保存 Word、Excel 和 PowerPoint 原件。"
+  },
+  "license": "MIT"
+}
