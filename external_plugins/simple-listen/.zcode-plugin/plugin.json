@@ -1,0 +1,19 @@
+{
+  "name": "simple-listen",
+  "version": "1.0.0",
+  "description": "Turn articles, notes, newsletters, and finished AI answers into private podcast episodes.",
+  "description_i18n": {
+    "en": "Turn articles, notes, newsletters, and finished AI answers into private podcast episodes.",
+    "zh-CN": "将文章、笔记、新闻简报和 AI 的完整回答转换为私人播客节目。"
+  },
+  "author": {
+    "name": "Creafex Lab",
+    "url": "https://creafexlab.com/"
+  },
+  "homepage": "https://simplelisten.com/",
+  "keywords": [
+    "podcast",
+    "text-to-speech",
+    "mcp"
+  ]
+}

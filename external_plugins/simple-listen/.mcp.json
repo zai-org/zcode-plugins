@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "simple-listen": {
+      "type": "http",
+      "url": "https://simplelisten.com/mcp"
+    }
+  }
+}
