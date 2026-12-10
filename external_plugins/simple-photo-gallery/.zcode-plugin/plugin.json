@@ -1,0 +1,19 @@
+{
+  "name": "simple-photo-gallery",
+  "version": "1.0.0",
+  "description": "Organize photos and videos into draft galleries, then choose who can view them.",
+  "description_i18n": {
+    "en": "Organize photos and videos into draft galleries, then choose who can view them.",
+    "zh-CN": "将照片和视频整理成相册草稿，再选择可以查看相册的人。"
+  },
+  "author": {
+    "name": "Creafex Lab",
+    "url": "https://creafexlab.com/"
+  },
+  "homepage": "https://simple.photo/",
+  "keywords": [
+    "photography",
+    "galleries",
+    "mcp"
+  ]
+}
