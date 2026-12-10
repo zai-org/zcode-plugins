@@ -473,7 +473,8 @@
         "sec-search",
         "finance-search"
       ],
-      "category": "finance"
+      "category": "finance",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance/icon.png"
     },
     {
       "name": "finance-search",
