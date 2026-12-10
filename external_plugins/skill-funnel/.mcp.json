@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "skill-funnel": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/src/mcp-server.mjs"
+      ],
+      "alwaysLoad": true,
+      "env": {
+        "SKILL_FUNNEL_RERANK_PROVIDER": "${user_config.rerankProvider}",
+        "SKILL_FUNNEL_TYPESAFE_API_KEY": "${user_config.typesafeApiKey}",
+        "SKILL_FUNNEL_LOCAL_LLM_BASE_URL": "${user_config.localLlmBaseUrl}",
+        "SKILL_FUNNEL_LOCAL_LLM_MODEL": "${user_config.localLlmModel}",
+        "SKILL_FUNNEL_RERANK_TIMEOUT_MS": "${user_config.rerankTimeoutMs}",
+        "SKILL_FUNNEL_AUTO_INJECT_THRESHOLD": "${user_config.autoInjectThreshold}",
+        "SKILL_FUNNEL_HINT_THRESHOLD": "${user_config.hintThreshold}",
+        "SKILL_FUNNEL_EXTRA_SKILL_DIRS": "${user_config.extraSkillDirs}",
+        "SKILL_FUNNEL_ENABLE_MCP_HINTS": "${user_config.enableMcpHints}"
+      },
+      "timeoutMs": 30000
+    }
+  }
+}

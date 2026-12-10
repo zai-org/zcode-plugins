@@ -1,0 +1,80 @@
+{
+  "name": "skill-funnel",
+  "version": "0.2.1",
+  "description": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
+  "description_i18n": {
+    "en": "Three-tier lazy skill and deferred MCP router for ZCode: L1 path/subdir conditional activation, L2 explicit/regex triggers, L3 local BM25 + TypeSafe Jev (or local OpenAI-compatible) semantic reranking with MCP on-demand loading.",
+    "zh-CN": "ZCode 三层漏斗懒加载 Skill 与延迟 MCP 路由插件：L1 路径条件激活与子目录懒发现、L2 显式/正则直达、L3 本地 BM25 粗筛 + TypeSafe Jev（或本地模型）语义精排，并附带轻量 MCP 按需加载工具。"
+  },
+  "author": {
+    "name": "joslynSmall",
+    "url": "https://github.com/joslynSmall"
+  },
+  "keywords": [
+    "skills",
+    "lazy-loading",
+    "routing",
+    "jev",
+    "mcp",
+    "hooks"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json",
+  "userConfig": {
+    "rerankProvider": {
+      "title": "L3 Rerank Provider",
+      "description": "Semantic reranker backend for ambiguous prompts: jev (TypeSafe Jev), openai-compatible (local fast model), or none (local BM25 only).",
+      "type": "string",
+      "default": "jev"
+    },
+    "typesafeApiKey": {
+      "title": "TypeSafe Jev API Key (Optional Override)",
+      "description": "Overrides the system TYPESAFE_API_KEY environment variable when set. Leave empty to reuse TYPESAFE_API_KEY or ~/.zcode/skill-funnel.env.",
+      "type": "string",
+      "sensitive": true,
+      "default": ""
+    },
+    "localLlmBaseUrl": {
+      "title": "Local OpenAI-Compatible Base URL",
+      "description": "Optional base URL (e.g. http://127.0.0.1:11434/v1) when rerankProvider is set to openai-compatible.",
+      "type": "string",
+      "default": ""
+    },
+    "localLlmModel": {
+      "title": "Local Rerank Model ID",
+      "description": "Model ID for local OpenAI-compatible reranking when rerankProvider is set to openai-compatible.",
+      "type": "string",
+      "default": ""
+    },
+    "rerankTimeoutMs": {
+      "title": "L3 Rerank Timeout (ms)",
+      "description": "Timeout in milliseconds for L3 semantic reranking before falling back silently to local BM25.",
+      "type": "number",
+      "default": 5500
+    },
+    "autoInjectThreshold": {
+      "title": "Auto-Inject Probability Threshold",
+      "description": "Minimum calibrated score (0 to 1) from L3 reranking to inject a skill body directly.",
+      "type": "number",
+      "default": 0.75
+    },
+    "hintThreshold": {
+      "title": "Hint Probability Threshold",
+      "description": "Minimum calibrated score (0 to 1) from L3 reranking to emit a compact skill_load hint.",
+      "type": "number",
+      "default": 0.35
+    },
+    "extraSkillDirs": {
+      "title": "Extra Lazy Skill Directories",
+      "description": "Comma-separated extra directories to scan for lazy skills in addition to ~/.zcode/lazy-skills, ~/.agents/skills, and <project>/.zcode/lazy-skills.",
+      "type": "string",
+      "default": ""
+    },
+    "enableMcpHints": {
+      "title": "Enable Deferred MCP Hints",
+      "description": "Suggest matching deferred MCP servers (via LocalToolSearch) when prompts align with configured MCP capabilities.",
+      "type": "boolean",
+      "default": true
+    }
+  }
+}
