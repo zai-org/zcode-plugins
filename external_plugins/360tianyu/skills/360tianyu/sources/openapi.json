@@ -1,0 +1,3194 @@
+{
+  "errCode": 0,
+  "errMsg": "成功",
+  "data": {
+    "error": [
+      {
+        "code": "100000",
+        "msg": "处理成功",
+        "desc": "说明请求接口服务端处理成功，可以作为接口响应成功的唯一判断标准"
+      },
+      {
+        "code": "100001",
+        "msg": "系统异常",
+        "desc": "服务异常，需要发送请求ID（rid）联调"
+      },
+      {
+        "code": "100002",
+        "msg": "资源不支持",
+        "desc": "请求的资源不存在或者权限异常"
+      },
+      {
+        "code": "100003",
+        "msg": "接口不支持",
+        "desc": "请求的接口不存在或者权限异常或者方式错误"
+      },
+      {
+        "code": "100100",
+        "msg": "（apiID）参数缺失",
+        "desc": "确保apiId不为空，并且设置有效"
+      },
+      {
+        "code": "100101",
+        "msg": "（nonce）请求频率异常",
+        "desc": "确保nonce不为空，并且单位时间内（1分钟）不重复"
+      },
+      {
+        "code": "100102",
+        "msg": "（timestamp）请求超时",
+        "desc": "确保timestamp不为空，并且单位时间内（1分钟）完成请求"
+      },
+      {
+        "code": "100160",
+        "msg": "apiId无效",
+        "desc": "apiId配置无效，确保生成相有效配置，并且关联上有效套餐"
+      },
+      {
+        "code": "100161",
+        "msg": "apiId异常",
+        "desc": "apiId配置异常，一般为系统异常，联系&排查"
+      },
+      {
+        "code": "100162",
+        "msg": "apiId下线",
+        "desc": "apiId配置下线，手动删除或隐藏"
+      },
+      {
+        "code": "100163",
+        "msg": "apiId过期",
+        "desc": "apiId配置到期，一般为apiId超过有效期（默认是1年），需重新设置"
+      },
+      {
+        "code": "100164",
+        "msg": "签名校验失败",
+        "desc": "核对签名方法和流程"
+      },
+      {
+        "code": "100165",
+        "msg": "授权无效",
+        "desc": "功能无效，确保存在有效的配置"
+      },
+      {
+        "code": "100166",
+        "msg": "授权过期",
+        "desc": "套餐已经过期，续费或者重新配置"
+      },
+      {
+        "code": "100167",
+        "msg": "授权数量限制",
+        "desc": "超过套餐的数量限制，联系购买或者重新配置"
+      },
+      {
+        "code": "100168",
+        "msg": "授权包限制",
+        "desc": "超过套餐的配置限制，联系购买或者重新配置"
+      },
+      {
+        "code": "100169",
+        "msg": "授权频率限制",
+        "desc": "单位时间内，同一个IP或者同一个apiId请求超过系统阈值"
+      },
+      {
+        "code": "100170",
+        "msg": "授权配置不存在",
+        "desc": "确保apiId关联了有效套餐"
+      },
+      {
+        "code": "100180",
+        "msg": "无法识别扫描类型",
+        "desc": "扫描类型异常，联系&排查"
+      },
+      {
+        "code": "100200",
+        "msg": "（参数缺失）必要参数校验失败",
+        "desc": "请检查业务类参数是否缺失"
+      },
+      {
+        "code": "100201",
+        "msg": "（参数缺失）请求头参数缺失",
+        "desc": "请检查公共类参数是否缺失"
+      },
+      {
+        "code": "100300",
+        "msg": "加固模板不存在",
+        "desc": "模板类资源文件不存在"
+      },
+      {
+        "code": "100301",
+        "msg": "加固模板读取异常",
+        "desc": "模板类资源文件读取异常，联系&排查"
+      },
+      {
+        "code": "100302",
+        "msg": "套餐不存在",
+        "desc": "关联的套餐信息不存在"
+      },
+      {
+        "code": "100303",
+        "msg": "套餐获取异常",
+        "desc": "关联的套餐信息获取异常， 联系&排查"
+      },
+      {
+        "code": "100310",
+        "msg": "（type）类型不支持",
+        "desc": "支持的类型\n加固:android,ios,harmony,java,h5\n扫描:android,ios"
+      },
+      {
+        "code": "100311",
+        "msg": "（android）子类型不支持",
+        "desc": "支持的子类型\n加固:apk,sdk,plug,aab\n扫描:apk,sdk,aab"
+      },
+      {
+        "code": "100312",
+        "msg": "（harmony）子类型不支持",
+        "desc": "支持的子类型\n加固:hap,app,next"
+      },
+      {
+        "code": "100313",
+        "msg": "（ios）子类型不支持",
+        "desc": "支持的子类型\n加固:ipa\n扫描:ipa"
+      },
+      {
+        "code": "100314",
+        "msg": "（h5）子类型不支持",
+        "desc": "支持的子类型\n加固:standard,mini,webview\n扫描:mini,web"
+      },
+      {
+        "code": "100315",
+        "msg": "（java）子类型不支持",
+        "desc": "支持的子类型\n加固:jar"
+      },
+      {
+        "code": "100350",
+        "msg": "（文件）代理上传异常",
+        "desc": "系统异常，联系&排查"
+      },
+      {
+        "code": "100351",
+        "msg": "（文件）代理上传类型不支持",
+        "desc": "支持的类型：android,ios,harmony,java,h5"
+      },
+      {
+        "code": "100352",
+        "msg": "（TOKEN）加固凭证失效",
+        "desc": "加固凭证失效"
+      },
+      {
+        "code": "100353",
+        "msg": "（TOKEN）加固凭证非法",
+        "desc": "加固凭证非法，确保是系统返回的加固凭证"
+      },
+      {
+        "code": "100354",
+        "msg": "加固产物获取异常",
+        "desc": "系统异常，联系&排查"
+      },
+      {
+        "code": "100400",
+        "msg": "加固数据异常",
+        "desc": "请求的数据不存在，确保查询数据准确"
+      },
+      {
+        "code": "100401",
+        "msg": "加固产物无法下载",
+        "desc": "加固失败，无加固产物可下载"
+      },
+      {
+        "code": "100402",
+        "msg": "加固产物下载异常",
+        "desc": "下载文件失败，联系&排查"
+      },
+      {
+        "code": "100500",
+        "msg": "扫描查询无有效数据",
+        "desc": "请求的数据不存在，确保查询数据准确"
+      },
+      {
+        "code": "100501",
+        "msg": "扫描失败无法下载",
+        "desc": "扫描失败，联系&排查"
+      },
+      {
+        "code": "100502",
+        "msg": "下载扫描产物异常",
+        "desc": "扫描报告获取异常，联系&排查"
+      },
+      {
+        "code": "100503",
+        "msg": "检测未完成请稍后再试",
+        "desc": "等待检测完成"
+      },
+      {
+        "code": "100504",
+        "msg": "安全检测暂无有效数据",
+        "desc": "请求的数据不存在，确保查询数据准确"
+      },
+      {
+        "code": "100505",
+        "msg": "隐私合规暂无有效数据",
+        "desc": "请求的数据不存在，确保查询数据准确"
+      },
+      {
+        "code": "100508",
+        "msg": "AI解读任务已提交，正在处理中",
+        "desc": "稍后查询"
+      },
+      {
+        "code": "100509",
+        "msg": "AI解读任务ID不存在",
+        "desc": "请检查任务Id是否正确"
+      },
+      {
+        "code": "100510",
+        "msg": "AI解读任务处理失败，请稍后再试",
+        "desc": "重新进行AI解读"
+      }
+    ],
+    "enc": {
+      "views": {
+        "list": [
+          {
+            "name": "/v2/proxy/enc/{type}/{suffix}",
+            "desc": "加固文件上传",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/enc/{type}/{suffix}",
+            "desc": "启动加固任务",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/enc/{type}/{taskId}/status",
+            "desc": "查询任务状态",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/enc/{type}/{taskId}/details",
+            "desc": "查询加固详情",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/proxy/enc/{type}/{suffix}/{taskId}",
+            "desc": "加固产物下载",
+            "limit": "10"
+          }
+        ],
+        "type_suffix": [
+          {
+            "name": "android",
+            "type": "String",
+            "must": "是",
+            "desc": "Android加固",
+            "suffix": "apk：APK应用\naab：AAB应用\nplug：APK插件\nsdk：安卓 SDK"
+          },
+          {
+            "name": "harmony",
+            "type": "String",
+            "must": "是",
+            "desc": "Harmony加固",
+            "suffix": "hap：鸿蒙应用hap\napp：鸿蒙应用app\nnext：鸿蒙应用next"
+          },
+          {
+            "name": "ios",
+            "type": "String",
+            "must": "是",
+            "desc": "iOS加固",
+            "suffix": "ipa：iOS应用"
+          },
+          {
+            "name": "h5",
+            "type": "String",
+            "must": "是",
+            "desc": "H5加固",
+            "suffix": "standard：H5加固\nmini：小程序加固\nwebview：WebView安全"
+          },
+          {
+            "name": "java",
+            "type": "String",
+            "must": "是",
+            "desc": "Java加固",
+            "suffix": "jar：JAVA应用"
+          }
+        ]
+      },
+      "lists": {
+        "upload": {
+          "name": "加固上传",
+          "method": "POST",
+          "path": "/v2/proxy/enc/{type}/{suffix}",
+          "req-ct": "Content-Type: multipart/form-data",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "file",
+              "type": "File",
+              "must": "是",
+              "desc": "待上传文件",
+              "demo": "0914entry-default-signed.hap"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "待上传文件的MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            }
+          ],
+          "req-demo": "curl --location '/v2/proxy/enc/harmony/next' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}' \\\n--form 'file=@\"/C:/Users/Www/Downloads/0914entry-default-signed.hap\"' \\\n--form 'md5=\"C9017CDC3B31C340586312E338820A24\"'",
+          "res-params": [
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "上传文件的MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "token",
+              "type": "String",
+              "must": "是",
+              "desc": "加固凭证",
+              "demo": "FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"5e7cb094-7904-402b-9310-2855665349e9\",\n  \"data\":{\n    \"md5\":\"f118d67b0e29743c94a767e8cf86385a\",\n    \"token\":\"FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144\"\n  }\n}"
+        },
+        "start": {
+          "name": "加固启动",
+          "method": "POST",
+          "path": "/v2/enc/{type}/{suffix}",
+          "req-ct": "Content-Type: multipart/form-data",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "token",
+              "type": "String",
+              "must": "是",
+              "desc": "加固凭证",
+              "demo": "FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "否",
+              "desc": "应用名\n类型 H5，SDK，PLUG必传",
+              "demo": "测试包"
+            },
+            {
+              "name": "packages",
+              "type": "String",
+              "must": "否",
+              "desc": "应用包名\n类型 H5，SDK，PLUG必传",
+              "demo": "com.demo.test"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "否",
+              "desc": "应用版本 \n类型 H5，SDK，PLUG必传",
+              "demo": "1.3.4"
+            },
+            {
+              "name": "callback",
+              "type": "String",
+              "must": "否",
+              "desc": "回调地址",
+              "demo": "https://www.demo.cn/callback/status"
+            },
+            {
+              "name": "-",
+              "type": "-",
+              "must": "是",
+              "desc": "加固参数",
+              "demo": "请查看具体类型的参数列表"
+            }
+          ],
+          "req-demo": "curl --location '/v2/enc/harmony/next' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}' \\\n--form 'token=\"FileKey_C9017CDC3B31C340586312E338820A24_93933271749803101425264895396710\"'",
+          "res-params": [
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID：用于后续状态查询",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"f42886e1-0070-4c1b-962a-477e94af171d\",\n  \"data\":{\n    \"taskId\":\"42g6CphS2Lo4DF64TkBu4P1MV20Xevhp\"\n  }\n}"
+        },
+        "status": {
+          "name": "加固状态",
+          "method": "GET",
+          "path": "/v2/enc/{type}/{taskId}/status",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/enc/harmony/p5kFPaFBkUhtZDLH3BzQpRsolOVru9V5/status' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "status",
+              "type": "String",
+              "must": "是",
+              "desc": "状态码\n1：\"队列中\"\n2：\"加固中\"\n3：\"加固成功\n4：\"加固失败",
+              "demo": "3"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态描述信息",
+              "demo": "加固成功"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"cde07ba4-e814-44b4-82bc-a6f01ce5c0f4\",\n  \"data\":{\n    \"status\":3,\n    \"desc\":\"加固成功\"\n  }\n}"
+        },
+        "details": {
+          "name": "加固详情",
+          "method": "GET",
+          "path": "/v2/enc/{type}/{taskId}/details",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/enc/harmony/p5kFPaFBkUhtZDLH3BzQpRsolOVru9V5/details' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "status",
+              "type": "String",
+              "must": "是",
+              "desc": "状态码",
+              "demo": "4"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态错误信息",
+              "demo": "加固失败"
+            },
+            {
+              "name": "error",
+              "type": "String",
+              "must": "是",
+              "desc": "错误信息",
+              "demo": "引擎版本不支持"
+            },
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "源包MD5",
+              "demo": "C9017CDC3B31C340586312Exx38820A24"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名",
+              "demo": "xxxx银行"
+            },
+            {
+              "name": "pname",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "com.xxx.xxbank"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "9.3.6.7"
+            },
+            {
+              "name": "createdTime",
+              "type": "String",
+              "must": "是",
+              "desc": "创建时间",
+              "demo": "2024-08-26 13:56:03"
+            },
+            {
+              "name": "updatedTime",
+              "type": "String",
+              "must": "是",
+              "desc": "更新时间",
+              "demo": "2024-08-26 13:56:43"
+            }
+          ],
+          "res-demo": "{\n    \"code\": 100000,\n    \"msg\": \"处理成功 \",\n    \"rid\": \"d71ef54c-1a8d-4d02-9768-6f7087082bf4\",\n    \"data\": {\n        \"status\": 4,\n        \"desc\": \"加固失败\",\n        \"error\": \"引擎版本不支持\",\n        \"taskId\": \"p5kFPaFBkUhtZDLH3BzQpRsolOVru9V5\",\n        \"md5\": \"C9017CDC3B31C340586312Exx38820A24\",\n        \"name\": \"xxxx银行\",\n        \"pname\": \"com.xxx.xxbank\",\n        \"version\": \"2.1.4\",\n        \"createdTime\": \"2024-10-11 00:06:05\",\n        \"updatedTime\": \"2024-10-11 00:06:06\"\n    }\n}"
+        },
+        "download": {
+          "name": "加固下载",
+          "method": "GET",
+          "path": "/v2/proxy/enc/{type}/{suffix}/{taskId}",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/vnd.android.package-archive;charset=UTF-8\nContent-Type: application/octet-stream",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/proxy/enc/android/apk/va2BmPPVhq8o0BMezUJdkA6t0EP1Jpbj' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "res-demo": "文件流"
+        }
+      },
+      "params": {
+        "Android加固参数": {
+          "APK应用（apk）加固参数": [
+            {
+              "name": "noAnalyse",
+              "type": "Integer",
+              "must": "否",
+              "desc": "取消数据分析",
+              "demo": "1"
+            },
+            {
+              "name": "noPkl",
+              "type": "Integer",
+              "must": "否",
+              "desc": "取消盗版监测",
+              "demo": "1"
+            },
+            {
+              "name": "crashReport",
+              "type": "Integer",
+              "must": "否",
+              "desc": "崩溃日志分析",
+              "demo": "1"
+            },
+            {
+              "name": "vpnCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "抓包工具防护",
+              "demo": "1"
+            },
+            {
+              "name": "fileCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "文件完整性校验",
+              "demo": "1"
+            },
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "dexToC",
+              "type": "Integer",
+              "must": "否",
+              "desc": "DexToC保护",
+              "demo": "1"
+            },
+            {
+              "name": "fileEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "本地数据文件保护",
+              "demo": "1"
+            },
+            {
+              "name": "plugin",
+              "type": "Integer",
+              "must": "否",
+              "desc": "双开检测",
+              "demo": "1"
+            },
+            {
+              "name": "antiPtrace",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Ptrace防注入",
+              "demo": "1"
+            },
+            {
+              "name": "antiLog",
+              "type": "Integer",
+              "must": "否",
+              "desc": "日志防泄漏",
+              "demo": "1"
+            },
+            {
+              "name": "antiScreenShot",
+              "type": "Integer",
+              "must": "否",
+              "desc": "防截屏",
+              "demo": "1"
+            },
+            {
+              "name": "antiSandhook",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Sandhook检测",
+              "demo": "1"
+            },
+            {
+              "name": "vmpMethods",
+              "type": "Integer",
+              "must": "否",
+              "desc": "生命周期函数VMP保护",
+              "demo": "1"
+            },
+            {
+              "name": "vmpClasses",
+              "type": "Integer",
+              "must": "否",
+              "desc": "整类VMP保护",
+              "demo": "1"
+            },
+            {
+              "name": "bypassFart",
+              "type": "Integer",
+              "must": "否",
+              "desc": "脱壳防御",
+              "demo": "1"
+            },
+            {
+              "name": "checkFart",
+              "type": "Integer",
+              "must": "否",
+              "desc": "脱壳检测",
+              "demo": "1"
+            },
+            {
+              "name": "magiskCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Magisk检测",
+              "demo": "1"
+            },
+            {
+              "name": "useDynamicFeature",
+              "type": "Integer",
+              "must": "否",
+              "desc": "唯一特征加固",
+              "demo": "1"
+            },
+            {
+              "name": "qex",
+              "type": "Integer",
+              "must": "否",
+              "desc": "QDEX VMP",
+              "demo": "1"
+            },
+            {
+              "name": "absCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "模拟点击防御",
+              "demo": "1"
+            },
+            {
+              "name": "protectVip",
+              "type": "Integer",
+              "must": "否",
+              "desc": "VIP业务保护",
+              "demo": "1"
+            },
+            {
+              "name": "so",
+              "type": "String",
+              "must": "否",
+              "desc": "SO保护（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "soMerge",
+              "type": "String",
+              "must": "否",
+              "desc": "SO防盗用（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "customDex",
+              "type": "File",
+              "must": "否",
+              "desc": "DEX定制加壳",
+              "demo": "customDex=@file:demo.txt"
+            },
+            {
+              "name": "customVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "customVmp=@file:demo.txt"
+            },
+            {
+              "name": "allVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "全VMP保护",
+              "demo": "allVmp=@file:demo.txt"
+            },
+            {
+              "name": "dexShadow",
+              "type": "File",
+              "must": "否",
+              "desc": "DexShadow",
+              "demo": "dexShadow=@file:demo.txt"
+            },
+            {
+              "name": "assets",
+              "type": "File",
+              "must": "否",
+              "desc": "资源文件保护",
+              "demo": "assets=@file:demo.txt"
+            },
+            {
+              "name": "checkPatchTool",
+              "type": "Integer",
+              "must": "否",
+              "desc": "补丁工具防护",
+              "demo": "1"
+            },
+            {
+              "name": "proxyCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "代理抓包检测",
+              "demo": "1"
+            },
+            {
+              "name": "safeLocation",
+              "type": "Integer",
+              "must": "否",
+              "desc": "虚拟定位检测",
+              "demo": "1"
+            },
+            {
+              "name": "collectPkl",
+              "type": "Integer",
+              "must": "否",
+              "desc": "高级终端风控检测",
+              "demo": "1"
+            },
+            {
+              "name": "safeClipBoard",
+              "type": "Integer",
+              "must": "否",
+              "desc": "剪贴板防护",
+              "demo": "1"
+            },
+            {
+              "name": "checkRootInstall",
+              "type": "Integer",
+              "must": "否",
+              "desc": "检测高级ROOT",
+              "demo": "1"
+            },
+            {
+              "name": "noFridaCheckInThread",
+              "type": "Integer",
+              "must": "否",
+              "desc": "关闭线程中frida检测",
+              "demo": "1"
+            },
+            {
+              "name": "noLsposedCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "关闭Lsposed检测",
+              "demo": "1"
+            }
+          ],
+          "AAB应用（aab）加固参数": [
+            {
+              "name": "noCert",
+              "type": "Integer",
+              "must": "否",
+              "desc": "取消签名校验",
+              "demo": "1"
+            },
+            {
+              "name": "vpnCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "抓包工具防护",
+              "demo": "1"
+            },
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "fileEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "本地数据文件保护",
+              "demo": "1"
+            },
+            {
+              "name": "plugin",
+              "type": "Integer",
+              "must": "否",
+              "desc": "双开检测",
+              "demo": "1"
+            },
+            {
+              "name": "antiPtrace",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Ptrace防注入",
+              "demo": "1"
+            },
+            {
+              "name": "protectVip",
+              "type": "Integer",
+              "must": "否",
+              "desc": "VIP业务保护",
+              "demo": "1"
+            },
+            {
+              "name": "antiSandhook",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Sandhook检测",
+              "demo": "1"
+            },
+            {
+              "name": "vmpClasses",
+              "type": "Integer",
+              "must": "否",
+              "desc": "整类VMP保护",
+              "demo": "1"
+            },
+            {
+              "name": "bypassFart",
+              "type": "Integer",
+              "must": "否",
+              "desc": "脱壳防御",
+              "demo": "1"
+            },
+            {
+              "name": "checkFart",
+              "type": "Integer",
+              "must": "否",
+              "desc": "脱壳检测",
+              "demo": "1"
+            },
+            {
+              "name": "magiskCheck",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Magisk检测",
+              "demo": "1"
+            },
+            {
+              "name": "useDynamicFeature",
+              "type": "Integer",
+              "must": "否",
+              "desc": "唯一性加固",
+              "demo": "1"
+            },
+            {
+              "name": "so",
+              "type": "String",
+              "must": "否",
+              "desc": "SO保护（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "soMerge",
+              "type": "String",
+              "must": "否",
+              "desc": "SO防盗用（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "customDex",
+              "type": "File",
+              "must": "否",
+              "desc": "DEX定制加壳",
+              "demo": "customDex=@file:demo.txt"
+            },
+            {
+              "name": "customVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "customVmp=@file:demo.txt"
+            },
+            {
+              "name": "allVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "全VMP保护",
+              "demo": "allVmp=@file:demo.txt"
+            },
+            {
+              "name": "assets",
+              "type": "File",
+              "must": "否",
+              "desc": "资源文件保护",
+              "demo": "assets=@file:demo.txt"
+            }
+          ],
+          "安卓SDK（sdk）加固参数": [
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "antiLog",
+              "type": "Integer",
+              "must": "否",
+              "desc": "日志防泄漏",
+              "demo": "1"
+            },
+            {
+              "name": "so",
+              "type": "String",
+              "must": "否",
+              "desc": "SO保护（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "soMerge",
+              "type": "String",
+              "must": "否",
+              "desc": "SO防盗用（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "soMergePkgName",
+              "type": "String",
+              "must": "否",
+              "desc": "SO防盗用包名称（当选择so防盗用必须指定包名,多个名称逗号分隔）",
+              "demo": "a,b"
+            },
+            {
+              "name": "sdkMerge",
+              "type": "String",
+              "must": "否",
+              "desc": "SDK防盗用（多个文件逗号分隔）",
+              "demo": "a,b"
+            },
+            {
+              "name": "customVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "customVmp=@file:demo.txt"
+            },
+            {
+              "name": "allVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "全VMP保护",
+              "demo": "allVmp=@file:demo.txt"
+            },
+            {
+              "name": "preInstall",
+              "type": "Integer",
+              "must": "否",
+              "desc": "预装",
+              "demo": "1"
+            }
+          ],
+          "APK插件（plug）加固参数": [
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "antiPtrace",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Ptrace防注入",
+              "demo": "1"
+            },
+            {
+              "name": "so",
+              "type": "String",
+              "must": "否",
+              "desc": "SO保护（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "soMerge",
+              "type": "String",
+              "must": "否",
+              "desc": "SO防盗用（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "customVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "customVmp=@file:demo.txt"
+            },
+            {
+              "name": "allVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "全VMP保护",
+              "demo": "allVmp=@file:demo.txt"
+            }
+          ]
+        },
+        "Harmony加固参数": {
+          "鸿蒙应用（hap，app）加固参数": [
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "antiPtrace",
+              "type": "Integer",
+              "must": "否",
+              "desc": "Ptrace防注入",
+              "demo": "1"
+            },
+            {
+              "name": "so",
+              "type": "String",
+              "must": "否",
+              "desc": "SO保护（多个文件逗号分隔）",
+              "demo": "a.so,b.so"
+            },
+            {
+              "name": "customVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "customVmp=@file:demo.txt"
+            },
+            {
+              "name": "allVmp",
+              "type": "File",
+              "must": "否",
+              "desc": "全VMP保护",
+              "demo": "allVmp=@file:demo.txt"
+            }
+          ],
+          "鸿蒙应用（next）加固参数": [
+            {
+              "name": "abc",
+              "type": "File",
+              "must": "否",
+              "desc": "ABC文件过滤",
+              "demo": "abc=@file:demo.txt"
+            },
+            {
+              "name": "noCert",
+              "type": "Integer",
+              "must": "否",
+              "desc": "取消签名校验",
+              "demo": "1"
+            },
+            {
+              "name": "stringEncrypt",
+              "type": "Integer",
+              "must": "否",
+              "desc": "字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "rasp",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP",
+              "demo": "1"
+            },
+            {
+              "name": "antiDebug",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：反调试",
+              "demo": "1"
+            },
+            {
+              "name": "antiEmulator",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：防模拟器",
+              "demo": "1"
+            },
+            {
+              "name": "antiRoot",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：防Root",
+              "demo": "1"
+            },
+            {
+              "name": "antiHook",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：防Hook",
+              "demo": "1"
+            },
+            {
+              "name": "antiVpn",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：VPN环境防护",
+              "demo": "1"
+            },
+            {
+              "name": "antiProxy",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启RASP后生效：WIFI代理检测",
+              "demo": "1"
+            },
+            {
+              "name": "antiLog",
+              "type": "Integer",
+              "must": "否",
+              "desc": "日志防泄漏",
+              "demo": "1"
+            },
+            {
+              "name": "insertReqPerm",
+              "type": "Integer",
+              "must": "否",
+              "desc": "加固数据分析",
+              "demo": "1"
+            },
+            {
+              "name": "vmp",
+              "type": "Integer",
+              "must": "否",
+              "desc": "VMP保护",
+              "demo": "1"
+            },
+            {
+              "name": "vmpClassesFile",
+              "type": "File",
+              "must": "否",
+              "desc": "定制VMP保护",
+              "demo": "vmpClassesFile=@file:demo.txt"
+            }
+          ]
+        },
+        "H5加固参数": {
+          "H5（standard）加固参数": [
+            {
+              "name": "cff",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "控制流平坦化 \n1：为默认模式\n2：是自适应模式",
+              "demo": "1"
+            },
+            {
+              "name": "dp",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用反调试",
+              "demo": "1"
+            },
+            {
+              "name": "dco",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用防控制台输出",
+              "demo": "1"
+            },
+            {
+              "name": "sp",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,apk,ipa",
+              "desc": "启用防格式化",
+              "demo": "1"
+            },
+            {
+              "name": "iri",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,apk,ipa",
+              "desc": "禁用require语句兼容",
+              "demo": "1"
+            },
+            {
+              "name": "strae",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,apk,ipa",
+              "desc": "启用字符串数组化混淆编码 \n1：safe(安全模式)\n2：performance(性能模式)\n3：hybird(混合模式)\n4：size_first(体积优先模式)",
+              "demo": "2"
+            },
+            {
+              "name": "uni",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js",
+              "desc": "启用Unicode编码功能",
+              "demo": "1"
+            },
+            {
+              "name": "hp",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用HTML保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "ing",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用标识符混淆模式功能 \n1：为默认模式\n2：是简化模式",
+              "demo": "2"
+            },
+            {
+              "name": "seed",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用混淆结果随机化功能 \n0：关闭混淆结果差异化\n1：开启混淆结果差异化",
+              "demo": "1"
+            },
+            {
+              "name": "vmp",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用VMP保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "vmpl",
+              "type": "File",
+              "must": "否",
+              "suffix": "js",
+              "desc": "启用VMP保护排除功能\n（必传vmp）",
+              "demo": "vmpl=@file:Demo.txt"
+            },
+            {
+              "name": "vmpe",
+              "type": "File",
+              "must": "否",
+              "suffix": "js",
+              "desc": "启用VMP保护锁定功能\n（必传vmp）",
+              "demo": "vmpe=@file:Demo.txt"
+            },
+            {
+              "name": "pwl",
+              "type": "File",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用保护白名单功能",
+              "demo": "pwl=@file:Demo.txt"
+            },
+            {
+              "name": "dl",
+              "type": "File",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "启用域名锁定。域名填写方式和支持情况请参",
+              "demo": "dl=@file:Demo.txt"
+            },
+            {
+              "name": "tc",
+              "type": "String",
+              "must": "是",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "standard：标准JS项目。包括一般Web网站中嵌入的JS和一般Web应用。部分适用H5 APK和 H5 IPA。\napk：H5 APK工程。当传入的文件是apk时将强制使用此兼容性设置。对于zip和单JS文件，选择此类型意味着被上传的文件是H5 APK工程中的一部分。 \nipa：H5 IPA工程。当传入的文件是ipa时将强制使用此兼容性设置。对于zip和单JS文件，选择此类型意味着被上传的文件是H5 IPA工程中的一部分。\njsrn：React-Native JS工程。\nharmony：使用FA架构构建的鸿蒙应用，包格式必须为hap。对于zip和单JS文件，选择此类型意味着被上传的文件是Harmony工程中的一部分。",
+              "demo": "js"
+            },
+            {
+              "name": "tok",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "对象属性名保护",
+              "demo": "1"
+            },
+            {
+              "name": "bet",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip,apk,ipa",
+              "desc": "二元表达式转换",
+              "demo": "1"
+            }
+          ],
+          "小程序（mini）加固参数": [
+            {
+              "name": "cff",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "控制流平坦化 \n1：为默认模式\n2：是自适应模式",
+              "demo": "1"
+            },
+            {
+              "name": "dp",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用反调试",
+              "demo": "1"
+            },
+            {
+              "name": "dco",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用防控制台输出",
+              "demo": "1"
+            },
+            {
+              "name": "strae",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用字符串数组化混淆编码 \n1：safe(安全模式)\n2：performance(性能模式)\n3：hybird(混合模式)\n4：size_first(体积优先模式)",
+              "demo": "2"
+            },
+            {
+              "name": "uni",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用Unicode编码功能",
+              "demo": "1"
+            },
+            {
+              "name": "ing",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用标识符混淆模式功能\n0：为默认模式\n2：是简化模式",
+              "demo": "2"
+            },
+            {
+              "name": "seed",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用混淆结果随机化功能\n0：关闭混淆结果差异化\n1：开启混淆结果差异化",
+              "demo": "1"
+            },
+            {
+              "name": "pwl",
+              "type": "File",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "启用保护白名单功能",
+              "demo": "pwl=@file:Demo.txt"
+            },
+            {
+              "name": "tc",
+              "type": "String",
+              "must": "是",
+              "suffix": "js,zip",
+              "desc": "wechat：微信小程序/小游戏（WebGL）\n ali：支付宝小程序",
+              "demo": "wechat"
+            },
+            {
+              "name": "bet",
+              "type": "Integer",
+              "must": "否",
+              "suffix": "js,zip",
+              "desc": "二元表达式转换",
+              "demo": "1"
+            }
+          ]
+        },
+        "iOS加固参数": {
+          "iOS（ipa）加固参数": [
+            {
+              "name": "shot",
+              "type": "Integer",
+              "must": "否",
+              "desc": "截屏检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "record",
+              "type": "Integer",
+              "must": "否",
+              "desc": "录屏检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "escape",
+              "type": "Integer",
+              "must": "否",
+              "desc": "越狱检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "proxy",
+              "type": "Integer",
+              "must": "否",
+              "desc": "代理检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "airplay",
+              "type": "Integer",
+              "must": "否",
+              "desc": "投屏检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "code",
+              "type": "Integer",
+              "must": "否",
+              "desc": "代码完整性校验 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "vpn",
+              "type": "Integer",
+              "must": "否",
+              "desc": "VPN检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "location",
+              "type": "Integer",
+              "must": "否",
+              "desc": "虚拟定位检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "memory",
+              "type": "Integer",
+              "must": "否",
+              "desc": "内存保护检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "simulator",
+              "type": "Integer",
+              "must": "否",
+              "desc": "模拟器检测 \n单选项 \n1：为弹窗提醒 \n2：为程序退出 \n3：为弹窗提醒并退出 \n4：为Toast提示并退出",
+              "demo": "2"
+            },
+            {
+              "name": "obfuscation",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启符号保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "info",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启App信息签名检测功能",
+              "demo": "1"
+            },
+            {
+              "name": "debug",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启反调试检测功能",
+              "demo": "1"
+            },
+            {
+              "name": "clipboard",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启剪切板保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "injection",
+              "type": "Integer",
+              "must": "否",
+              "desc": "动态库注入检测",
+              "demo": "1"
+            },
+            {
+              "name": "back",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启进入后台模糊功能",
+              "demo": "1"
+            },
+            {
+              "name": "logs",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启日志信息保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "serviceResource",
+              "type": "File",
+              "must": "否",
+              "desc": "资源文件保护",
+              "demo": "serviceResource=@file:demo.json"
+            },
+            {
+              "name": "data",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启本地数据保护功能",
+              "demo": "1"
+            },
+            {
+              "name": "analyse",
+              "type": "Integer",
+              "must": "否",
+              "desc": "开启数据分析功能",
+              "demo": "1"
+            }
+          ]
+        },
+        "Java加固参数": {
+          "JAVA（jar）加固参数": [
+            {
+              "name": "invokeDynamic",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用方法调用隐藏保护",
+              "demo": "1"
+            },
+            {
+              "name": "stringEncryption",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用字符串加密",
+              "demo": "1"
+            },
+            {
+              "name": "stringEncryptionHidden",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用字符串加密隐藏",
+              "demo": "1"
+            },
+            {
+              "name": "flowObfuscation",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用控制流混淆",
+              "demo": "1"
+            },
+            {
+              "name": "numberObfuscation",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用整数混淆",
+              "demo": "1"
+            },
+            {
+              "name": "lineNumberRemover",
+              "type": "Integer",
+              "must": "否",
+              "desc": "启用去除调试信息",
+              "demo": "1"
+            }
+          ]
+        }
+      }
+    },
+    "sec": {
+      "views": {
+        "list": [
+          {
+            "name": "/v2/proxy/sec/{type}/{suffix}",
+            "desc": "扫描文件上传",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/sec/{type}/{suffix}",
+            "desc": "启动扫描任务",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/sec/{type}/{taskId}/status",
+            "desc": "查询任务状态",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/sec/{type}/{taskId}/details",
+            "desc": "查询扫描详情",
+            "limit": "10"
+          },
+          {
+            "name": "",
+            "desc": "查询扫描详情（AI解读）",
+            "limit": "10",
+            "children": [
+              {
+                "name": "/v2/sec/{type}/{taskId}/ai",
+                "desc": "创建任务",
+                "limit": "10"
+              },
+              {
+                "name": "/v2/sec/{type}/{taskId}/{analysisId}/ai/status",
+                "desc": "查询状态",
+                "limit": "10"
+              },
+              {
+                "name": "/v2/sec/{type}/{taskId}/{analysisId}/ai/details",
+                "desc": "查询结果",
+                "limit": "10"
+              }
+            ]
+          },
+          {
+            "name": "/v3/sec/{type}/{taskId}/risk/details",
+            "desc": "查询扫描详情（风险项）",
+            "limit": "10"
+          },
+          {
+            "name": "/v2/sec/{type}/{taskId}/report/{ext}",
+            "desc": "获取扫描报告",
+            "limit": "10"
+          }
+        ],
+        "type_suffix": [
+          {
+            "name": "android",
+            "type": "String",
+            "must": "是",
+            "desc": "Android扫描",
+            "suffix": "apk：APK应用\naab：AAB应用\nsdk：安卓 SDK"
+          },
+          {
+            "name": "ios",
+            "type": "String",
+            "must": "是",
+            "desc": "iOS扫描",
+            "suffix": "ipa：iOS应用\nframework：iOS SDK"
+          }
+        ],
+        "ext": [
+          {
+            "name": "pdf",
+            "type": "String",
+            "must": "是",
+            "desc": "下载pdf文件类型应用报告",
+            "suffix": "pdf：pdf类型"
+          },
+          {
+            "name": "doc",
+            "type": "String",
+            "must": "是",
+            "desc": "下载doc文件类型应用报告",
+            "suffix": "doc：doc类型"
+          },
+          {
+            "name": "md",
+            "type": "String",
+            "must": "是",
+            "desc": "下载markdown文件类型应用报告",
+            "suffix": "md：markdown类型"
+          }
+        ]
+      },
+      "lists": {
+        "upload": {
+          "name": "扫描文件上传",
+          "method": "POST",
+          "path": "/v2/proxy/sec/{type}/{suffix}",
+          "req-ct": "Content-Type: multipart/form-data",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "file",
+              "type": "File",
+              "must": "是",
+              "desc": "待上传文件",
+              "demo": "test.apk"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "待上传文件的MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            }
+          ],
+          "req-demo": "curl --location '/v2/proxy/sec/android/apk' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}' \\\n--form 'file=@\"/C:/Users/Www/Downloads/test.apk\"' \\\n--form 'md5=\"f118d67b0e29743c94a767e8cf86385a\"'",
+          "res-params": [
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "上传文件的MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "token",
+              "type": "String",
+              "must": "是",
+              "desc": "加固凭证",
+              "demo": "FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"5e7cb094-7904-402b-9310-2855665349e9\",\n  \"data\":{\n    \"md5\":\"f118d67b0e29743c94a767e8cf86385a\",\n    \"token\":\"FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144\"\n  }\n}"
+        },
+        "start": {
+          "name": "启动扫描任务",
+          "method": "POST",
+          "path": "/v2/sec/{type}/{suffix}",
+          "req-ct": "Content-Type: multipart/form-data",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "token",
+              "type": "String",
+              "must": "是",
+              "desc": "加固凭证",
+              "demo": "FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "否",
+              "desc": "应用名\n类型 H5，SDK必传",
+              "demo": "测试包"
+            },
+            {
+              "name": "packages",
+              "type": "String",
+              "must": "否",
+              "desc": "应用包名\n类型 H5，SDK必传",
+              "demo": "com.demo.test"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "否",
+              "desc": "应用版本 \n类型 H5，SDK必传",
+              "demo": "1.0"
+            },
+            {
+              "name": "callback",
+              "type": "String",
+              "must": "否",
+              "desc": "回调地址",
+              "demo": "https://www.demo.cn/callback/status"
+            }
+          ],
+          "req-demo": "curl --location '/v2/sec/android/apk' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}' \\\n--form 'token=\"FileKey_f118d67b0e29743c94a767e8cf86385a_89674417400685776082934590169144\"'",
+          "res-params": [
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID：用于后续状态查询",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"f42886e1-0070-4c1b-962a-477e94af171d\",\n  \"data\":{\n    \"taskId\":\"42g6CphS2Lo4DF64TkBu4P1MV20Xevhp\"\n  }\n}"
+        },
+        "status": {
+          "name": "查询任务状态",
+          "method": "GET",
+          "path": "/v2/sec/{type}/{taskId}/status",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/status' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "status",
+              "type": "String",
+              "must": "是",
+              "desc": "状态码\n1：\"队列中\"\n2：\"扫描中\"\n3：\"扫描成功\"\n4：\"扫描失败\"\n5：\"报告生成中\"\n6：\"报告生成失败\"",
+              "demo": "3"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态描述信息",
+              "demo": "扫描成功"
+            }
+          ],
+          "res-demo": "{\n  \"code\":100000,\n  \"msg\":\"成功 \",\n  \"rid\":\"cde07ba4-e814-44b4-82bc-a6f01ce5c0f4\",\n  \"data\":{\n    \"status\":3,\n    \"desc\":\"扫描成功\"\n  }\n}"
+        },
+        "details": {
+          "name": "查询扫描详情（全量检测数据）",
+          "method": "GET",
+          "path": "/v2/sec/{type}/{taskId}/details",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/details' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "status",
+              "type": "String",
+              "must": "是",
+              "desc": "状态码",
+              "demo": "4"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态错误信息",
+              "demo": "扫描失败"
+            },
+            {
+              "name": "error",
+              "type": "String",
+              "must": "是",
+              "desc": "错误信息",
+              "demo": "引擎版本不支持"
+            },
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "源包MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名",
+              "demo": "xxxx银行"
+            },
+            {
+              "name": "pname",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "com.xxx.xxbank"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "9.3.6.7"
+            },
+            {
+              "name": "detail",
+              "type": "String",
+              "must": "是",
+              "desc": "扫描报告结果",
+              "demo": "{}"
+            },
+            {
+              "name": "createdTime",
+              "type": "String",
+              "must": "是",
+              "desc": "创建时间",
+              "demo": "2024-08-26 13:56:03"
+            },
+            {
+              "name": "updatedTime",
+              "type": "String",
+              "must": "是",
+              "desc": "更新时间",
+              "demo": "2024-08-26 13:56:43"
+            }
+          ],
+          "res-demo": "{\n\t\"code\": 100000,\n\t\"msg\": \"处理成功 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {\n\t\t\"status\": 3,\n\t\t\"desc\": \"扫描成功\",\n\t\t\"taskId\": \"EB5XuSlPqlKoHcBvkXOvNz9d2K5fhES8\",\n\t\t\"md5\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\"name\": \"xxx\",\n\t\t\"pname\": \"xxx\",\n\t\t\"version\": \"1.0.0\",\n\t\t\"detail\": {},\n\t\t\"createdTime\": \"2025-05-22 17:07:37\",\n\t\t\"updatedTime\": \"2025-05-22 17:09:56\"\n\t}\n}"
+        },
+        "details-ai": {
+          "name": "查询扫描详情（对风险项AI解读）",
+          "method": "",
+          "path": "",
+          "req-ct": "",
+          "res-ct": "",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "",
+          "res-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "res-demo": "",
+          "children": [
+            {
+              "name": "创建任务",
+              "response": {
+                "name": "创建详情AI解读任务",
+                "method": "POST",
+                "path": "/v2/sec/{type}/{taskId}/ai",
+                "req-ct": "Content-Type: application/json",
+                "res-ct": "Content-Type: application/json",
+                "req-params": [
+                  {
+                    "name": "-",
+                    "type": "-",
+                    "must": "-",
+                    "desc": "-",
+                    "demo": "-"
+                  }
+                ],
+                "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/ai' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+                "res-params": [
+                  {
+                    "name": "data",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "AI解读分析Id。后续查询状态结果接口中的{analysisId}参数",
+                    "demo": "5a443634-6a00-4e51-8449-fc0a77aa6bef"
+                  }
+                ],
+                "res-demo": "{\n\t\"code\": 100508,\n\t\"msg\": \"AI解读任务已提交，正在处理中 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {5a443634-6a00-4e51-8449-fc0a77aa6bef}\n}"
+              }
+            },
+            {
+              "name": "查询状态",
+              "response": {
+                "name": "查询详情AI解读状态",
+                "method": "GET",
+                "path": "/v2/sec/{type}/{taskId}/{analysisId}/ai/status",
+                "req-ct": "Content-Type: application/json",
+                "res-ct": "Content-Type: application/json",
+                "req-params": [
+                  {
+                    "name": "-",
+                    "type": "-",
+                    "must": "-",
+                    "desc": "-",
+                    "demo": "-"
+                  }
+                ],
+                "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/5a443634-6a00-4e51-8449-fc0a77aa6bef/ai/status' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+                "res-params": [
+                  {
+                    "name": "-",
+                    "type": "-",
+                    "must": "-",
+                    "desc": "-",
+                    "demo": "-"
+                  }
+                ],
+                "res-demo": "{\n\t\"code\": 100508,\n\t\"msg\": \"AI解读任务已提交，正在处理中 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {}\n}"
+              }
+            },
+            {
+              "name": "查询结果",
+              "response": {
+                "name": "查询详情AI解读结果",
+                "method": "POST",
+                "path": "/v2/sec/{type}/{taskId}/{analysisId}/ai/details",
+                "req-ct": "Content-Type: application/json",
+                "res-ct": "Content-Type: application/json",
+                "req-params": [
+                  {
+                    "name": "-",
+                    "type": "-",
+                    "must": "-",
+                    "desc": "-",
+                    "demo": "-"
+                  }
+                ],
+                "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/5a443634-6a00-4e51-8449-fc0a77aa6bef/ai/details' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+                "res-params": [
+                  {
+                    "name": "status",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "状态码",
+                    "demo": "4"
+                  },
+                  {
+                    "name": "desc",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "状态错误信息",
+                    "demo": "扫描失败"
+                  },
+                  {
+                    "name": "error",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "错误信息",
+                    "demo": "引擎版本不支持"
+                  },
+                  {
+                    "name": "taskId",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "任务ID",
+                    "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+                  },
+                  {
+                    "name": "md5",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "源包MD5",
+                    "demo": "f118d67b0e29743c94a767e8cf86385a"
+                  },
+                  {
+                    "name": "name",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "应用名",
+                    "demo": "xxxx银行"
+                  },
+                  {
+                    "name": "pname",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "包名",
+                    "demo": "com.xxx.xxbank"
+                  },
+                  {
+                    "name": "version",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "版本",
+                    "demo": "9.3.6.7"
+                  },
+                  {
+                    "name": "detail",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "扫描报告结果",
+                    "demo": "{}"
+                  },
+                  {
+                    "name": "createdTime",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "创建时间",
+                    "demo": "2024-08-26 13:56:03"
+                  },
+                  {
+                    "name": "updatedTime",
+                    "type": "String",
+                    "must": "是",
+                    "desc": "更新时间",
+                    "demo": "2024-08-26 13:56:43"
+                  }
+                ],
+                "res-demo": "{\n\t\"code\": 100000,\n\t\"msg\": \"处理成功 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {\n\t\t\"status\": 3,\n\t\t\"desc\": \"扫描成功\",\n\t\t\"taskId\": \"EB5XuSlPqlKoHcBvkXOvNz9d2K5fhES8\",\n\t\t\"md5\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\"name\": \"xxx\",\n\t\t\"pname\": \"xxx\",\n\t\t\"version\": \"1.0.0\",\n\t\t\"detail\": {},\n\t\t\"createdTime\": \"2025-05-22 17:07:37\",\n\t\t\"updatedTime\": \"2025-05-22 17:09:56\"\n\t}\n}"
+              }
+            }
+          ]
+        },
+        "details-risk": {
+          "name": "查询扫描详情（检测数据仅展示风险项）",
+          "method": "GET",
+          "path": "/v3/sec/{type}/{taskId}/risk/details",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/json",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v3/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/risk/details' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "status",
+              "type": "String",
+              "must": "是",
+              "desc": "状态码",
+              "demo": "4"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态错误信息",
+              "demo": "扫描失败"
+            },
+            {
+              "name": "error",
+              "type": "String",
+              "must": "是",
+              "desc": "错误信息",
+              "demo": "引擎版本不支持"
+            },
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "源包MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名",
+              "demo": "xxxx银行"
+            },
+            {
+              "name": "pname",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "com.xxx.xxbank"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "9.3.6.7"
+            },
+            {
+              "name": "detail",
+              "type": "String",
+              "must": "是",
+              "desc": "扫描报告结果",
+              "demo": "{}"
+            },
+            {
+              "name": "createdTime",
+              "type": "String",
+              "must": "是",
+              "desc": "创建时间",
+              "demo": "2024-08-26 13:56:03"
+            },
+            {
+              "name": "updatedTime",
+              "type": "String",
+              "must": "是",
+              "desc": "更新时间",
+              "demo": "2024-08-26 13:56:43"
+            }
+          ],
+          "res-demo": "{\n\t\"code\": 100000,\n\t\"msg\": \"处理成功 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {\n\t\t\"status\": 3,\n\t\t\"desc\": \"扫描成功\",\n\t\t\"taskId\": \"EB5XuSlPqlKoHcBvkXOvNz9d2K5fhES8\",\n\t\t\"md5\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\"name\": \"xxx\",\n\t\t\"pname\": \"xxx\",\n\t\t\"version\": \"1.0.0\",\n\t\t\"detail\": {},\n\t\t\"createdTime\": \"2025-05-22 17:07:37\",\n\t\t\"updatedTime\": \"2025-05-22 17:09:56\"\n\t}\n}"
+        },
+        "download": {
+          "name": "获取扫描报告",
+          "method": "GET",
+          "path": "/v2/sec/{type}/{taskId}/report/{ext}",
+          "req-ct": "Content-Type: application/json",
+          "res-ct": "Content-Type: application/vnd.android.package-archive;charset=UTF-8\nContent-Type: application/octet-stream",
+          "req-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "req-demo": "curl --location '/v2/sec/android/42g6CphS2Lo4DF64TkBu4P1MV20Xevhp/report/pdf' \\\n--header 'apiID: {{api_id}}' \\\n--header 'sign: {{sign}}' \\\n--header 'nonce: {{nonce}}' \\\n--header 'timestamp: {{timestamp}}'",
+          "res-params": [
+            {
+              "name": "-",
+              "type": "-",
+              "must": "-",
+              "desc": "-",
+              "demo": "-"
+            }
+          ],
+          "res-demo": "文件流"
+        }
+      },
+      "params": {
+        "Android响应参数": {
+          "Android 响应参数": [
+            {
+              "name": "status",
+              "type": "Integer",
+              "must": "是",
+              "desc": "状态码",
+              "demo": "4"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态错误信息",
+              "demo": "扫描失败"
+            },
+            {
+              "name": "error",
+              "type": "String",
+              "must": "是",
+              "desc": "错误信息",
+              "demo": "引擎版本不支持"
+            },
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "源包MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名",
+              "demo": "xxxx银行"
+            },
+            {
+              "name": "pname",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "com.xxx.xxbank"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "9.3.6.7"
+            },
+            {
+              "name": "detail",
+              "type": "Object",
+              "must": "是",
+              "desc": "扫描报告结果",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Compliance",
+              "type": "Object",
+              "must": "是",
+              "desc": "合规相关",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo",
+              "type": "Object",
+              "must": "是",
+              "desc": "文件基础信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.FileMD5",
+              "type": "String",
+              "must": "是",
+              "desc": "文件md5",
+              "demo": "e01464fe319cd6bcd7f866ed45c6d332"
+            },
+            {
+              "name": "detail.BasicAppInfo.minSdkVersion",
+              "type": "String",
+              "must": "是",
+              "desc": "minSdkVersion",
+              "demo": "21"
+            },
+            {
+              "name": "detail.BasicAppInfo.PackageName",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "xxx.android.pro"
+            },
+            {
+              "name": "detail.BasicAppInfo.ReinforcedName",
+              "type": "String",
+              "must": "是",
+              "desc": "扫描厂商",
+              "demo": "none"
+            },
+            {
+              "name": "detail.BasicAppInfo.VersionName",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.targetSdkVersion",
+              "type": "String",
+              "must": "是",
+              "desc": "targetSdkVersion",
+              "demo": "1"
+            },
+            {
+              "name": "detail.BasicAppInfo.ScanTime",
+              "type": "String",
+              "must": "是",
+              "desc": "扫描耗时",
+              "demo": "1s"
+            },
+            {
+              "name": "detail.BasicAppInfo.AppName",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名称",
+              "demo": "xxxxx"
+            },
+            {
+              "name": "detail.BasicAppInfo.FileSize",
+              "type": "String",
+              "must": "是",
+              "desc": "应用大小",
+              "demo": "26 MB"
+            },
+            {
+              "name": "detail.Vuls",
+              "type": "Object",
+              "must": "是",
+              "desc": "扫描风险相关信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.name",
+              "type": "String",
+              "must": "是",
+              "desc": "漏洞风险类型",
+              "demo": "组件安全检测"
+            },
+            {
+              "name": "detail.Vuls.detail.title",
+              "type": "String",
+              "must": "是",
+              "desc": "检测项目",
+              "demo": "Activity组件导出风险"
+            },
+            {
+              "name": "detail.Vuls.detail.name",
+              "type": "String",
+              "must": "是",
+              "desc": "检测目的",
+              "demo": "检测App程序的Activity组件是否导出。"
+            },
+            {
+              "name": "detail.Vuls.detail.level",
+              "type": "Integer",
+              "must": "是",
+              "desc": "风险等级 1低 2中 3高",
+              "demo": "1"
+            },
+            {
+              "name": "detail.Vuls.detail.desc",
+              "type": "String",
+              "must": "是",
+              "desc": "风险描述",
+              "demo": "Activity组件的属性exported被设置为true，或未设置exported值，但IntentFilter不为空时，activity被认为是导出的，可通过设置相应的Intent唤起activity。黑客可能构造恶意数据针对导出activity组件实施越权攻击。"
+            },
+            {
+              "name": "detail.Vuls.detail.detect",
+              "type": "String",
+              "must": "是",
+              "desc": "检测步骤",
+              "demo": "1、反编译提取应用的AndroidManifest文件并解析获取所有注册的Activity组件；\\n2、查看是否显式的设置可导出信息或者配置了意图过滤器。。"
+            },
+            {
+              "name": "detail.Vuls.detail.safety",
+              "type": "Boolean",
+              "must": "是",
+              "desc": "检测结果，true:风险、false:安全",
+              "demo": "true"
+            },
+            {
+              "name": "detail.Vuls.detail.safety_desc",
+              "type": "Object",
+              "must": "是",
+              "desc": "结果描述",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.detail.count",
+              "type": "String",
+              "must": "是",
+              "desc": "风险数量",
+              "demo": "0"
+            },
+            {
+              "name": "detail.Vuls.detail.suggest",
+              "type": "String",
+              "must": "是",
+              "desc": "处理建议",
+              "demo": "风险"
+            },
+            {
+              "name": "detail.Vuls.detail.solution",
+              "type": "String",
+              "must": "是",
+              "desc": "解决方案",
+              "demo": "如果组件不需要与其他app共享数据或交互，请将AndroidManifest.xml配置文件中设置该组件为exported = “False”；如果组件需要与其他app共享数据或交互，请对组件进行权限控制和参数校验。。"
+            },
+            {
+              "name": "detail.Vuls.detail.detail",
+              "type": "Object",
+              "must": "是",
+              "desc": "检测详情",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.detail.aiAgent",
+              "type": "String",
+              "must": "是",
+              "desc": "ai解读",
+              "demo": ""
+            },
+            {
+              "name": "createdTime",
+              "type": "String",
+              "must": "是",
+              "desc": "创建时间",
+              "demo": "2024-08-26 13:56:03"
+            },
+            {
+              "name": "updatedTime",
+              "type": "String",
+              "must": "是",
+              "desc": "更新时间",
+              "demo": "2024-08-26 13:56:43"
+            }
+          ],
+          "Android 响应示例": "{\n\t\"code\": 100000,\n\t\"msg\": \"处理成功 \",\n\t\"rid\": \"a6deb6a6-33c6-4c88-be80-ea2b9b2f6252\",\n\t\"data\": {\n\t\t\"status\": 3,\n\t\t\"desc\": \"扫描成功\",\n\t\t\"taskId\": \"htdIQq60eXdSkfSt8iw9WgsNqE9uQram\",\n\t\t\"md5\": \"e01464fe319cd6bcd7f866ed45c6d332\",\n\t\t\"name\": \"xxx\",\n\t\t\"pname\": \"xxx.android.pro\",\n\t\t\"version\": \"2.27.0\",\n\t\t\"detail\": {\n\t\t\t\"Compliance\": {\n\t\t\t\t\"ContainedApkFlag\": false,\n\t\t\t\t\"OverallSecurity\": false,\n\t\t\t\t\"DangerousPermissions\": {},\n\t\t\t\t\"BehaviorApiList\": [],\n\t\t\t\t\"CertificateInfo\": {},\n\t\t\t\t\"DebugCertificateFlag\": false,\n\t\t\t\t\"GeneralPermissions\": {},\n\t\t\t\t\"ContainedApkList\": []\n\t\t\t},\n\t\t\t\"BasicAppInfo\": {\n\t\t\t\t\"FileMD5\": \"e01464fe319cd6bcd7f866ed45c6d332\",\n\t\t\t\t\"minSdkVersion\": 21,\n\t\t\t\t\"IconPath\": \"xxx.png\",\n\t\t\t\t\"PackageName\": \"xxx.android.pro\",\n\t\t\t\t\"ReinforcedName\": \"none\",\n\t\t\t\t\"VersionName\": \"2.27.0\",\n\t\t\t\t\"targetSdkVersion\": 35,\n\t\t\t\t\"ScanTime\": \"34s\",\n\t\t\t\t\"AppName\": \"xxx\",\n\t\t\t\t\"FileSize\": \"26.58 MB\"\n\t\t\t},\n\t\t\t\"Vuls\": {\n\t\t\t\t\"0\": {\n\t\t\t\t\t\"name\": \"组件安全检测\",\n\t\t\t\t\t\"detail\": {\n\t\t\t\t\t\t\"1\": {\n\t\t\t\t\t\t\t\"title\": \"Activity组件导出风险\",\n\t\t\t\t\t\t\t\"name\": \"检测App程序的Activity组件是否导出。\",\n\t\t\t\t\t\t\t\"level\": 1,\n\t\t\t\t\t\t\t\"desc\": \"Activity组件的属性exported被设置为true，或未设置exported值，但IntentFilter不为空时，activity被认为是导出的，可通过设置相应的Intent唤起activity。黑客可能构造恶意数据针对导出activity组件实施越权攻击。\",\n\t\t\t\t\t\t\t\"detect\": \"1、反编译提取应用的AndroidManifest文件并解析获取所有注册的Activity组件；\\n2、查看是否显式的设置可导出信息或者配置了意图过滤器。\",\n\t\t\t\t\t\t\t\"safety\": true,\n\t\t\t\t\t\t\t\"safety_desc\": {\n\t\t\t\t\t\t\t\t\"true\": \"该应用不存在Activity组件导出风险。\",\n\t\t\t\t\t\t\t\t\"false\": \"该应用存在Activity组件导出风险。\"\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"count\": \"0\",\n\t\t\t\t\t\t\t\"suggest\": \"风险\",\n\t\t\t\t\t\t\t\"solution\": \"如果组件不需要与其他app共享数据或交互，请将AndroidManifest.xml配置文件中设置该组件为exported = “False”；如果组件需要与其他app共享数据或交互，请对组件进行权限控制和参数校验。\",\n\t\t\t\t\t\t\t\"type\": 1,\n\t\t\t\t\t\t\t\"detail\": [],\n\t\t\t\t\t\t\t\"aiAgent\": null\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t\t\"createdTime\": \"2025-05-19 11:26:19\",\n\t\t\"updatedTime\": \"2025-05-19 11:30:37\"\n\t}"
+        },
+        "iOS响应参数": {
+          "iOS 响应参数": [
+            {
+              "name": "status",
+              "type": "Integer",
+              "must": "是",
+              "desc": "状态码",
+              "demo": "4"
+            },
+            {
+              "name": "desc",
+              "type": "String",
+              "must": "是",
+              "desc": "状态错误信息",
+              "demo": "扫描失败"
+            },
+            {
+              "name": "error",
+              "type": "String",
+              "must": "是",
+              "desc": "错误信息",
+              "demo": "引擎版本不支持"
+            },
+            {
+              "name": "taskId",
+              "type": "String",
+              "must": "是",
+              "desc": "任务ID",
+              "demo": "42g6CphS2Lo4DF64TkBu4P1MV20Xevhp"
+            },
+            {
+              "name": "md5",
+              "type": "String",
+              "must": "是",
+              "desc": "源包MD5",
+              "demo": "f118d67b0e29743c94a767e8cf86385a"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名",
+              "demo": "xxxx银行"
+            },
+            {
+              "name": "pname",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "com.xxx.xxbank"
+            },
+            {
+              "name": "version",
+              "type": "String",
+              "must": "是",
+              "desc": "版本",
+              "demo": "9.3.6.7"
+            },
+            {
+              "name": "detail",
+              "type": "Object",
+              "must": "是",
+              "desc": "扫描报告结果",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Compliance",
+              "type": "Object",
+              "must": "是",
+              "desc": "合规相关",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo",
+              "type": "Object",
+              "must": "是",
+              "desc": "文件基础信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.display_name",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名称（手机页面展示名称）",
+              "demo": "xxx"
+            },
+            {
+              "name": "detail.BasicAppInfo.bundle_id",
+              "type": "String",
+              "must": "是",
+              "desc": "包名",
+              "demo": "xxxx"
+            },
+            {
+              "name": "detail.BasicAppInfo.executable",
+              "type": "String",
+              "must": "是",
+              "desc": "应用名称（可执行程序名称）",
+              "demo": "xxx"
+            },
+            {
+              "name": "detail.BasicAppInfo.short_version_string",
+              "type": "String",
+              "must": "是",
+              "desc": "应用版本",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.bundle_version",
+              "type": "String",
+              "must": "是",
+              "desc": "应用构建版本号",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.platform_version",
+              "type": "String",
+              "must": "是",
+              "desc": "平台版本",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.sdk_version",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK版本号",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.minimum_os_version",
+              "type": "String",
+              "must": "是",
+              "desc": "最低操作系统版本",
+              "demo": "1"
+            },
+            {
+              "name": "detail.BasicAppInfo.md5",
+              "type": "String",
+              "must": "是",
+              "desc": "应用md5",
+              "demo": "xxxxxx"
+            },
+            {
+              "name": "detail.BasicAppInfo.size",
+              "type": "String",
+              "must": "是",
+              "desc": "应用大小",
+              "demo": "26 MB"
+            },
+            {
+              "name": "detail.BasicAppInfo.sha1",
+              "type": "String",
+              "must": "是",
+              "desc": "应用SHA1哈希值",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.sha256",
+              "type": "String",
+              "must": "是",
+              "desc": "应用SHA256哈希值",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.scandate",
+              "type": "String",
+              "must": "是",
+              "desc": "扫描日期",
+              "demo": "1.0"
+            },
+            {
+              "name": "detail.BasicAppInfo.url_schemes",
+              "type": "Object",
+              "must": "是",
+              "desc": "URL Scheme配置列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.url_schemes.CFBundleURLName",
+              "type": "String",
+              "must": "是",
+              "desc": "URL Scheme的名称标识",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.url_schemes.CFBundleURLSchemes",
+              "type": "Object",
+              "must": "是",
+              "desc": "URL Scheme的具体协议列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.support_devices",
+              "type": "Object",
+              "must": "是",
+              "desc": "支持的设备类型列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.icon_path",
+              "type": "Object",
+              "must": "是",
+              "desc": "应用图标路径列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.icon_data",
+              "type": "Object",
+              "must": "是",
+              "desc": "应用图标Base64数据",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.BasicAppInfo.simulator_arch",
+              "type": "Object",
+              "must": "是",
+              "desc": "模拟器架构列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority",
+              "type": "Object",
+              "must": "是",
+              "desc": "权限检测",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.PrivacyDescription",
+              "type": "Object",
+              "must": "是",
+              "desc": "隐私权限描述列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.PrivacyDescription.name",
+              "type": "String",
+              "must": "是",
+              "desc": "隐私权限名称（AppAuthority类型下其他name字段同理）",
+              "demo": "NSBluetoothAlwaysUsageDescription"
+            },
+            {
+              "name": "detail.AppAuthority.PrivacyDescription.des",
+              "type": "String",
+              "must": "是",
+              "desc": "隐私权限描述说明（AppAuthority类型下其他des字段同理）",
+              "demo": "(总是允许使用蓝牙)"
+            },
+            {
+              "name": "detail.AppAuthority.PrivacyDescription.flag",
+              "type": "String",
+              "must": "是",
+              "desc": "是否声明该权限，YES/NO（AppAuthority类型下其他flag字段同理）",
+              "demo": "YES"
+            },
+            {
+              "name": "detail.AppAuthority.AddressBook",
+              "type": "Object",
+              "must": "是",
+              "desc": "通讯录权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.Gallery",
+              "type": "Object",
+              "must": "是",
+              "desc": "相册权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.GPS",
+              "type": "Object",
+              "must": "是",
+              "desc": "定位权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.InAppPurchase",
+              "type": "Object",
+              "must": "是",
+              "desc": "应用内购买权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.SMS",
+              "type": "Object",
+              "must": "是",
+              "desc": "短信权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.Mail",
+              "type": "Object",
+              "must": "是",
+              "desc": "邮件权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.TouchID",
+              "type": "Object",
+              "must": "是",
+              "desc": "指纹识别权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.CalendarReminder",
+              "type": "Object",
+              "must": "是",
+              "desc": "日历和提醒权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.AppAuthority.Telephone",
+              "type": "Object",
+              "must": "是",
+              "desc": "电话权限",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate",
+              "type": "Object",
+              "must": "是",
+              "desc": "证书信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.TeamName",
+              "type": "String",
+              "must": "是",
+              "desc": "开发者团队名称",
+              "demo": "jun wang"
+            },
+            {
+              "name": "detail.Certificate.Name",
+              "type": "String",
+              "must": "是",
+              "desc": "描述文件名称",
+              "demo": "iOS Team Provisioning Profile: *"
+            },
+            {
+              "name": "detail.Certificate.AppIDName",
+              "type": "String",
+              "must": "是",
+              "desc": "App ID名称",
+              "demo": "XC Wildcard"
+            },
+            {
+              "name": "detail.Certificate.Version",
+              "type": "Integer",
+              "must": "是",
+              "desc": "描述文件版本号",
+              "demo": "1"
+            },
+            {
+              "name": "detail.Certificate.TimeToLive",
+              "type": "Integer",
+              "must": "是",
+              "desc": "描述文件有效天数",
+              "demo": "365"
+            },
+            {
+              "name": "detail.Certificate.ExpirationDate",
+              "type": "String",
+              "must": "是",
+              "desc": "描述文件过期时间",
+              "demo": "2023-09-07 06:53:04"
+            },
+            {
+              "name": "detail.Certificate.CreationDate",
+              "type": "String",
+              "must": "是",
+              "desc": "描述文件创建时间",
+              "demo": "2023-09-07 06:53:04"
+            },
+            {
+              "name": "detail.Certificate.IsXcodeManaged",
+              "type": "String",
+              "must": "是",
+              "desc": "是否由Xcode管理",
+              "demo": "true"
+            },
+            {
+              "name": "detail.Certificate.UUID",
+              "type": "String",
+              "must": "是",
+              "desc": "描述文件唯一标识UUID",
+              "demo": "true"
+            },
+            {
+              "name": "detail.Certificate.TeamIdentifier",
+              "type": "Object",
+              "must": "是",
+              "desc": "开发者团队标识列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.ApplicationIdentifierPrefix",
+              "type": "Object",
+              "must": "是",
+              "desc": "应用标识前缀",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.Platform",
+              "type": "Object",
+              "must": "是",
+              "desc": "支持的平台",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.Entitlements",
+              "type": "Object",
+              "must": "是",
+              "desc": "授权能力（Entitlements）信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.Entitlements.keychain-access-groups",
+              "type": "Object",
+              "must": "是",
+              "desc": "钥匙串访问分组列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Certificate.Entitlements.get-task-allow",
+              "type": "Boolean",
+              "must": "是",
+              "desc": "是否允许调试附加（get-task-allow）",
+              "demo": "true"
+            },
+            {
+              "name": "detail.Certificate.Entitlements.application-identifier",
+              "type": "String",
+              "must": "是",
+              "desc": "应用唯一标识",
+              "demo": ""
+            },
+            {
+              "name": "detail.Certificate.Entitlements.com.apple.developer.team-identifier",
+              "type": "String",
+              "must": "是",
+              "desc": "苹果开发者团队标识",
+              "demo": "当前字段值为（com.apple.developer.team-identifier）"
+            },
+            {
+              "name": "detail.Certificate.Entitlements.beta-reports-active",
+              "type": "Boolean",
+              "must": "是",
+              "desc": "是否启用Beta测试报告",
+              "demo": "false"
+            },
+            {
+              "name": "detail.ThirdSDK",
+              "type": "Object",
+              "must": "是",
+              "desc": "第三方SDK检测",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.ThirdSDK.name",
+              "type": "String",
+              "must": "是",
+              "desc": "第三方SDK名称",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.basic_function",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK基本功能描述",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.sdk_company",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK所属公司",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.version",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK版本号",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.path",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK在应用中的路径",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.risk_tag",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK风险标签",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.risk_description",
+              "type": "String",
+              "must": "是",
+              "desc": "SDK风险描述",
+              "demo": ""
+            },
+            {
+              "name": "detail.ThirdSDK.details",
+              "type": "Object",
+              "must": "是",
+              "desc": "SDK详细信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.urls",
+              "type": "Object",
+              "must": "是",
+              "desc": "应用中发现的URL列表",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls",
+              "type": "Object",
+              "must": "是",
+              "desc": "扫描风险相关信息",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.name",
+              "type": "String",
+              "must": "是",
+              "desc": "漏洞风险类型",
+              "demo": "组件安全检测"
+            },
+            {
+              "name": "detail.Vuls.detail.title",
+              "type": "String",
+              "must": "是",
+              "desc": "检测项目",
+              "demo": "Activity组件导出风险"
+            },
+            {
+              "name": "detail.Vuls.detail.name",
+              "type": "String",
+              "must": "是",
+              "desc": "检测目的",
+              "demo": "检测App程序的Activity组件是否导出。"
+            },
+            {
+              "name": "detail.Vuls.detail.purpose",
+              "type": "String",
+              "must": "是",
+              "desc": "检测目的说明",
+              "demo": "。"
+            },
+            {
+              "name": "detail.Vuls.detail.level",
+              "type": "Integer",
+              "must": "是",
+              "desc": "风险等级 1低 2中 3高",
+              "demo": "1"
+            },
+            {
+              "name": "detail.Vuls.detail.desc",
+              "type": "String",
+              "must": "是",
+              "desc": "风险描述",
+              "demo": "Activity组件的属性exported被设置为true，或未设置exported值，但IntentFilter不为空时，activity被认为是导出的，可通过设置相应的Intent唤起activity。黑客可能构造恶意数据针对导出activity组件实施越权攻击。"
+            },
+            {
+              "name": "detail.Vuls.detail.detect",
+              "type": "String",
+              "must": "是",
+              "desc": "检测步骤",
+              "demo": "1、反编译提取应用的AndroidManifest文件并解析获取所有注册的Activity组件；\\n2、查看是否显式的设置可导出信息或者配置了意图过滤器。。"
+            },
+            {
+              "name": "detail.Vuls.detail.safety",
+              "type": "Boolean",
+              "must": "是",
+              "desc": "检测结果，true:风险、false:安全",
+              "demo": "true"
+            },
+            {
+              "name": "detail.Vuls.detail.safety_desc",
+              "type": "Object",
+              "must": "是",
+              "desc": "结果描述",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.detail.count",
+              "type": "String",
+              "must": "是",
+              "desc": "风险数量",
+              "demo": "0"
+            },
+            {
+              "name": "detail.Vuls.detail.suggest",
+              "type": "String",
+              "must": "是",
+              "desc": "处理建议",
+              "demo": "风险"
+            },
+            {
+              "name": "detail.Vuls.detail.solution",
+              "type": "String",
+              "must": "是",
+              "desc": "解决方案",
+              "demo": "如果组件不需要与其他app共享数据或交互，请将AndroidManifest.xml配置文件中设置该组件为exported = “False”；如果组件需要与其他app共享数据或交互，请对组件进行权限控制和参数校验。。"
+            },
+            {
+              "name": "detail.Vuls.detail.detail",
+              "type": "Object",
+              "must": "是",
+              "desc": "检测详情",
+              "demo": "{}"
+            },
+            {
+              "name": "detail.Vuls.detail.type",
+              "type": "Boolean",
+              "must": "是",
+              "desc": "风险类型标识",
+              "demo": "1"
+            },
+            {
+              "name": "detail.Vuls.detail.permissionDetails",
+              "type": "String",
+              "must": "是",
+              "desc": "权限风险详情",
+              "demo": ""
+            },
+            {
+              "name": "detail.Vuls.detail.aiAgent",
+              "type": "String",
+              "must": "是",
+              "desc": "ai解读",
+              "demo": ""
+            },
+            {
+              "name": "createdTime",
+              "type": "String",
+              "must": "是",
+              "desc": "创建时间",
+              "demo": "2024-08-26 13:56:03"
+            },
+            {
+              "name": "updatedTime",
+              "type": "String",
+              "must": "是",
+              "desc": "更新时间",
+              "demo": "2024-08-26 13:56:43"
+            }
+          ],
+          "iOS 响应示例": "{\n\t\"code\": 100000,\n\t\"msg\": \"处理成功 \",\n\t\"rid\": \"0e8e4b21-529b-4156-9a64-f6e96a9c4911\",\n\t\"data\": {\n\t\t\"status\": 3,\n\t\t\"desc\": \"扫描成功\",\n\t\t\"taskId\": \"EB5XuSlPqlKoHcBvkXOvNz9d2K5fhES8\",\n\t\t\"md5\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\"name\": \"HXC博客\",\n\t\t\"pname\": \"io.dcloud.H52FEA8E4\",\n\t\t\"version\": \"1.0.0\",\n\t\t\"detail\": {\n\t\t\t\"BasicAppInfo\": {\n\t\t\t\t\"display_name\": \"xxx\",\n\t\t\t\t\"bundle_id\": \"ixxx\",\n\t\t\t\t\"executable\": \"xxx\",\n\t\t\t\t\"short_version_string\": \"1.0.0\",\n\t\t\t\t\"bundle_version\": \"83\",\n\t\t\t\t\"platform_version\": \"10.0\",\n\t\t\t\t\"sdk_version\": \"iphoneos10.0\",\n\t\t\t\t\"minimum_os_version\": \"6.0\",\n\t\t\t\t\"url_schemes\": [],\n\t\t\t\t\"support_devices\": [],\n\t\t\t\t\"icon_path\": [],\n\t\t\t\t\"icon_data\": \"\",\n\t\t\t\t\"simulator_arch\": [],\n\t\t\t\t\"md5\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\t\t\"sha1\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\t\t\"sha256\": \"add141a69f84642f05849dba680b8ad9\",\n\t\t\t\t\"scandate\": \"2025-05-22 17:08:13\",\n\t\t\t\t\"size\": \"9.40m (9853458b)\"\n\t\t\t},\n\t\t\t\"AppAuthority\": {},\n\t\t\t\"Certificate\": {},\n\t\t\t\"ThirdSDK\": [],\n\t\t\t\"urls\": {},\n\t\t\t\"Vuls\": {\n\t\t\t\t\"1\": {\n\t\t\t\t\t\"name\": \"自身安全\",\n\t\t\t\t\t\"detail\": {\n\t\t\t\t\t\t\"1\": {\n\t\t\t\t\t\t\t\"title\": \"无法上架Appstore风险检测\",\n\t\t\t\t\t\t\t\"name\": \"RefusedByAppstore\",\n\t\t\t\t\t\t\t\"purpose\": \"检测ipa包是否存在违规调用导致无法上架Appstore。\",\n\t\t\t\t\t\t\t\"level\": 1,\n\t\t\t\t\t\t\t\"desc\": \"Appstore上架之前会有比较严格的审核机制，当程序中调用出依赖的外部库外的库文件时，就会被阻止上架Appstore，需要进行整改。在Appstore的审核机制中，如果敏感函数使用dlopen打开一个未被调用的库文件时，就会提示与“App Store Review Guideline 2.5.2”冲突，导致审核被拒无法上架Appstore。\",\n\t\t\t\t\t\t\t\"safety\": false,\n\t\t\t\t\t\t\t\"safety_desc\": {\n\t\t\t\t\t\t\t\t\"true\": \"安全。\",\n\t\t\t\t\t\t\t\t\"false\": \"不安全。\"\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"count\": 0,\n\t\t\t\t\t\t\t\"detect\": \"1、反编译二进制文件；\\n2、读取二进制加载的dylib列表；\\n3、根据dylib列表和类名方法名判断是否违规。\",\n\t\t\t\t\t\t\t\"suggest\": null,\n\t\t\t\t\t\t\t\"solution\": \"自查代码，删除私有api调用和风险函数的调用。\",\n\t\t\t\t\t\t\t\"type\": 1,\n\t\t\t\t\t\t\t\"detail\": [],\n\t\t\t\t\t\t\t\"aiAgent\": null,\n\t\t\t\t\t\t\t\"permissionDetails\": null\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t},\n\t\t\t\"Err\": 0,\n\t\t\t\"ErrMsg\": null\n\t\t},\n\t\t\"createdTime\": \"2025-05-22 17:07:37\",\n\t\t\"updatedTime\": \"2025-05-22 17:09:56\"\n\t}\n}"
+        }
+      }
+    }
+  }
+}
