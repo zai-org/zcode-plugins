@@ -7,7 +7,7 @@ description: Review EasyEDA Pro or JLCEDA schematics from a .enet netlist or loc
 
 This plugin bundles the Apache-2.0 `easyeda-schematic-review-skill` engine under `vendor/review/`. Read its `SKILL.md` for the complete packet schema and CLI options. The engine's paths below are relative to this plugin root (`${ZCODE_PLUGIN_ROOT}`).
 
-1. Identify the user's input and a new report directory. Never modify the input project or write the report inside it. If the input is `.enet`, use offline mode; if `.eprj3`, run `/easyeda-pro:doctor` and use CLI mode only when a compatible EasyEDA Pro desktop client is detected. A `.net` Protel2 file is not supported.
+1. Identify the user's input and a new report directory. Never modify the input project or write the report inside it. If the input is `.enet`, use offline mode; if `.eprj3`, run `/easyeda-doctor` and use CLI mode only when a compatible EasyEDA Pro desktop client is detected. A `.net` Protel2 file is not supported.
 2. For a quick, deterministic review, run:
 
    `node "${ZCODE_PLUGIN_ROOT}/vendor/review/scripts/review.mjs" run --source file --netlist <input.enet> --mode quick --out <new-report-dir>`

@@ -1,6 +1,6 @@
 {
   "name": "easyeda-pro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Review EasyEDA Pro schematics and build editable projects with checked pin, netlist, and PCB geometry evidence.",
   "description_i18n": {
     "en": "Review EasyEDA Pro schematics and build editable projects with checked pin, netlist, and PCB geometry evidence.",
@@ -10,7 +10,7 @@
     "name": "冯小平",
     "url": "https://github.com/fxp"
   },
-  "license": "MIT AND Apache-2.0",
+  "license": "MIT AND Apache-2.0 AND BSD-3-Clause",
   "keywords": ["easyeda", "jlcpcb", "schematic", "pcb", "eda", "hardware"],
   "skills": "skills",
   "commands": "commands"

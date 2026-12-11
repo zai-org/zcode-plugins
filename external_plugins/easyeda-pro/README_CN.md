@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-为 **嘉立创 EDA 专业版 / EasyEDA Pro** 提供原理图审查和可编辑工程生成。安装后有三个斜杠命令、两个技能；它与仓库里已有的 KiCad 插件独立安装、互不改动。
+为 **嘉立创 EDA 专业版 / EasyEDA Pro** 提供原理图审查、可编辑工程生成和图元格式查询。安装后有四个斜杠命令、三个技能；它与仓库里已有的 KiCad 插件独立安装、互不改动。
 
 ## 使用入口
 
@@ -12,10 +12,11 @@
 | `/easyeda-review <路径.enet>` | 审查导出的 JLCEDA 网表，输出 HTML 报告 | 不需要 |
 | `/easyeda-review <路径.eprj3>` | 经专业版 CLI 打开本地工程并审查原理图 | 需要专业版 v4.1.70+ |
 | `/easyeda-project <电路需求>` | 创建可编辑 `.eprj3` 工程并检查 | 离线生成可不装；原生复核需要 |
+| `/easyeda-format <类型或记录>` | 查询图元字段，用随包 Schema 校验生成的记录 | 不需要 |
 
 例如：「审查这份 JLCEDA `.enet`，解释 P0/P1 问题，并说明未覆盖范围。」或「在嘉立创 EDA 专业版里生成 NE555 原理图和布线 PCB，展示网表、DRC 结果；若装有客户端，再完成原生复核。」
 
-审查引擎支持确定性规则和逐包 AI 审查，报告记录覆盖率与被省略的发现。工程引擎从真实引脚、焊盘几何出发，显式写入原理图与 PCB 几何，产出 ERC、网表比对及本地 DRC。仅凭本地检查不能宣称可投产。
+审查引擎支持确定性规则和逐包 AI 审查，报告记录覆盖率与被省略的发现。工程引擎从真实引脚、焊盘几何出发，显式写入原理图与 PCB 几何，产出 ERC、网表比对及本地 DRC。格式工具包含 2026 年 11 月的 Schema 快照和免安装校验器；通过 Schema 不等于已在原生客户端导入成功。仅凭本地检查不能宣称可投产。
 
 ## 依赖与边界
 
@@ -24,8 +25,8 @@
 - 经 CLI 审查工程需要已安装 **嘉立创 EDA 专业版 / EasyEDA Pro** v4.1.70+。导出的 `.enet` 可离线审查；使用随包库可离线生成工程，客户端原生检查与导出仍需安装客户端。
 - 检测不会安装或启动客户端。CLI 审查会打开并关闭自己创建的编辑器会话；新版客户端打开旧 `.eprj3` 可能升级其格式，需保留原件时应先复制工程。
 - 报告和新工程写入当前工作区的新目录。除用户明确要求编辑外，技能把输入工程保持只读。插件不注册 Hook、后台进程、遥测或网络请求；用户启动相应工作流时，随包引擎才可能调用已安装的客户端。
-- 附件的 3D 光追示例缺少其 README 所列贴图，故未入包。单一案例的 epro2 生成器和数千篇固定 API 页面也未入包；优先通过当前客户端的 `doc api` / `doc format` 查询匹配版本的资料。
+- 附件的 3D 光追示例缺少其 README 所列贴图，故未入包。从网表生成 epro2 原理图的通用脚本也有价值，但附件没有再分发许可证，暂未公开发布到此插件。数千篇固定 API 页面未入包；优先通过当前客户端的 `doc api` 查询匹配版本的资料。
 
-脚本位于 `vendor/cli/scripts/`、`vendor/review/scripts/`、`vendor/project/scripts/`。详细参数看各引擎随包的 `SKILL.md`；准确来源、提交和许可证见 [PROVENANCE.md](PROVENANCE.md)。上游仓库：[CLI](https://github.com/easyeda/easyeda-cli-skill)、[原理图审查](https://github.com/easyeda/easyeda-schematic-review-skill)、[工程生成](https://github.com/easyeda/easyeda-eprj3-skill)。
+脚本位于 `vendor/cli/scripts/`、`vendor/review/scripts/`、`vendor/project/scripts/` 和 `vendor/format/`。详细参数看各引擎随包的 `SKILL.md`；准确来源、提交和许可证见 [PROVENANCE.md](PROVENANCE.md)。上游仓库：[CLI](https://github.com/easyeda/easyeda-cli-skill)、[原理图审查](https://github.com/easyeda/easyeda-schematic-review-skill)、[工程生成](https://github.com/easyeda/easyeda-eprj3-skill)、[格式技能](https://github.com/easyeda/easyeda-format-skill)。
 
 「嘉立创 EDA」用于说明兼容对象；本插件独立打包，不代表嘉立创或 EasyEDA 官方背书。

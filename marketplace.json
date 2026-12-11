@@ -907,7 +907,7 @@
         "en": "Review EasyEDA Pro schematics and build editable projects with checked pin, netlist, and PCB geometry evidence.",
         "zh-CN": "审查嘉立创 EDA 专业版原理图，生成可编辑工程，并核对引脚、网表与 PCB 几何证据。"
       },
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "冯小平",
         "url": "https://github.com/fxp"
