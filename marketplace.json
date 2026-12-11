@@ -1455,6 +1455,28 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "zcode-tps-monitor",
+      "source": "./external_plugins/zcode-tps-monitor",
+      "description": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
+      "description_i18n": {
+        "en": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
+        "zh-CN": "在 ZCode 输入框底部显示当前会话的 tok/s，并提供一个整轮统计的悬停卡片。"
+      },
+      "version": "0.11.18",
+      "author": {
+        "name": "lblblong",
+        "url": "https://github.com/lblblong"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zcode-tps-monitor/icon.png",
+      "category": "utilities",
+      "keywords": [
+        "tps",
+        "tok/s",
+        "token-rate",
+        "monitor"
+      ]
     }
   ]
 }

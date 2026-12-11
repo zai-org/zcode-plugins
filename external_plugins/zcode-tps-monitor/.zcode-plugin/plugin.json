@@ -1,0 +1,51 @@
+{
+  "name": "zcode-tps-monitor",
+  "version": "0.11.18",
+  "description": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
+  "description_i18n": {
+    "en": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
+    "zh-CN": "在 ZCode 输入框底部显示当前会话的 tok/s，并提供一个整轮统计的悬停卡片。"
+  },
+  "author": {
+    "name": "lblblong",
+    "url": "https://github.com/lblblong"
+  },
+  "license": "MIT",
+  "keywords": [
+    "tps",
+    "tok/s",
+    "token-rate",
+    "monitor"
+  ],
+  "extension": {
+    "engines": {
+      "zcode": "^1.4.0"
+    },
+    "main": "./extension.mjs",
+    "activationEvents": [
+      "onAvailable"
+    ],
+    "contributes": {
+      "commands": [
+        {
+          "id": "refresh",
+          "title": {
+            "zh-CN": "刷新 TPS",
+            "en-US": "Refresh TPS"
+          }
+        }
+      ]
+    }
+  },
+  "slots": {
+    "composer.status": [
+      {
+        "id": "tps",
+        "icon": "activity",
+        "target": {
+          "command": "refresh"
+        }
+      }
+    ]
+  }
+}
