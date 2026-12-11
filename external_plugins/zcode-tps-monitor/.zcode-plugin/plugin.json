@@ -1,10 +1,10 @@
 {
   "name": "zcode-tps-monitor",
-  "version": "0.11.16-wsl.4",
-  "description": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
+  "version": "0.11.18",
+  "description": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
   "description_i18n": {
-    "en": "Whole-turn token rate monitor for ZCode Desktop: live composer tok/s, whole-turn model/tool/TTFT stats, a multi-session dashboard, and WSL remote-workspace support.",
-    "zh-CN": "ZCode 桌面端的整轮 Token 速率监控：输入框底栏实时 tok/s、整轮模型/工具/TTFT 统计、多会话大屏，并支持 WSL 远程工作区。"
+    "en": "Shows the current session's tok/s in the ZCode composer with a whole-turn hover card.",
+    "zh-CN": "在 ZCode 输入框底部显示当前会话的 tok/s，并提供一个整轮统计的悬停卡片。"
   },
   "author": {
     "name": "lblblong",
@@ -13,12 +13,10 @@
   "license": "MIT",
   "keywords": [
     "tps",
-    "monitor",
-    "metrics",
-    "performance",
-    "throughput"
+    "tok/s",
+    "token-rate",
+    "monitor"
   ],
-  "commands": "commands",
   "extension": {
     "engines": {
       "zcode": "^1.4.0"
@@ -30,21 +28,11 @@
     "contributes": {
       "commands": [
         {
-          "id": "open-dashboard",
+          "id": "refresh",
           "title": {
-            "zh-CN": "打开 TPS 监控面板",
-            "en-US": "Open TPS dashboard"
+            "zh-CN": "刷新 TPS",
+            "en-US": "Refresh TPS"
           }
-        }
-      ],
-      "views": [
-        {
-          "id": "dashboard",
-          "title": {
-            "zh-CN": "TPS 监控",
-            "en-US": "TPS Monitor"
-          },
-          "icon": "activity"
         }
       ]
     }
@@ -55,18 +43,9 @@
         "id": "tps",
         "icon": "activity",
         "target": {
-          "command": "open-dashboard"
+          "command": "refresh"
         }
       }
     ]
-  },
-  "userConfig": {
-    "metrics_url": {
-      "title": "Metrics URL",
-      "description": "HTTP 接口地址，返回包含 tps/qps 字段的 JSON；留空则使用演示数据。",
-      "type": "string",
-      "required": false,
-      "default": ""
-    }
   }
 }

@@ -124,8 +124,9 @@ function toItem(r, minGenMs = MIN_GEN_MS) {
   // 部分行(如非流式/中断请求)缺 first_token_at,须判无效
   const hasTime = Number.isFinite(r.first_token_at) && Number.isFinite(r.completed_at) && r.completed_at > r.first_token_at;
   const genMs = hasTime ? r.completed_at - r.first_token_at : null; // 纯生成耗时(不含首 token 等待)
-  // 速率分子含思考 token:思考内容同样是流式输出,ZCode 未单独记录时该列为 0,行为不变
-  const rateTokens = tok + reasoning;
+  // provider 的 output_tokens 已包含 reasoning_tokens(reasoning 是 output 的子集),
+  // 速率分子只能取 output,再加一次思考 token 会重复计数。
+  const rateTokens = tok;
   const valid = genMs != null && genMs >= minGenMs && genMs < MAX_GEN_MS && rateTokens > 0;
   return {
     model: r.model_id,
@@ -244,7 +245,7 @@ function queryTurn(sessionId, opts = {}) {
     const minGenMs = opts.composer ? COMPOSER_MIN_GEN_MS : MIN_GEN_MS;
     const items = turnRows.map((row) => toItem(row, minGenMs));
     const rated = items.filter((i) => i.tokPerSec != null);
-    const ratedTokens = rated.reduce((s, i) => s + i.outputTokens + i.reasoningTokens, 0);
+    const ratedTokens = rated.reduce((s, i) => s + i.outputTokens, 0);
     const ratedGenMs = rated.reduce((s, i) => s + i.genMs, 0);
     // 模型用时 = 各段首 token 等待 + 解码时间之和;工具用时 = 相邻两段之间的空档
     // (上一段完成 → 下一段请求开始)。与净生成时长不同,两者都包含首字延迟。
@@ -397,7 +398,8 @@ function ingestRow(st, row) {
 function turnView(st, promptTs) {
   const t = st.turn;
   if (!t || t.id == null || t.requests === 0) return null;
-  const totalTok = t.totalOutput + t.totalReasoning;
+  // outputTokens 已包含 reasoningTokens,不能再相加。
+  const totalTok = t.totalOutput;
   const current = promptTs != null && promptTs <= t.firstAt && t.lastAt - promptTs < 6 * 3600_000;
   return {
     requests: t.requests,
