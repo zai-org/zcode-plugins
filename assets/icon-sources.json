@@ -2173,6 +2173,16 @@
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
+    "name": "finance",
+    "icon": "finance/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/finance/icon.svg: a white trend line over three pale blue columns on an indigo background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a500075bff52c45a48ecc1400f0e0638c52d7dd38e5ebc49ef1f89465c303cb9",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
     "name": "finance-search",
     "icon": "finance-search/icon.png",
     "source": "Original artwork drawn for this plugin in assets/finance-search/icon.svg: white market bars inside a magnifying glass on a teal background.",
