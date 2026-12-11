@@ -1,0 +1,42 @@
+{
+  "description": "quota-auto-resume：按套餐额度停用高消耗工具，额度恢复后续跑。",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/auto-resume-hook.cjs", "PreToolUse"],
+            "timeoutMs": 15000
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/auto-resume-hook.cjs", "UserPromptSubmit"],
+            "timeoutMs": 15000
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/auto-resume-hook.cjs", "SessionStart"],
+            "timeoutMs": 15000
+          }
+        ]
+      }
+    ]
+  }
+}
