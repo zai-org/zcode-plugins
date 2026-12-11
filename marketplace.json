@@ -900,6 +900,37 @@
       }
     },
     {
+      "name": "easyeda-pro",
+      "source": "./external_plugins/easyeda-pro",
+      "description": "Review EasyEDA Pro schematics and build editable projects with checked pin, netlist, and PCB geometry evidence.",
+      "description_i18n": {
+        "en": "Review EasyEDA Pro schematics and build editable projects with checked pin, netlist, and PCB geometry evidence.",
+        "zh-CN": "审查嘉立创 EDA 专业版原理图，生成可编辑工程，并核对引脚、网表与 PCB 几何证据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "冯小平",
+        "url": "https://github.com/fxp"
+      },
+      "category": "developer-tools",
+      "displayName": "EasyEDA Pro",
+      "displayName_i18n": {
+        "en": "EasyEDA Pro",
+        "zh-CN": "嘉立创 EDA 专业版"
+      },
+      "keywords": ["easyeda", "jlcpcb", "schematic", "pcb", "eda", "hardware"],
+      "examplePrompts": [
+        "Review this JLCEDA netlist and show evidence and coverage",
+        "Create an editable EasyEDA Pro schematic and PCB, then verify the netlist and DRC"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "审查这份嘉立创网表，给出问题证据与覆盖范围",
+          "生成可编辑的嘉立创 EDA 原理图和 PCB，并核对网表及 DRC"
+        ]
+      }
+    },
+    {
       "name": "kicad",
       "source": "./external_plugins/kicad",
       "description": "KiCad 10 inside the conversation: agents design 2-layer boards from a circuit spec (real KiCad libraries, auto-route, DRC, Gerber/BOM/CPL); the side panel shows the 3D render and DRC verdict; one click opens the board in the real KiCad PCB Editor and every save syncs back.",
