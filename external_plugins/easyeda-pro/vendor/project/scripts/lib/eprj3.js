@@ -852,6 +852,7 @@ function buildSheetPageDoc(v) {
   //     client, ms}
   const b = new DocBuilder();
   b.lines.push(docHeadLine('SCH_PAGE', v.client, v.sheetUuid, v.ms));
+  b.add('CANVAS', { originX: 0, originY: 0, yAxisDirection: 'up' }, 'CANVAS');
   b.add('META', {
     title: v.sheetTitle, schematic: v.schematicUuid, source: '', zIndex: 1
   }, 'META');

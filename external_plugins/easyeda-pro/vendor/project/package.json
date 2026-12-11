@@ -8,7 +8,7 @@
     "url": "git+https://github.com/easyeda/easyeda-eprj3-skill.git"
   },
   "scripts": {
-    "test": "node test/smoke.js && node test/pipeline.js && node test/dfm.js && node scripts/depcheck.js",
+    "test": "node test/smoke.js && node test/pipeline.js && node test/dfm.js && node --test ../../tests/native-compat.test.mjs && node scripts/depcheck.js",
     "test:pipeline": "node test/pipeline.js",
     "test:smoke": "node test/smoke.js",
     "test:dfm": "node test/dfm.js",

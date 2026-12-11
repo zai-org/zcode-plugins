@@ -81,7 +81,9 @@ const SYM_DOC_LEN = 45;
 // Both docs are returned in one array: [A4 frame SYMBOL doc, frame DEVICE doc].
 function buildFrameDocs(v) {
   const tbOff = String(v.titleBlock) === '0';
-  let lines = LINES;
+  // The source title block references a logo BLOB that was never bundled.
+  // Omit that OBJ instead of emitting a dangling image reference.
+  let lines = LINES.filter((l) => !l.startsWith('{"type":"OBJ"'));
   if (tbOff) {
     // the TABLE record IS the 明细表 drawing — with the client's Title Block
     // flag off we also drop the embedded table so nothing renders

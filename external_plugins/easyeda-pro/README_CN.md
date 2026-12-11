@@ -18,6 +18,8 @@
 
 审查引擎支持确定性规则和逐包 AI 审查，报告记录覆盖率与被省略的发现。工程引擎从真实引脚、焊盘几何出发，显式写入原理图与 PCB 几何，产出 ERC、网表比对及本地 DRC。格式工具包含 2026 年 11 月的 Schema 快照和免安装校验器；通过 Schema 不等于已在原生客户端导入成功。仅凭本地检查不能宣称可投产。
 
+对生成工程做原生复核时，先用已安装客户端的 `format validate --file` 分别检查 `.esch2` 和 `.epcb2`；复制生成的工程，再对副本运行 `node "${ZCODE_PLUGIN_ROOT}/vendor/project/scripts/eda.js" run --dir <工程副本目录> --file "${ZCODE_PLUGIN_ROOT}/scripts/native-sync.js" --cli <检测到的CLI>`，把原理图变更导入副本的 PCB。重新打开副本，核查原生 PCB DRC、原理图网表及可见布局。离线结果与原生结果应分别记录；完整步骤见 `easyeda-project` 技能。同步会修改工程副本，需要 v4.1.94+ 的桌面 CLI；已在 v4.1.126 验证。
+
 ## 依赖与边界
 
 - 随包脚本需 Node.js 18+；macOS/Linux 的检测脚本需 Bash，Windows 有 PowerShell 检测脚本。

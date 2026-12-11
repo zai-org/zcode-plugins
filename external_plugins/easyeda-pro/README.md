@@ -18,6 +18,8 @@ Example: “Review this JLCEDA `.enet` netlist, explain the P0/P1 findings, and 
 
 The review engine has deterministic rules and an optional packet-by-packet AI stage. Its report records coverage and omitted findings. The project engine starts from exact pin/pad geometry, writes explicit schematic and PCB geometry, and produces ERC, netlist and local DRC results. The format tool contains a November 2026 schema snapshot and a self-contained validator; schema validity does not prove native-client import. Neither engine's local checks alone establish fabrication readiness.
 
+For native verification of a generated project, first validate each `.esch2` and `.epcb2` with the installed client's `format validate --file`. Make a copy of the generated project, then run `node "${ZCODE_PLUGIN_ROOT}/vendor/project/scripts/eda.js" run --dir <copied-project-dir> --file "${ZCODE_PLUGIN_ROOT}/scripts/native-sync.js" --cli <detected-cli>` on that copy to import schematic changes into its PCB. Reopen the copy and inspect native PCB DRC, schematic netlist, and visible layout. Keep offline and native results distinct; see the `easyeda-project` skill for the full workflow. This sync changes the copied project and requires the desktop CLI v4.1.94+; it was verified with v4.1.126.
+
 ## Requirements and boundaries
 
 - Node.js 18+ for the bundled review and project scripts; Bash for the macOS/Linux detector, or PowerShell for its Windows detector.

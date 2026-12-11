@@ -1,6 +1,6 @@
 # Bundled sources
 
-This package combines a ZCode entry point with three public EasyEDA repositories and the MIT-licensed format skill from the user-supplied November 2026 ZIP. The upstream source trees are copied under `vendor/`; repository metadata and generated evaluation outputs are excluded. Whitespace was normalized in several documentation/source files to satisfy this repository's diff check; runtime logic is unchanged. Keep each original `LICENSE` file when updating.
+This package combines a ZCode entry point with three public EasyEDA repositories and the MIT-licensed format skill from the user-supplied November 2026 ZIP. The upstream source trees are copied under `vendor/`; repository metadata and generated evaluation outputs are excluded. Whitespace was normalized in several documentation/source files. The project generator has local compatibility fixes verified against JLCEDA Pro 4.1.126: remove a title-block image with no bundled BLOB, add a schematic CANVAS, supply current required PCB fields, and reuse schematic device UUIDs. `scripts/native-sync.js` is original integration code. Keep each original `LICENSE` file when updating.
 
 | Folder | Upstream | Pinned commit | License | Purpose |
 | --- | --- | --- | --- | --- |

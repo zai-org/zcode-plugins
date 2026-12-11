@@ -329,6 +329,13 @@ function placeSchematicComponent(em, project, pl, lib, design) {
   const deviceUuid = (pl.part.multiUnitBase && design && design.multiUnits[pl.part.multiUnitBase])
     ? (() => { const m = design.multiUnits[pl.part.multiUnitBase]; if (!m.deviceUuid) m.deviceUuid = E.uuid16(); return m.deviceUuid; })()
     : E.uuid16();
+  // The PCB instance must refer to the same device document as its
+  // schematic instance. Separate UUIDs pass a local pin/net comparison but
+  // fail the editor's schematic ↔ PCB DRC reconciliation.
+  if (!Object.prototype.hasOwnProperty.call(design, '_deviceUuidByPartId')) {
+    Object.defineProperty(design, '_deviceUuidByPartId', { value: new Map() });
+  }
+  design._deviceUuidByPartId.set(pl.part.id, deviceUuid);
   const deviceDoc = E.buildDeviceDoc({
     uuid: deviceUuid,
     title: deviceTitle,
@@ -437,8 +444,8 @@ function placePcbComponent(em, project, design, pl, lib, opts) {
   const fp = lib.footprintOf(part);
   if (!fp) return null;
   const fpEntry = fp.entry;
-  const deviceUuid = E.uuid16();
-  const deviceTitle = part.name || fpEntry.title || fpEntry.name;
+  const deviceUuid = design._deviceUuidByPartId?.get(part.id) || E.uuid16();
+  const deviceTitle = part.name || sym.entry.title || sym.entry.name;
   const deviceDoc = E.buildDeviceDoc({
     uuid: deviceUuid,
     title: deviceTitle,

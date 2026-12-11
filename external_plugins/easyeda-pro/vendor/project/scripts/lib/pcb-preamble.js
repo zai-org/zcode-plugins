@@ -182,7 +182,18 @@ function fill(l, v) {
 }
 
 function buildPcbPreamble(v) {
-  return LINES.map((l) => fill(l, v));
+  return LINES.map((line) => {
+    let rendered = fill(line, v);
+    // The bundled example predates fields required by the 4.1.126 native
+    // format validator. Preserve its values and supply the editor defaults.
+    if (rendered.startsWith('{"type":"PREFERENCE"') && !rendered.includes('"preferenceConfig"')) {
+      rendered = rendered.replace('"realTimeUpdateUnusedLayers"', '"preferenceConfig":"","realTimeUpdateUnusedLayers"');
+    }
+    if (rendered.startsWith('{"type":"PRIMITIVE"') && rendered.includes('||{"color":')) {
+      rendered = rendered.replace('||{"color":', '||{"display":true,"color":');
+    }
+    return rendered;
+  });
 }
 
 module.exports = { buildPcbPreamble };
