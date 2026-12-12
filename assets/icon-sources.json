@@ -2551,5 +2551,14 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "omnicreator",
+    "icon": "omnicreator/icon.png",
+    "source": "Official Omni Creator brand icon (https://omnicreator.art/logo-dark.png)",
+    "homepage": "https://omnicreator.art",
+    "mimeType": "image/png",
+    "sha256": "e250d7b568a0315a06b09ecf07870b518c48196584018dc157f3d977e84efbc1",
+    "transformation": "Official 512x512 full-bleed dark square brand icon PNG; no baked corner radius"
   }
 ]

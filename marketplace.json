@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -592,7 +595,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +620,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +649,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +678,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +707,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +736,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +765,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +794,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +823,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +852,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +937,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1453,6 +1478,49 @@
           "把 assets/robot.png 生成一个 glb 格式的 3D 模型",
           "用这两张正面和左侧视角图生成一个白模",
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
+        ]
+      }
+    },
+    {
+      "name": "omnicreator",
+      "source": "./external_plugins/omnicreator",
+      "displayName": "Omni Creator",
+      "displayName_i18n": {
+        "en": "Omni Creator",
+        "zh-CN": "Omni Creator AI 修图与生图"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/omnicreator/icon.png",
+      "description": "Edit photos by typing (replace backgrounds, remove objects, product photos, change outfits, relight, upscale, virtual try-on) and generate images via Omni Creator Remote MCP.",
+      "description_i18n": {
+        "en": "Edit photos by typing (replace backgrounds, remove objects, product photos, change outfits, relight, upscale, virtual try-on) and generate images via Omni Creator Remote MCP.",
+        "zh-CN": "通过 Omni Creator 远程 MCP（OAuth 2.1）用自然语言修图与生图：换背景、去杂物、商品棚拍图、换装、重打光、超清放大、虚拟试穿与文生图。"
+      },
+      "version": "2.0.0",
+      "author": {
+        "name": "Omni Creator",
+        "url": "https://omnicreator.art"
+      },
+      "category": "productivity",
+      "keywords": [
+        "omnicreator",
+        "ai-photo-editor",
+        "image-generation",
+        "background-remover",
+        "object-removal",
+        "product-photo",
+        "image-upscale",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Replace the background of this product photo with a sunlit white marble countertop and soft shadow.",
+        "Remove the person on the left and the power lines from this outdoor photo.",
+        "Generate a 16:9 minimalist desk setup illustration in warm morning sunlight."
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "把这张商品图的背景换成阳光洒下的白色大理石桌面，带自然柔和阴影。",
+          "帮我去掉这张照片左侧的路人和天空里的电线。",
+          "生成一张 16:9 的暖色调晨光极简桌面插画。"
         ]
       }
     }
