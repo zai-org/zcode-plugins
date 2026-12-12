@@ -2551,5 +2551,14 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "m3u8-player",
+    "icon": "m3u8-player/icon.png",
+    "source": "Official M3U8 Player brand emblem (https://m3u8-player.net/logo-64.webp)",
+    "homepage": "https://m3u8-player.net",
+    "mimeType": "image/png",
+    "sha256": "bc348efa4ed033a8592dc46669c187ac34e04f36529fa51fc8fd0f07fa570fee",
+    "transformation": "Official blue play emblem centered on 512x512 full-bleed white square PNG; no baked corner radius"
   }
 ]

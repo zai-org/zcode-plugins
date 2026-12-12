@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -592,7 +595,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +620,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +649,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +678,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +707,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +736,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +765,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +794,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +823,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +852,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +937,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1453,6 +1478,48 @@
           "把 assets/robot.png 生成一个 glb 格式的 3D 模型",
           "用这两张正面和左侧视角图生成一个白模",
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
+        ]
+      }
+    },
+    {
+      "name": "m3u8-player",
+      "source": "./external_plugins/m3u8-player",
+      "displayName": "M3U8 Player",
+      "displayName_i18n": {
+        "en": "M3U8 Player",
+        "zh-CN": "M3U8 Player 流媒体与清单调试"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/m3u8-player/icon.png",
+      "description": "Inspect HLS/M3U8 manifests (variants, bitrates, codecs, encryption, duration), diagnose stream URL reachability and browser CORS headers, and clean or export M3U playlists via free stateless M3U8 Player Remote MCP.",
+      "description_i18n": {
+        "en": "Inspect HLS/M3U8 manifests (variants, bitrates, codecs, encryption, duration), diagnose stream URL reachability and browser CORS headers, and clean or export M3U playlists via free stateless M3U8 Player Remote MCP.",
+        "zh-CN": "通过 M3U8 Player 免费免登录远程 MCP 深度解析 HLS/M3U8 清单（多码率、编码、音轨、时长、加密）、检测授权流链接连通性与浏览器 CORS 头，并去重清洗导出 M3U/JSON/CSV 播放列表。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "M3U8 Player",
+        "url": "https://m3u8-player.net"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "m3u8",
+        "hls",
+        "m3u8-player",
+        "m3u-playlist",
+        "video-streaming",
+        "cors-checker",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Parse this HLS master.m3u8 manifest and list all bitrate variants, resolutions, codecs, and audio tracks.",
+        "Check if this authorized .m3u8 URL is reachable and whether its CORS headers allow browser HLS.js playback.",
+        "Deduplicate and clean this M3U playlist, remove broken links, sort by group, and export clean M3U8 text."
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "帮我解析这个 HLS master.m3u8 清单，列出所有码率档位、分辨率、编码和音轨信息。",
+          "检查这个授权 .m3u8 链接能不能连通，以及 CORS 响应头是否允许浏览器 HLS.js 正常播放。",
+          "把这个 M3U 播放列表去重、去掉无效链接、按分组排序后导出干净的 M3U8。"
         ]
       }
     }

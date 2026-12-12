@@ -1,0 +1,26 @@
+{
+  "name": "m3u8-player",
+  "version": "1.0.0",
+  "description": "Inspect HLS/M3U8 manifests (variants, bitrates, codecs, encryption, duration), diagnose stream URL reachability and browser CORS headers, and clean or export M3U playlists via free stateless M3U8 Player Remote MCP.",
+  "description_i18n": {
+    "en": "Inspect HLS/M3U8 manifests (variants, bitrates, codecs, encryption, duration), diagnose stream URL reachability and browser CORS headers, and clean or export M3U playlists via free stateless M3U8 Player Remote MCP.",
+    "zh-CN": "通过 M3U8 Player 免费免登录远程 MCP 深度解析 HLS/M3U8 清单（多码率、编码、音轨、时长、加密）、检测授权流链接连通性与浏览器 CORS 头，并去重清洗导出 M3U/JSON/CSV 播放列表。"
+  },
+  "author": {
+    "name": "M3U8 Player",
+    "email": "support@m3u8-player.net",
+    "url": "https://m3u8-player.net"
+  },
+  "homepage": "https://m3u8-player.net",
+  "repository": "https://github.com/m3u8playernet/m3u8-player-mcp",
+  "license": "MIT",
+  "keywords": [
+    "m3u8",
+    "hls",
+    "m3u8-player",
+    "m3u-playlist",
+    "video-streaming",
+    "cors-checker",
+    "mcp"
+  ]
+}
