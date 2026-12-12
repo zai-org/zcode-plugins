@@ -1455,6 +1455,48 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "clean-paste-ai",
+      "source": "./external_plugins/clean-paste-ai",
+      "displayName": "Clean Paste AI",
+      "displayName_i18n": {
+        "en": "Clean Paste AI",
+        "zh-CN": "Clean Paste AI 粘贴即净"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/clean-paste-ai/icon.png",
+      "description": "Detect and remove 450+ invisible Unicode characters, normalize em-dashes and smart quotes, strip Markdown while preserving code & LaTeX, and convert pasted rich HTML via free Clean Paste AI Remote MCP.",
+      "description_i18n": {
+        "en": "Detect and remove 450+ invisible Unicode characters, normalize em-dashes and smart quotes, strip Markdown while preserving code & LaTeX, and convert pasted rich HTML via free Clean Paste AI Remote MCP.",
+        "zh-CN": "通过 Clean Paste AI 免费远程 MCP 扫描与清理 450+ 隐形 Unicode 字符、破折号与智能引号，AST 级净化 Markdown（保护代码与公式）并将粘贴的富文本 HTML 转为干净 Markdown。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Clean Paste AI",
+        "url": "https://cleanpasteai.com"
+      },
+      "category": "utilities",
+      "keywords": [
+        "clean-paste-ai",
+        "invisible-characters",
+        "unicode-cleaner",
+        "markdown-stripper",
+        "remove-em-dash",
+        "html-to-markdown",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Scan this pasted text for hidden Unicode characters and em-dashes before I publish it.",
+        "Remove all invisible characters and replace em-dashes with spaced hyphens while keeping code blocks intact.",
+        "Strip Markdown formatting from this note into clean Word/Google Docs HTML without gray shading."
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "帮我扫描这段复制过来的文本里有没有隐藏 Unicode 字符和多余破折号。",
+          "清掉这段文本里的隐形字符并把英文长破折号替换掉，同时保护里面的代码块和 Emoji。",
+          "把这段 Markdown 清洗成适合直接粘贴到 Word / Google Docs 的干净无灰底内容。"
+        ]
+      }
     }
   ]
 }

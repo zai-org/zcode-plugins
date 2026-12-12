@@ -2551,5 +2551,14 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "clean-paste-ai",
+    "icon": "clean-paste-ai/icon.png",
+    "source": "Official Clean Paste AI brand mark (https://cleanpasteai.com/icon-source.svg)",
+    "homepage": "https://cleanpasteai.com",
+    "mimeType": "image/png",
+    "sha256": "fc5de36e9bf9c0170d3b4b5b75f1f9af75b6d4efb0be7527064bbdf70e026803",
+    "transformation": "Official SVG brand mark rendered to 512x512 full-bleed blue gradient square PNG with white clipboard & sparkle glyph; no baked corner radius"
   }
 ]
