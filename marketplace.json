@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -592,7 +595,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +620,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +649,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +678,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +707,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +736,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +765,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +794,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +823,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +852,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +937,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1455,6 +1480,93 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "kdp-book-outline-coach",
+      "source": "./external_plugins/kdp-book-outline-coach",
+      "displayName": "KDP Book Outline & Royalty",
+      "description": "Plan Amazon KDP nonfiction and fiction books with deterministic page counts, exact spine widths (inches/mm), printing cost estimates, 60% paperback / 70% eBook royalties, and structured chapter outlines.",
+      "description_i18n": {
+        "en": "Plan Amazon KDP nonfiction and fiction books with deterministic page counts, exact spine widths (inches/mm), printing cost estimates, 60% paperback / 70% eBook royalties, and structured chapter outlines.",
+        "zh-CN": "精确核算 Amazon KDP 书籍页数、书脊厚度（英寸/毫米）、印刷成本与 60%/70% 版税，并生成章节大纲与出版清单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/kdp-book-outline-coach"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kdp-book-outline-coach/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "kdp-royalty-calculator",
+        "book-outline-planner",
+        "kdp-spine-width",
+        "self-publishing-kdp",
+        "paperback-print-cost"
+      ],
+      "examplePrompts": [
+        "Plan a 65,000-word, 12-chapter 6x9 cream paperback at $16.99 (eBook $5.99) writing 1,250 words/day.",
+        "Calculate KDP spine width, print cost, and royalties for a 45,000-word 5.5x8.5 white-paper book at $12.99.",
+        "How many sales at $14.99 paperback or $4.99 eBook reach $1,000 profit for a 55,000-word book?"
+      ]
+    },
+    {
+      "name": "novel-chapter-pacing",
+      "source": "./external_plugins/novel-chapter-pacing",
+      "displayName": "Novel Chapter & Word Planner",
+      "description": "Structure fiction novels with deterministic chapter word budgets, 3-act/4-act pacing milestones, daily drafting schedules, revision buffers, and paperback page-count projections.",
+      "description_i18n": {
+        "en": "Structure fiction novels with deterministic chapter word budgets, 3-act/4-act pacing milestones, daily drafting schedules, revision buffers, and paperback page-count projections.",
+        "zh-CN": "按目标总字数与日更速度自动拆解小说章节字数预算、三幕结构里程碑与初稿/修订排期。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/novel-chapter-pacing"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/novel-chapter-pacing/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "novel-chapter-pacing",
+        "fiction-word-budget",
+        "writing-schedule-calculator",
+        "book-draft-milestones",
+        "author-productivity"
+      ],
+      "examplePrompts": [
+        "Plan chapter word budgets and milestones for an 85,000-word, 25-chapter thriller at 1,500 words/day.",
+        "How many days and chapters do I need for a 100,000-word fantasy novel writing 1,200 words/day?",
+        "Break a 70,000-word romance novel into 20 chapters with 5.5x8.5 paperback page projections."
+      ]
+    },
+    {
+      "name": "ebook-launch-planner",
+      "source": "./external_plugins/ebook-launch-planner",
+      "displayName": "Self-Publish eBook Planner",
+      "description": "Plan indie eBook and paperback launches with exact 70% vs 35% royalty tier math, unit-sales targets for $1,000 profit, writing-to-launch timelines, and Gumroad/KDP release checklists.",
+      "description_i18n": {
+        "en": "Plan indie eBook and paperback launches with exact 70% vs 35% royalty tier math, unit-sales targets for $1,000 profit, writing-to-launch timelines, and Gumroad/KDP release checklists.",
+        "zh-CN": "对比电子书 70% 与 35% 版税档位、计算达成 $1,000 收益所需销量，并输出从完稿到上线的完整发布排期。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/ebook-launch-planner"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/ebook-launch-planner/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "ebook-launch-planner",
+        "self-publishing-pricing",
+        "ebook-royalty-math",
+        "indie-author-launch",
+        "digital-book-pricing"
+      ],
+      "examplePrompts": [
+        "Compare $2.99 vs $7.99 eBook royalties and sales needed for $1,000 on my 35,000-word guide.",
+        "Build a writing-to-launch timeline and pricing plan for a 45,000-word business eBook at $6.99.",
+        "Check royalties and paperback bundle math for a 50,000-word creator handbook priced at $9.99 eBook."
+      ]
     }
   ]
 }

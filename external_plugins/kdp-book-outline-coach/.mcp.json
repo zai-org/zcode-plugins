@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kdp-book-outline-coach": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/kdp-book-outline-coach?source=zcode"
+    }
+  }
+}
