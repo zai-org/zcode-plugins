@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blog-originality-check": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/blog-originality-check?source=zcode"
+    }
+  }
+}

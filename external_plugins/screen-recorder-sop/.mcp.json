@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "screen-recorder-sop": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/screen-recorder-sop?source=zcode"
+    }
+  }
+}

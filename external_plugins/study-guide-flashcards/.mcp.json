@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "study-guide-flashcards": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/study-guide-flashcards?source=zcode"
+    }
+  }
+}

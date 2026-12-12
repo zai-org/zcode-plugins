@@ -1,0 +1,16 @@
+{
+  "name": "lecture-notes-quiz",
+  "version": "1.0.2",
+  "description": "Transform raw lecture transcripts, slide bullets, and dense readings into Cornell-style lecture notes, key-term glossaries, and timed mock exam quizzes.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/lecture-notes-quiz"
+  },
+  "skills": "./skills/lecture-notes-quiz",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Transform raw lecture transcripts, slide bullets, and dense readings into Cornell-style lecture notes, key-term glossaries, and timed mock exam quizzes.",
+    "zh-CN": "把课堂笔记转化为含解析的模拟测验、概念辨析题与考前薄弱点复盘清单。"
+  }
+}

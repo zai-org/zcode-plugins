@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "math-solver-tutor": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/math-solver-tutor?source=zcode"
+    }
+  }
+}

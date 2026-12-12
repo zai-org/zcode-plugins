@@ -1,0 +1,16 @@
+{
+  "name": "study-guide-flashcards",
+  "version": "1.0.2",
+  "description": "Convert lecture notes, textbook chapters, and exam syllabi into structured study guides, active-recall flashcards, multiple-choice quizzes, and exam countdown schedules.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/study-guide-flashcards"
+  },
+  "skills": "./skills/study-guide-flashcards",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Convert lecture notes, textbook chapters, and exam syllabi into structured study guides, active-recall flashcards, multiple-choice quizzes, and exam countdown schedules.",
+    "zh-CN": "将讲义、教材与课程提纲提炼为重点复习指南、间隔重复记忆卡与主动回忆学习计划。"
+  }
+}

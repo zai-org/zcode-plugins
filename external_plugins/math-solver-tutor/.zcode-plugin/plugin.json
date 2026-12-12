@@ -1,0 +1,16 @@
+{
+  "name": "math-solver-tutor",
+  "version": "1.0.2",
+  "description": "Solve algebra, geometry, trigonometry, calculus, and statistics problems step by step with conceptual explanations, error diagnosis, and custom practice drills.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/math-solver-tutor"
+  },
+  "skills": "./skills/math-solver-tutor",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Solve algebra, geometry, trigonometry, calculus, and statistics problems step by step with conceptual explanations, error diagnosis, and custom practice drills.",
+    "zh-CN": "分步讲解代数、微积分、线性代数与统计学题目，附确定性公式验算与针对性变式练习。"
+  }
+}
