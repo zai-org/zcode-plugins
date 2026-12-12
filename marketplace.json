@@ -1455,6 +1455,31 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "zcode-automation-recommender",
+      "source": "./external_plugins/zcode-automation-recommender",
+      "description": "Analyze the current codebase and recommend ZCode automations tailored to the project: hooks, skills, commands, subagents, plugins and MCP servers. Read-only: outputs a report and never creates or modifies files.",
+      "description_i18n": {
+        "en": "Analyze the current codebase and recommend ZCode automations tailored to the project: hooks, skills, commands, subagents, plugins and MCP servers. Read-only: outputs a report and never creates or modifies files.",
+        "zh-CN": "分析当前代码库，推荐适配 ZCode 的自动化配置（Hooks、Skills、Commands、Subagents、Plugins、MCP），只读输出报告。"
+      },
+      "version": "0.2.0",
+      "author": {
+        "name": "taohouchao",
+        "url": "https://github.com/taohouchao-new"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "zcode-setup",
+        "automation",
+        "hooks",
+        "skills",
+        "commands",
+        "subagents",
+        "mcp",
+        "onboarding"
+      ]
     }
   ]
 }
