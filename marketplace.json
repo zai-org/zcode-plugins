@@ -14,6 +14,21 @@
   ],
   "plugins": [
     {
+      "name": "penfield-memory",
+      "version": "0.1.0",
+      "description": "Find saved project decisions in Penfield and open the records that support them.",
+      "description_i18n": {
+        "en": "Find saved project decisions in Penfield and open the records that support them.",
+        "zh-CN": "在 Penfield 中查找已保存的项目决策，并打开相关记录以核实来源。"
+      },
+      "author": {
+        "name": "Penfield Labs",
+        "url": "https://github.com/penfieldlabs"
+      },
+      "category": "productivity",
+      "source": "./external_plugins/penfield-memory"
+    },
+    {
       "name": "cloudbase-skills",
       "source": "./plugins/cloudbase-skills",
       "description": "CloudBase development skills and MCP integration for building, deploying, and troubleshooting Web, WeChat Mini Program, database, cloud function, CloudRun, storage, and AI projects.",
