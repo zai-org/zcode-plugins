@@ -1,0 +1,16 @@
+{
+  "name": "video-bitrate-converter",
+  "version": "1.0.2",
+  "description": "Calculate exact MP4/MOV/MKV output file sizes (MB/GB), solve safe bitrates for strict upload caps, verify H.264/HEVC codec compatibility, and generate ready-to-run FFmpeg commands.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/video-bitrate-converter"
+  },
+  "skills": "./skills/video-bitrate-converter",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Calculate exact MP4/MOV/MKV output file sizes (MB/GB), solve safe bitrates for strict upload caps, verify H.264/HEVC codec compatibility, and generate ready-to-run FFmpeg commands.",
+    "zh-CN": "精确计算 MP4/MOV/MKV 输出体积（MB/GB）与目标大小安全码率，生成通用 H.264/HEVC 的 FFmpeg 命令。"
+  }
+}

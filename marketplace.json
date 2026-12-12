@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -592,7 +595,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +620,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +649,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +678,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +707,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +736,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +765,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +794,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +823,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +852,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +937,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1455,6 +1480,209 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "video-subtitle-translator",
+      "source": "./external_plugins/video-subtitle-translator",
+      "displayName": "Video Subtitle & Timing QA",
+      "description": "Audit SRT/VTT subtitle readability, compute exact characters-per-second (CPS) pacing, forecast multilingual expansion ratios, and tighten captions for global video localization.",
+      "description_i18n": {
+        "en": "Audit SRT/VTT subtitle readability, compute exact characters-per-second (CPS) pacing, forecast multilingual expansion ratios, and tighten captions for global video localization.",
+        "zh-CN": "精准解析 SRT/VTT 字幕时间戳、每秒字符数（CPS）与多语种翻译膨胀率，优化全球化视频字幕可读性。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/video-subtitle-translator"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/video-subtitle-translator/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "video-subtitle-translator",
+        "subtitle-timing",
+        "srt-cps-audit",
+        "video-localization",
+        "caption-readability"
+      ],
+      "examplePrompts": [
+        "Audit this English SRT block for Spanish localization and flag cues exceeding 17 CPS.",
+        "Check EN-to-DE subtitle expansion risk and shorten lines over 42 characters.",
+        "Measure caption reading speed for my 3-cue VTT intro and suggest tighter phrasing."
+      ]
+    },
+    {
+      "name": "youtube-dubbing-script",
+      "source": "./external_plugins/youtube-dubbing-script",
+      "displayName": "YouTube Dubbing Script Prep",
+      "description": "Adapt YouTube narration and multi-language audio tracks by computing deterministic language expansion ratios, dubbing overrun risks, and time-aligned condensed script rewrites.",
+      "description_i18n": {
+        "en": "Adapt YouTube narration and multi-language audio tracks by computing deterministic language expansion ratios, dubbing overrun risks, and time-aligned condensed script rewrites.",
+        "zh-CN": "测算 YouTube 多语种配音脚本的语种长度膨胀与超速风险，输出与画面节奏对齐的精简配音稿。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/youtube-dubbing-script"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/youtube-dubbing-script/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "youtube-dubbing",
+        "multilingual-audio",
+        "video-translation-script",
+        "lip-sync-pacing",
+        "creator-localization"
+      ],
+      "examplePrompts": [
+        "Prep my YouTube intro SRT for Spanish dubbing and tighten cues that overrun timing.",
+        "Check German dubbing expansion risk for these 4 narration segments at 16 CPS.",
+        "Adapt this English YouTube Shorts script for French voiceover without losing pacing."
+      ]
+    },
+    {
+      "name": "srt-caption-qa-check",
+      "source": "./external_plugins/srt-caption-qa-check",
+      "displayName": "SRT & VTT Caption Timing QA",
+      "description": "Inspect SRT and WebVTT caption files for reading-speed violations (CPS), >42-character line overflows, short-cue flicker, and accessibility formatting issues before publishing.",
+      "description_i18n": {
+        "en": "Inspect SRT and WebVTT caption files for reading-speed violations (CPS), >42-character line overflows, short-cue flicker, and accessibility formatting issues before publishing.",
+        "zh-CN": "针对 SRT/WebVTT 字幕文件执行 CPS 语速与 42 字符单行长度合规质检，输出平衡双行修复稿。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/srt-caption-qa-check"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/srt-caption-qa-check/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "srt-qa",
+        "vtt-caption-check",
+        "subtitle-cps-calculator",
+        "closed-caption-accessibility",
+        "netflix-subtitle-rules"
+      ],
+      "examplePrompts": [
+        "Run a 17 CPS and 42-char line-length QA check on my SRT caption file excerpt.",
+        "Audit these WebVTT cues for accessibility reading speed and suggest balanced line breaks.",
+        "Find which SRT cues exceed 15 CPS and rewrite them cleanly without changing timestamps."
+      ]
+    },
+    {
+      "name": "video-bitrate-converter",
+      "source": "./external_plugins/video-bitrate-converter",
+      "displayName": "Video Bitrate & Size Calc",
+      "description": "Calculate exact MP4/MOV/MKV output file sizes (MB/GB), solve safe bitrates for strict upload caps, verify H.264/HEVC codec compatibility, and generate ready-to-run FFmpeg commands.",
+      "description_i18n": {
+        "en": "Calculate exact MP4/MOV/MKV output file sizes (MB/GB), solve safe bitrates for strict upload caps, verify H.264/HEVC codec compatibility, and generate ready-to-run FFmpeg commands.",
+        "zh-CN": "精确计算 MP4/MOV/MKV 输出体积（MB/GB）与目标大小安全码率，生成通用 H.264/HEVC 的 FFmpeg 命令。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/video-bitrate-converter"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/video-bitrate-converter/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "video-bitrate-calculator",
+        "video-file-size",
+        "ffmpeg-converter",
+        "mp4-codec-guide",
+        "h264-hevc-export"
+      ],
+      "examplePrompts": [
+        "Estimate output MP4 size for a 12-minute video at 6000 kbps video and 192 kbps audio.",
+        "Find the max video bitrate to fit a 600-second MOV clip under 25 MB for Discord.",
+        "Give me H.264 MP4 bitrate settings and FFmpeg flags to convert a 1080p MKV for Safari."
+      ]
+    },
+    {
+      "name": "ebook-kindle-converter",
+      "source": "./external_plugins/ebook-kindle-converter",
+      "displayName": "eBook & Kindle Format Guide",
+      "description": "Check EPUB, AZW3, KFX, MOBI, and PDF compatibility for Kindle, Kobo, and Apple Books, verify Send-to-Kindle size caps, and plan clean DRM-free personal eBook library conversions.",
+      "description_i18n": {
+        "en": "Check EPUB, AZW3, KFX, MOBI, and PDF compatibility for Kindle, Kobo, and Apple Books, verify Send-to-Kindle size caps, and plan clean DRM-free personal eBook library conversions.",
+        "zh-CN": "核查 EPUB/AZW3/KFX/MOBI/PDF 在 Kindle、Kobo 与 Apple Books 的格式兼容与传输体积限制。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/ebook-kindle-converter"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/ebook-kindle-converter/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "ebook-converter",
+        "kindle-epub-guide",
+        "azw3-kfx-compatibility",
+        "kobo-kepub",
+        "send-to-kindle-limits"
+      ],
+      "examplePrompts": [
+        "Check if my 42 MB EPUB works with Send to Kindle email and web upload.",
+        "What format should I convert a legacy MOBI file into for a modern Kindle?",
+        "Compare KEPUB vs EPUB for a 65 MB illustrated book on Kobo eReaders."
+      ]
+    },
+    {
+      "name": "audio-codec-optimizer",
+      "source": "./external_plugins/audio-codec-optimizer",
+      "displayName": "Audio & Podcast Bitrate Pro",
+      "description": "Calculate exact MP3, AAC/M4A, and Opus audio file sizes for podcasts, audiobooks, and voiceovers, solve target-MB bitrates, and generate clean FFmpeg encoding commands.",
+      "description_i18n": {
+        "en": "Calculate exact MP3, AAC/M4A, and Opus audio file sizes for podcasts, audiobooks, and voiceovers, solve target-MB bitrates, and generate clean FFmpeg encoding commands.",
+        "zh-CN": "精确核算播客、有声书与配音的 MP3/AAC/Opus 文件大小与安全码率，并生成一键 FFmpeg 转码命令。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/audio-codec-optimizer"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/audio-codec-optimizer/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "audio-bitrate-calculator",
+        "podcast-mp3-size",
+        "audiobook-converter-guide",
+        "aac-opus-optimizer",
+        "mono-stereo-encoding"
+      ],
+      "examplePrompts": [
+        "Calculate the MP3 file size for a 60-minute mono podcast at 96 kbps from WAV.",
+        "What max audio bitrate fits a 2-hour audiobook under 50 MB?",
+        "Compare 128 kbps stereo vs 96 kbps mono export settings for a 45-minute interview."
+      ]
+    },
+    {
+      "name": "pdf-media-compress-guide",
+      "source": "./external_plugins/pdf-media-compress-guide",
+      "displayName": "Media & File Size Optimizer",
+      "description": "Hit strict file upload limits (email 10 MB, Discord 25 MB, LMS 50 MB, Kindle 200 MB) with deterministic compression bitrate math, percentage size-savings estimates, and lossless-safe recipes.",
+      "description_i18n": {
+        "en": "Hit strict file upload limits (email 10 MB, Discord 25 MB, LMS 50 MB, Kindle 200 MB) with deterministic compression bitrate math, percentage size-savings estimates, and lossless-safe recipes.",
+        "zh-CN": "面向邮件 10MB、Discord 25MB、Kindle 200MB 等上传上限，反推精确压缩码率、体积节省率与安全方案。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/pdf-media-compress-guide"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdf-media-compress-guide/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "file-size-optimizer",
+        "video-compression-calculator",
+        "pdf-ebook-size-check",
+        "discord-25mb-compress",
+        "email-attachment-limit"
+      ],
+      "examplePrompts": [
+        "Compress a 300-second 180 MB MOV clip under 25 MB for Discord and calculate savings.",
+        "Solve the exact bitrate to shrink a 240-second screen recording under 10 MB for email.",
+        "Check how much a 60 MB scanned PDF shrinks for e-reader upload and list safe steps."
+      ]
     }
   ]
 }

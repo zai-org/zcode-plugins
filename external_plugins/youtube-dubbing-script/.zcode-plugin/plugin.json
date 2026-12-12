@@ -1,0 +1,16 @@
+{
+  "name": "youtube-dubbing-script",
+  "version": "1.0.2",
+  "description": "Adapt YouTube narration and multi-language audio tracks by computing deterministic language expansion ratios, dubbing overrun risks, and time-aligned condensed script rewrites.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/youtube-dubbing-script"
+  },
+  "skills": "./skills/youtube-dubbing-script",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Adapt YouTube narration and multi-language audio tracks by computing deterministic language expansion ratios, dubbing overrun risks, and time-aligned condensed script rewrites.",
+    "zh-CN": "测算 YouTube 多语种配音脚本的语种长度膨胀与超速风险，输出与画面节奏对齐的精简配音稿。"
+  }
+}

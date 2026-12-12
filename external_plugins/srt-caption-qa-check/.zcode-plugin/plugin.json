@@ -1,0 +1,16 @@
+{
+  "name": "srt-caption-qa-check",
+  "version": "1.0.2",
+  "description": "Inspect SRT and WebVTT caption files for reading-speed violations (CPS), >42-character line overflows, short-cue flicker, and accessibility formatting issues before publishing.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/srt-caption-qa-check"
+  },
+  "skills": "./skills/srt-caption-qa-check",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Inspect SRT and WebVTT caption files for reading-speed violations (CPS), >42-character line overflows, short-cue flicker, and accessibility formatting issues before publishing.",
+    "zh-CN": "针对 SRT/WebVTT 字幕文件执行 CPS 语速与 42 字符单行长度合规质检，输出平衡双行修复稿。"
+  }
+}
