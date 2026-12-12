@@ -1455,6 +1455,48 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "aibesee-video",
+      "source": "./external_plugins/aibesee-video",
+      "displayName": "AIBeSee Video Studio",
+      "displayName_i18n": {
+        "en": "AIBeSee Video Studio",
+        "zh-CN": "AIBeSee 创意视频工作室"
+      },
+      "description": "Plan and generate AI creative transformation videos with AIBeSee across five modes (video swap, single/multi-stage beat-sync, talking-head, text-to-video, and outfit swap). Six skills plus the AIBeSee remote MCP (OAuth): every generation previews live credits first and charges points only after browser confirmation.",
+      "description_i18n": {
+        "en": "Plan and generate AI creative transformation videos with AIBeSee across five modes (video swap, single/multi-stage beat-sync, talking-head, text-to-video, and outfit swap). Six skills plus the AIBeSee remote MCP (OAuth): every generation previews live credits first and charges points only after browser confirmation.",
+        "zh-CN": "使用 AIBeSee 策划并制作五种 AI 创意变身短视频（视频变身、单/多段卡点变身、口播变身、文本变身与服装换装）。包含 6 个技能与 AIBeSee 远程 MCP（OAuth 授权）：生成前先实时报价，经本人在浏览器确认后才扣点数。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "AIBeSee",
+        "url": "https://jimeng.yunzhi-union.cn/website/#/"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/aibesee-video/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "video-generation",
+        "ai-video",
+        "beat-sync",
+        "talking-head",
+        "outfit-swap",
+        "short-video",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "I have a front-facing portrait and a 15-second clip; recommend the best AIBeSee mode and check the live quote",
+        "Plan a 3-stage beat-sync transformation timeline for my 15-second video with >=4s segments",
+        "Check my recent AIBeSee video status and send me the playback link if completed"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "我有一张正脸照片和一条 15 秒原视频，帮我推荐最合适的 AIBeSee 模式并查实时报价",
+          "帮我把这条 15 秒原视频规划成 3 段多卡点变身，确保首尾和每段都至少 4 秒",
+          "查一下我最近的 AIBeSee 作品进度，如果已完成请发我播放成片链接"
+        ]
+      }
     }
   ]
 }
