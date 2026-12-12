@@ -1,0 +1,476 @@
+================================================================================
+                Odoo 14 / 16 / 17 / 18 / 19 / 20 全版本差异汇总
+================================================================================
+
+整理日期 : 2026-11-01
+资料来源 : 六个本地源码仓库逐一扫描 + 十二份用法文档交叉核对，
+           所有版本边界结论均经 grep 源码验证（附录 C 给出验证命令）：
+           odoo14/odoo14用法.txt   odoo14/odoo14xml用法.txt
+           odoo16/odoo16用法.txt   odoo16/odoo16xml用法.txt
+           odoo17/odoo17用法.txt   odoo17/odoo17xml用法.txt
+           odoo18/odoo18用法.txt   odoo18/odoo18xml用法.txt
+           odoo19/odoo19用法.md    odoo19/odoo19xml用法.md
+           odoo20/odoo20用法.txt   odoo20/odoo20xml用法.txt
+源码位置 : odoo14/            odoo16/            odoo17/sources17/
+           odoo18/            odoo19/            odoo20/odoo/
+适用读者 : 多版本维护、模块升级（14/16→20）、版本选型的开发者
+
+阅读说明：
+  1. 第二章按版本给出"该版新增/该版移除"时间线；三、四章按主题给
+     六版本对照表，是查询"某个写法在哪个版本变化"的主索引。
+  2. 15.0 无本地源码，14→16 之间的个别变化实际发生于 15（文中注明）。
+  3. 本地 16 为后期构建（2024-11，release.py version += '-20241103'），
+     已含少量 17 特性后移植（get_view/_get_view 钩子、@api.ondelete、
+     precompute、Properties 字段），对照表中以"(16后期构建)"标注。
+  4. 勘误：第五章汇总了早期文档（19/20 用法、19v20 差异介绍）中与
+     源码不符的版本归属，以本章为准。
+
+================================================================================
+一、版本与环境要求总览
+================================================================================
+
+  项目            14       16        17        18        19        20
+  --------------- -------- --------- --------- --------- --------- ---------
+  Python 最低     3.6      3.7       3.10      3.10      3.10      3.12
+                  (setup   (MIN=(3,7)(MIN=(3,10)(MIN=(3,10)(release.py(release.py
+                  .py)     MAX=(3,12)__init__.py)__init__.py):39)      :39)
+                           __init__)
+  PostgreSQL      无硬校验 无常量    注释>10   无硬校验  MIN_PG_   MIN_PG_
+                  (8.3-9.x          (sql_db.  (setup    VERSION   VERSION
+                  注释史)           py:235)   .py)      =13       =16
+  MIN_PY_VERSION  无       有        有        有        有(移至   有
+  常量位置                 __init__  __init__  __init__  release)
+  MIN_PG_VERSION  无       无        无        无        19 引入   16
+  ORM 核心形态    单文件   单文件    单文件    单文件    odoo/orm/ odoo/orm/
+                  models.  models.py models.py models.py 包        包
+                  py
+  odoo/osv/       有       有        有        有        有        移除
+  odoo/http 形态  单文件   单文件    单文件    单文件    单文件    http/ 包
+  addons 规模     -        -         -         -         -         644 个
+
+================================================================================
+二、逐版本变化时间线
+================================================================================
+
+2.1 Odoo 14（基线，Python 3.6+）
+--------------------------------------------------------------------------------
+  已有的"现代"特性（勿低估 14）：
+  - with_company() 已存在；_compute_display_name 已存在（但 name_get
+    仍是标准做法）；sample="1" 已使用（非 sample_data）
+  - @api.one / @api.multi 已删除（13 弃用，14 物理移除）
+  - 装饰器集合：constrains/onchange/depends/depends_context/returns/
+    autovacuum/model/model_create_multi（无 ondelete）
+  - 纸张格式模型已是 report.paperformat（全 14~20 不变）
+  典型旧写法（后续版本逐一移除）：
+  - name_get()、fields_view_get()、_sql_constraints 元组、read_group
+    旧签名、视图 <tree>、attrs=、oe_chatter div、kanban t-name=
+    "kanban-box"、ir.cron numbercall/doall、act_window groups_id、
+    前端资源写 XML <template id="assets_backend">、邮件模板 jinja
+    ${object.x}、qweb t-esc、x2m 写值用 (0,0,{})/(4,id) 元组（无
+    Command 类）、无 Domain 类（用 osv.expression）
+  - SUPERUSER_ID 可从 odoo 导入（19 移除）
+
+2.2 Odoo 15（无本地源码，据 16 源码反推的变化）
+--------------------------------------------------------------------------------
+  - Command 类引入（16 位于 odoo/fields.py:3965）
+  - @api.ondelete 装饰器引入（14 无、16 有）
+  - 前端资源从 XML 移入 __manifest__.py 'assets' 键（16 已如此）
+  - qweb t-out 引入（14 仅 t-esc，16 两者可用）
+  - 邮件模板渲染 jinja ${} → inline qweb {{ }}（16 已用 {{ }}）
+  - kanban 卡片模板 t-name="kanban-box" → "card"（16 仍 kanban-box、
+    18 才全切——15 引入 card 但旧名长期并存，本地版本证据仅覆盖
+    16/18 两端，15 的确切行为以官方发布说明为准）
+
+2.3 Odoo 16（Python 3.7+）
+--------------------------------------------------------------------------------
+  - 字符串 index：'btree_not_null'（fields.py:155）/ 'trigram'（:157）
+  - Json 字段（fields.py:3180）
+  - MIN_PY_VERSION/MAX_PY_VERSION 常量引入（__init__.py:19-20）
+  - fields_view_get 标记弃用（DeprecationWarning）
+  - 本地后期构建后移植：get_view/_get_view、@api.ondelete、precompute、
+    Properties（fields.py:3767）——官方 16.0 GA 无这些，跨版本开发
+    时不要依赖
+  仍然保留的旧写法：name_get 标准、<tree>、attrs=（sale 视图 51 处）、
+  oe_chatter div、kanban-box、groups_id、numbercall/doall、
+  _sql_constraints、read_group 旧签名、无 grouped()、无 env._()
+
+2.4 Odoo 17（Python 3.10+）【视图语法分水岭】
+--------------------------------------------------------------------------------
+  新增：
+  - attrs= / states= 彻底移除（全 addons 0 残留）→ invisible/readonly/
+    required 直接写 Python 表达式
+  - column_invisible（sale 视图 24 处）、列表 <header> 按钮区
+    （sale_order_views.xml:124）
+  - _read_group 新签名（models.py:1857，domain/groupby/aggregates/
+    having/order），旧 read_group 并存未弃用
+  - _get_view 钩子（ir_ui_view.py:2511），fields_view_get 移除
+  - name_get 标记弃用（models.py:1677 docstring deprecated:: 17.0）
+  - grouped()（models.py:6169）、precompute/recursive 字段属性、
+    Properties 字段（fields.py:3313）
+  - 服务器动作 state 新增 webhook（ir_actions.py:494）
+  - binding_view_types 默认值已是 'list,form'（虽视图根标签仍 <tree>）
+  不变：<tree> 根标签（<list> 0 处）、kanban-box、oe_chatter div、
+  groups_id、numbercall/doall、_sql_constraints、无 Domain 类、无 env._
+
+2.5 Odoo 18（Python 3.10+）【ORM 清理分水岭】
+--------------------------------------------------------------------------------
+  新增/切换：
+  - <tree> → <list>（全 addons 0 处 tree、390 文件 list）；view_mode
+    写 "list,form"
+  - kanban 模板 t-name="card" 全面替代 kanban-box
+  - <chatter/> 标签（79 个视图文件；oe_chatter div 仅 1 处残留）
+  - name_get 移除（_compute_display_name 成唯一方案）
+  - 统一权限 API：check_access / has_access / _filtered_access
+    （models.py:4424/4441/4518），旧 check_access_rights/rule 弃用
+  - env._() 翻译方法出现（api.py:788）
+  - ir.cron numbercall/doall 删除
+  - AbstractModel = BaseModel 别名（models.py:7449，19 又拆回独立类）
+  - ValidationError 继承 UserError（18 特有，后续版本改回）
+  不变：groups_id、_sql_constraints、read_group 未弃用、fa-* 图标、
+  target 含 inline、无 Domain 类
+
+2.6 Odoo 19（Python 3.10+，PG 13+）【ORM 包化 + Domain】
+--------------------------------------------------------------------------------
+  新增：
+  - ORM 拆分为 odoo/orm/ 包（models/fields/api 变再导出壳）
+  - Domain 类（odoo/orm/domains.py）：Domain.AND/OR/TRUE/FALSE、
+    & | ~ 组合、filtered() 接受 Domain
+  - models.Constraint / Index / UniqueIndex 替代 _sql_constraints
+  - MIN_PG_VERSION=13 常量与启动校验
+  - fetch()/search_fetch() 显式预取、env.transaction、env.tz
+  - @api.private / @api.readonly；@api.returns 移除
+  - act_window：groups_id → group_ids；target 移除 inline；
+    fa-* 图标仍在
+  - res.groups：category_id → privilege_id（权限域）
+  - 公共 read_group 标记弃用（orm/models.py:2755）
+  - toggle_active 标记弃用（action_archive/unarchive 并存）
+  - SUPERUSER_ID 从 odoo/api.py 移除（用 env.su）
+  - 旧权限方法 check_access_rights/rule 仍并存（20 才删）
+
+2.7 Odoo 20（Python 3.12+，PG 16+）【安全体系重组】
+--------------------------------------------------------------------------------
+  新增：
+  - 安全体系：ir.rule → ir.access；ir.model.access.csv →
+    ir.access.csv（perm 四列 → operation 一列 r/w/c/u + domain 列）
+  - 看板独立 <card> 视图类型 + kanban card_id 引用
+  - _explanation 模型属性、models.CachedModel、base 内置 website
+    （env.website）
+  - 公共 read_group 新签名回归（models.py:1932）
+  - odoo/http/ 包化、odoo/osv/ 移除、新 odoo/logging.py
+  - 图标体系切换：fa-* → 新图标名（edit_square/payments/...）+
+    icon_class="oi-*"
+  移除：
+  - toggle_active、check_access_rights/check_access_rule/
+    check_field_access_rights/_filter_access_rules、
+    _check_recursion、copy_translations 等内部方法
+  - 环境门槛：Python 3.12~3.14、PostgreSQL 16+
+
+================================================================================
+三、Python（ORM）主题对照表【主索引】
+================================================================================
+
+  主题              14        16        17        18        19        20
+  ----------------- --------- --------- --------- --------- --------- ---------
+  显示名 name_get   标准      标准      弃用      移除      移除      移除
+  _compute_display  已有      已有      标准      标准      标准      标准
+  _name
+  视图钩子          fields_   弃用      移除→     _get_view 同左      同左
+                    view_get  (后期构   _get_view
+                    (移除@17) 建已有    (ir_ui_
+                              get_view) view.py)
+  分组聚合          read_     read_     _read_    同17      _read_    _read_
+                    group旧   group旧   group新签 同左      group新签 group新签
+                    签名      签名      名+旧并存           名；公共  名；公共
+                                        read_group          read_groupread_
+                                                            弃用      group新签
+                                                                      名回归
+  x2m 写值          元组      Command   Command   Command   orm/      同19
+                    (0,0,{})  fields.py fields.py fields.py commands.py
+                              :3965     :4083     :4238
+  Domain 类         无        无        无        无        orm/      同19
+                    (osv.expr (osv.expr (osv.expr (docstring domains.py
+                    ession)   ession)   ession)   提及而已)
+  约束              _sql_     _sql_     _sql_     _sql_     models.   同19
+                    constrai  constrai  constrai  constrai  Constraint
+                    nts 元组  nts       nts       nts       /Index/
+限                    元组      元组      元组      元组      UniqueIndex
+  权限检查          check_    同14      同14      check_    两套并存  仅 check_
+                    access_                       access/   (旧弃用)  access/
+                    rights/                       has_                has_
+                    rule                          access+             access+
+                                                  旧弃用              _filtered_
+                                                                      access
+  翻译              from      同14      同14      env._()   env._()   env._()
+                    odoo      (模块级_)           出现      普及      普及
+                    import _
+  归档              toggle_   +action_  三者并存  同17      toggle_   仅 action_
+                    _active   archive             同左      _active   archive/
+                                                            弃用      unarchive
+  装饰器差异        无        +ondelete (后期构   同16      +private  同19
+                    ondelete; 建；官     官方17    官方17
+                    @api.one/ 版15起)   起        起
+                    multi 已删
+  @api.returns      有        有        有        有        移除      移除
+  SUPERUSER_ID      api.py    api.py    api.py    api.py    移除      移除
+                    :952      :3处      :3处      :3处      (env.su)
+  字段 index        True/     +字符串   同16      同16      同16      同16
+                    False     'btree_not
+                              _null'/
+                              'trigram'
+  precompute        无        (后期构   官方17    有        有        有
+                              建后移植)
+  Properties 字段   无        (后期构   官方17    有        有        有
+                              建后移植)
+  recursive 属性    无        无        17 新     有        有        有
+  记录集 grouped()  无        无        17 新     有        有        有
+  fetch/search_     无        无        无        无        19 新     有
+  fetch
+  env.website       无        无        无        无        无        20 新
+  with_company      有        有        有        有        有        有
+  ORM 源码位置      odoo/     同14      同14      同14      odoo/orm/ 同19
+                    models.py                               包
+  CachedModel       无        无        无        无        无        20 新
+  _explanation      无        无        无        无        无        20 新
+
+================================================================================
+四、XML 主题对照表【主索引】
+================================================================================
+
+  主题              14        16        17        18        19        20
+  ----------------- --------- --------- --------- --------- --------- ---------
+  列表根标签        <tree>    <tree>    <tree>    <list>    <list>    <list>
+  view_mode         tree,form tree,form tree,form list,form list,form list,form
+  attrs=/states=    使用      使用      移除      移除      移除      移除
+                                        (直接表   同17      同17      同17
+                                        达式)
+  column_invisible  无        无        17 新     有        有        有
+  列表 <header>     无        无        17 新     有        有        有
+    按钮区
+  chatter           oe_       oe_       oe_       <chatter/>同19      同19
+                    chatter   chatter   chatter   标签
+                    div       div       div
+  kanban 卡片模板   t-name=   t-name=   t-name=   t-name=   同18      同18
+                    kanban-   kanban-   kanban-   card
+                    box       box       box
+  看板独立          无        无        无        无        无        <card>
+  <card> 视图                                               (ir_ui_   视图类型
+                                                            view 无)  +card_id
+  qweb 输出         t-esc     t-esc/    t-out     同17      同17      同17
+                    (t-raw)   t-out
+  邮件模板插值      jinja     {{ }}     {{ }}     {{ }}     {{ }}     {{ }}
+                    ${obj.x}  inline    同左
+  act_window 权限   groups_id groups_id groups_id groups_id group_ids 同19
+  字段
+  act_window        不可写    不可写    不可写    不可写    只读      同19
+  .views 字段       (compute  (compute  (compute  (compute  compute+
+                    )用view_  )用view_  )用view_  )用view_  view_id/
+                    _ids      _ids      _ids      _ids      view_ids
+  act_window        current/  +inline   同16      同16      移除      同19
+  .target           new/full                      (inline   inline
+                    screen                        设置页用)
+  ir.cron           numbercall同14      numbercall移除     同18      同18
+                    /doall              /doall
+  paperformat 模型  report.   report.   report.   report.   report.   report.
+                    paperformat(全版本相同，14~20 无变化)
+  res.groups 分类   category_ category_ category_ category_ privilege 同19
+                    _id       _id       _id       _id       _id
+  前端资源          XML       manifest  manifest  manifest  manifest  manifest
+                    <template 'assets'  'assets'  'assets'  'assets'  'assets'
+                    assets_   键        键        键        键        键
+                    backend">
+  模型访问 CSV      ir.model. 同14      同14      同14      同14      ir.
+                    access.                                           access.
+                    csv                                               csv
+                    (perm 4列 (perm 4列 (perm 4列 (perm 4列 (perm 4列 (operation
+                    )         )         )         )         )         一列+
+                                                                      domain)
+  记录规则          ir.rule   ir.rule   ir.rule   ir.rule   ir.rule   ir.access
+                    XML       XML       XML       XML       XML       (CSV
+                                                                (19 共104 domain 列
+                                                                文件)     762 条)
+  图标              fa-*      fa-*      fa-*      fa-*      fa-*      新图标名
+                                                            (19 仍    (edit_
+                                                            fa-*)     square 等)
+  服务器动作        code/     同14      +webhook  同17      同17      同17
+  .state            object_             (无
+                    create/             condition
+                    write/multi         字段)
+  gantt/map/cohort  企业版    企业版    企业版    企业版    企业版    企业版
+                    (社区无)  (社区无)  (社区无)  (社区无)  (社区无)  (社区无)
+
+================================================================================
+五、既有文档勘误（以本次全源码核对为准）
+================================================================================
+
+  以下条目纠正 odoo19/20 用法文档及《odoo19与odoo20版本差异介绍》中
+  的版本归属错误（当时仅对比 19/20 两版，边界推断有误）：
+
+  1. <chatter/> 标签【19 文档标"19新"】→ 实为 18 引入
+     （18 sale_order_views.xml:825 起 79 个视图文件；17 仍 oe_chatter div）
+  2. attrs=/states= 移除【19 文档标"19 变化"】→ 实为 17 移除
+     （16 sale 视图 51 处 attrs=，17 全 addons 0 处）
+  3. name_get() 移除【19 文档标"19 移除"】→ 17 弃用、18 移除
+     （17 models.py:1677 带 DeprecationWarning；18 全 odoo/ 无定义）
+  4. ir.cron numbercall/doall 删除【19 文档标"19 删除"】→ 实为 18 删除
+     （17 ir_cron.py 7 处命中，18 为 0）
+  5. paperformat 模型名 ir.paperformat → report.paperformat【19 文档
+     标"19 变化"】→ 不成立：14~20 全部为 report.paperformat，
+     六版源码均无 ir.paperformat
+  6. env._() 翻译【19 文档标"19 新"】→ 实为 18 出现（18 api.py:788），
+     19 普及（339→689 文件）
+  7. 列表 <header> 按钮区【20 文档标"20新"】→ 实为 17 引入
+     （17 sale_order_views.xml:124；16 树视图无 header）
+  8. sample="1"【19 文档称 sample_data→sample 是 19 变化】→ 不成立：
+     14 即用 sample="1"（odoo14 sale_views.xml）
+  9. 公共 read_group()【19 文档称"已弃用"暗示 19 才引入新签名】→
+     _read_group 新签名 17 已引入；19 只是弃用公共 read_group；
+     20 公共 read_group 以新签名回归
+  10. 统一权限 API check_access/has_access【19 文档标"19 新"】→
+      实为 18 引入（18 models.py:4424/4441，旧方法同时弃用），19 并存，
+      20 才移除旧方法
+  11. act_window 的 views 字段只读【19 文档标"19"】→ 14~18 一贯为
+      compute，一直用 view_ids 绑定
+  12. odoo19用法.txt 第八章 _read_group 签名漏 having 参数
+      （17/19/20 源码签名均含 having）
+  13. @api.one/@api.multi【常被误以为存续到 15/16】→ 14 已物理删除
+
+================================================================================
+六、跨版本迁移检查清单（目标：20）
+================================================================================
+
+6.1 环境门槛
+--------------------------------------------------------------------------------
+  [ ] Python：14(3.6)/16(3.7) → 17/18/19 需 3.10+，20 需 3.12+
+  [ ] PostgreSQL：19 需 13+（MIN_PG_VERSION 启动校验），20 需 16+
+  [ ] SUPERUSER_ID 导入（14~18 可用）→ 19 起改 env.su / with_user
+
+6.2 Python 代码（按 grep 排查，命中即需改写）
+--------------------------------------------------------------------------------
+  [ ] name_get（14~16 常用）→ _compute_display_name（17 弃用/18 移除）
+  [ ] fields_view_get（14）→ get_view/_get_view（17 移除前者）
+  [ ] _sql_constraints（14~18）→ models.Constraint/Index/UniqueIndex（19+）
+  [ ] read_group 旧签名（14~16）→ _read_group(domain, groupby,
+      aggregates, having, ...)（17+）
+  [ ] x2m 元组 (0,0,{})/(4,id)（14）→ Command 类（15+；
+      19 起从 odoo.fields 或 odoo 导入，实现移至 odoo/orm/commands.py）
+  [ ] osv.expression 组域（14~18）→ Domain 类（19+）
+  [ ] check_access_rights / check_access_rule（14~19）→
+      check_access(operation) / has_access(operation) /
+      _filtered_access(operation)（18 引入，20 移除旧方法）
+  [ ] @api.returns（14~18）→ 19 移除，直接返回记录集
+  [ ] toggle_active（14~19）→ action_archive / action_unarchive
+      （20 移除 toggle_active）
+  [ ] self._cr / self._uid / self._context（14~18 可用）→
+      self.env.cr / env.uid / env.context（19 起弃用前者）
+  [ ] env.reset() → env.transaction.reset()（19+）
+  [ ] 翻译：14~17 模块级 _；18 起 env._() 推荐（旧法仍可用）
+  [ ] force_company context 键 → with_company()（14 起已有）
+  [ ] odoo.osv 导入（20 移除 osv 包）；odoo.http 内部符号（20 包化）
+  [ ] ValidationError 是否依赖 18 的 UserError 继承关系（19 起独立）
+
+6.3 XML / 权限文件
+--------------------------------------------------------------------------------
+  [ ] <tree> → <list>；view_mode "tree,form" → "list,form"（18）
+  [ ] attrs="{'invisible': [...]}" / states= → 直接表达式
+      invisible="state != 'draft'"（17 移除 attrs）
+  [ ] oe_chatter div 三字段 → <chatter/>（18）
+  [ ] kanban t-name="kanban-box" → t-name="card"（18）
+  [ ] ir.cron 删除 numbercall/doall 字段（18）
+  [ ] act_window groups_id → group_ids（19）；target=inline 移除（19）
+  [ ] res.groups category_id → privilege_id（19）
+  [ ] 前端资源 XML <template assets_backend> → manifest 'assets'（15）
+  [ ] 邮件模板 jinja ${} → {{ }}（15）
+  [ ] qweb t-esc/t-raw → t-out（15+）
+  [ ] fa-* 图标 → 新图标名 + icon_class（20）
+  [ ] ir.rule XML → ir.access / CSV domain 列（20）
+  [ ] ir.model.access.csv → ir.access.csv，perm 四列 → operation 列（20）
+  [ ] 17 起可用：column_invisible、列表 <header> 按钮区、
+      invisible 内 Python 表达式（含 context_today()/uid 等）
+  [ ] 20 可选：看板拆独立 <card> 视图
+
+6.4 16 后期构建使用者注意
+--------------------------------------------------------------------------------
+  本地 16 构建（2024-11）含 get_view/_get_view、@api.ondelete、
+  precompute、Properties 后移植；部署到官方 16.0 GA 或升级时这些
+  写法需回退或确认目标版本支持。
+
+================================================================================
+附录 A：十二份用法文档清单
+================================================================================
+
+  版本   Python 文档                      XML 文档
+  ------ -------------------------------- --------------------------------
+  14     odoo14/odoo14用法.txt (690行)    odoo14/odoo14xml用法.txt (700行)
+  16     odoo16/odoo16用法.txt (700行)    odoo16/odoo16xml用法.txt (694行)
+  17     odoo17/odoo17用法.txt (697行)    odoo17/odoo17xml用法.txt (700行)
+  18     odoo18/odoo18用法.txt (700行)    odoo18/odoo18xml用法.txt (700行)
+  19     odoo19/odoo19用法.md             odoo19/odoo19xml用法.md
+  20     odoo20/odoo20用法.txt (1127行)   odoo20/odoo20xml用法.txt (1778行)
+
+  相关：odoo版本/odoo19与odoo20版本差异介绍.txt（19v20 专题，含本章
+  勘误前的版本归属，以本文第五章为准）；
+  odoo16/odoo规范手册/用法汇总/*.md、odoo18/文件手册/用法汇总/*.md
+  为各项目简要版知识库。
+
+================================================================================
+附录 B：各版本源码速览（深入阅读入口）
+================================================================================
+
+  14  odoo/models.py（BaseModel 全集）、odoo/fields.py、odoo/api.py、
+      odoo/addons/base/models/；单文件形态与 16~18 一致
+  16  同 14 结构；odoo/fields.py 内含 Command(:3965)
+  17  sources17/odoo/models.py（_read_group:1857、name_get:1677、
+      grouped:6169）；sources17/odoo/addons/base/models/ir_ui_view.py
+      （get_view 链）
+  18  odoo/models.py（check_access:4424、_compute_display_name:1788、
+      _sql_constraints:609）；odoo/fields.py（Command:4238）
+  19  odoo/orm/ 包（models/domains/commands/table_objects/
+      environments/decorators）；odoo/upgrade_code/ 版本升级脚本
+  20  odoo/orm/ 包 + odoo/http/ 包；odoo/addons/base/models/
+      ir_access.py:66（ir.access）；odoo/fields/__init__.py
+      （Command/Date/Domain 再导出）
+
+================================================================================
+附录 C：关键结论验证命令（<r> 为各版源码根，见文首"源码位置"）
+================================================================================
+
+  # 版本与环境
+  grep -h "version_info = \|MIN_PY_VERSION\|MIN_PG_VERSION" <r>/odoo/release.py <r>/odoo/__init__.py
+
+  # 显示名边界（14/16 有 name_get，17 弃用，18+ 无）
+  grep -c "def name_get" <r>/odoo/models.py          # 14:1 16:1 17:1 18:0
+
+  # attrs 移除边界（16 有 17 无）
+  grep -rc 'attrs=' <r>/addons/ --include=*.xml | grep -vc ':0'
+
+  # tree→list 边界（17 有 18 无）
+  grep -c '<tree' <r>/addons/sale/views/sale_order_views.xml
+
+  # chatter 标签边界（17 div，18 标签）
+  grep -c '<chatter' <r>/addons/sale/views/sale_order_views.xml
+
+  # numbercall 边界（17 有 18 无）
+  grep -c numbercall <r>/odoo/addons/base/models/ir_cron.py 2>/dev/null \
+    || grep -c numbercall <r>/addons/base/models/ir_cron.py
+
+  # Domain 类边界（19 起有 odoo/orm/domains.py）
+  ls <r>/odoo/orm/domains.py 2>/dev/null
+
+  # env._ 边界（18 起有）
+  grep -c "def _(" <r>/odoo/api.py
+
+  # SUPERUSER_ID 边界（18 有 19 无）
+  grep -c SUPERUSER_ID <r>/odoo/api.py
+
+  # 权限体系（19 有 ir.rule 20 无；19 ir.model.access.csv 20 ir.access.csv）
+  grep -rl 'model="ir.rule"' <r>/addons/ | wc -l
+  find <r>/addons -name 'ir.access.csv' | wc -l
+
+  # 图标边界（19 fa-*，20 新图标）
+  grep -o 'icon="[^"]*"' <r>/addons/sale/views/sale_order_views.xml | head -3
+
+================================================================================
+（完）
+本文档基于六个本地源码仓库与十二份用法文档交叉验证整理，
+如与源码不一致，以源码为准。
+================================================================================
