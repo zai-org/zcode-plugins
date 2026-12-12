@@ -1,0 +1,16 @@
+{
+  "name": "landlord-lease-helper",
+  "version": "1.0.2",
+  "description": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
+  "author": {
+    "name": "WebQuest",
+    "email": "nguyenhathi218@gmail.com",
+    "url": "https://webquest.site/plugins/landlord-lease-helper"
+  },
+  "skills": "./skills/landlord-lease-helper",
+  "mcpServers": "./.mcp.json",
+  "description_i18n": {
+    "en": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
+    "zh-CN": "协助房东核查租约缺失条款、精准计算逾期滞纳金与按日折算租金，并起草专业清晰的续租与催缴通知。"
+  }
+}

@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -592,7 +595,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +620,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +649,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +678,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +707,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +736,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +765,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +794,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +823,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +852,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +937,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1455,6 +1480,209 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "plumber-quote-builder",
+      "source": "./external_plugins/plumber-quote-builder",
+      "displayName": "Plumber Quote & Bid Builder",
+      "description": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
+      "description_i18n": {
+        "en": "Build accurate itemized plumbing job estimates with labor hours, parts markup, tax, deposit split, scope exclusions, and client-ready proposal checklists.",
+        "zh-CN": "精准核算水暖维修与安装工时、材料加价、税费与定金比例，快速生成带范围与免责条款的客户报价单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/plumber-quote-builder"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/plumber-quote-builder/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "plumbing-quote",
+        "contractor-estimate",
+        "plumber-bid",
+        "job-costing",
+        "home-service"
+      ],
+      "examplePrompts": [
+        "Estimate a 50-gallon water heater replacement: 4.5 hrs at $115/hr, $775 in parts, 20% markup, 8% tax, 30% deposit.",
+        "Draft a clear client-ready plumbing quote for repiping a bathroom with scope exclusions.",
+        "Compare a drain snaking repair option vs. main line hydro-jetting with itemized pricing."
+      ]
+    },
+    {
+      "name": "hvac-quote-calculator",
+      "source": "./external_plugins/hvac-quote-calculator",
+      "displayName": "HVAC Quote & Load Estimator",
+      "description": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
+      "description_i18n": {
+        "en": "Prepare accurate HVAC repair, coil cleaning, thermostat, and replacement quotes with itemized labor, parts markup, tax, deposit terms, and commissioning checklists.",
+        "zh-CN": "为暖通空调维修、盘管清洗与设备更换计算分项人工、配件加价、税费与定金，并附调试检查清单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/hvac-quote-calculator"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hvac-quote-calculator/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "hvac-quote",
+        "hvac-estimate",
+        "air-conditioning-bid",
+        "contractor-pricing",
+        "field-service"
+      ],
+      "examplePrompts": [
+        "Calculate an HVAC coil cleaning quote: 3 hrs at $130/hr, 2 bottles cleaner at $32, MERV-13 filter $48, 15% markup, 7.5% tax.",
+        "Price a 3-ton heat pump installation with itemized labor, equipment, line set, markup, and 40% deposit.",
+        "Draft a seasonal AC tune-up and capacitor replacement proposal for a homeowner."
+      ]
+    },
+    {
+      "name": "cleaning-quote-estimator",
+      "source": "./external_plugins/cleaning-quote-estimator",
+      "displayName": "Cleaning Quote & Bid Helper",
+      "description": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
+      "description_i18n": {
+        "en": "Price residential deep cleans, move-out turnovers, and commercial janitorial bids with crew hours, supply costs, markup, tax, deposit terms, and room-by-room checklists.",
+        "zh-CN": "为家庭深度保洁、退租清洁与商业保洁核算团队工时、耗材加价、税费与预约定金，并生成分区域验收清单。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/cleaning-quote-estimator"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cleaning-quote-estimator/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "cleaning-quote",
+        "janitorial-bid",
+        "house-cleaning-estimate",
+        "maid-service-pricing",
+        "commercial-cleaning"
+      ],
+      "examplePrompts": [
+        "Price a move-out deep clean: 6 crew-hours at $55/hr, eco cleaning supplies $28, oven degreaser $14, 15% markup, 7% tax, 25% deposit.",
+        "Estimate a monthly commercial office janitorial visit for a 3-person crew with clear exclusions.",
+        "Build a post-construction cleaning quote with itemized labor, HEPA filter supplies, and booking deposit."
+      ]
+    },
+    {
+      "name": "handyman-estimate-pro",
+      "source": "./external_plugins/handyman-estimate-pro",
+      "displayName": "Handyman Bid & Quote Pro",
+      "description": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
+      "description_i18n": {
+        "en": "Bundle multi-task handyman punch lists, drywall repairs, carpentry, and general contractor bids with exact labor, materials markup, tax, deposit split, and scope terms.",
+        "zh-CN": "面向多任务维修清单与家装零工报价，精准计算工时、五金辅料加价、税费与定金尾款，附清晰变更单条款。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/handyman-estimate-pro"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/handyman-estimate-pro/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "handyman-estimate",
+        "contractor-bid",
+        "punch-list-quote",
+        "home-repair-pricing",
+        "job-quote"
+      ],
+      "examplePrompts": [
+        "Price a handyman punch list: 5 hours at $85/hr, drywall mud & tape $34, interior paint $52, trim boards $48, 20% markup, 8% tax, 25% deposit.",
+        "Build an itemized deck board repair and railing tightening quote for a homeowner.",
+        "Estimate mounting 3 TVs and repairing 2 interior doors with labor, anchors, and clear scope exclusions."
+      ]
+    },
+    {
+      "name": "landlord-lease-helper",
+      "source": "./external_plugins/landlord-lease-helper",
+      "displayName": "Landlord Lease & Fee Helper",
+      "description": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
+      "description_i18n": {
+        "en": "Audit residential lease drafts for missing clauses, calculate exact late fees and prorated rent, and draft polite, clear landlord notices and renewal letters.",
+        "zh-CN": "协助房东核查租约缺失条款、精准计算逾期滞纳金与按日折算租金，并起草专业清晰的续租与催缴通知。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/landlord-lease-helper"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/landlord-lease-helper/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "landlord-lease",
+        "rental-agreement",
+        "late-fee-calculator",
+        "tenant-notice",
+        "property-management"
+      ],
+      "examplePrompts": [
+        "Calculate the total due for $2,200/mo rent that is 6 days past the grace period with a $50 flat fee plus $10/day.",
+        "Audit my residential lease summary for missing clauses on subletting, maintenance, and security deposit return.",
+        "Draft a polite 60-day lease renewal notice with a $75 monthly rent adjustment."
+      ]
+    },
+    {
+      "name": "rental-roi-calculator",
+      "source": "./external_plugins/rental-roi-calculator",
+      "displayName": "Rental ROI & Cap Rate Audit",
+      "description": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
+      "description_i18n": {
+        "en": "Evaluate residential and small multi-family rental deals with deterministic NOI, Cap Rate, Cash-on-Cash ROI, 1% Rule screening, and operating expense stress checks.",
+        "zh-CN": "精准测算投资房产年净营运收入（NOI）、资本化率（Cap Rate）、现金回报率与 1% 法则，并排查运营成本遗漏。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/rental-roi-calculator"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/rental-roi-calculator/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "rental-roi",
+        "cap-rate",
+        "cash-flow-calculator",
+        "real-estate-investing",
+        "landlord-accounting"
+      ],
+      "examplePrompts": [
+        "Audit a $260,000 duplex earning $2,750/mo rent with $890/mo operating expenses and $52,000 down payment.",
+        "Check if a $320,000 single-family rental at $2,600/mo rent and $950/mo expenses meets the 1% rule and compute its Cap Rate.",
+        "Calculate NOI and Cash-on-Cash ROI for a $195,000 rental with $1,900/mo rent, $680/mo expenses, and $45,000 cash invested."
+      ]
+    },
+    {
+      "name": "tenant-screening-guide",
+      "source": "./external_plugins/tenant-screening-guide",
+      "displayName": "Landlord Move-In & Proration",
+      "description": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",
+      "description_i18n": {
+        "en": "Streamline Fair Housing-compliant tenant screening checklists, move-in walkthrough templates, and exact prorated first-month rent calculations for residential landlords.",
+        "zh-CN": "为房东提供公平住房合规的租客筛选标准、入住验房清单，以及 28/30/31 天精确按日折算首月租金计算。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "WebQuest",
+        "url": "https://webquest.site/plugins/tenant-screening-guide"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tenant-screening-guide/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "tenant-screening",
+        "rent-proration",
+        "move-in-checklist",
+        "landlord-onboarding",
+        "rental-application"
+      ],
+      "examplePrompts": [
+        "Calculate prorated move-in rent for 17 occupied days in a 31-day month at $2,150/month, plus a move-in checklist.",
+        "Create an objective, Fair Housing-friendly tenant screening rubric for income, credit, and rental history verification.",
+        "Compute prorated rent for moving in on the 10th of a 30-day month at $1,800/mo and itemize move-in funds due."
+      ]
     }
   ]
 }

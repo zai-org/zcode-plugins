@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cleaning-quote-estimator": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/cleaning-quote-estimator?source=zcode"
+    }
+  }
+}

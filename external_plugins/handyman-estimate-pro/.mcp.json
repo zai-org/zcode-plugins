@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "handyman-estimate-pro": {
+      "type": "streamable-http",
+      "url": "https://webquest.site/api/mcp/handyman-estimate-pro?source=zcode"
+    }
+  }
+}
