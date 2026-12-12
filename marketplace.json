@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -354,7 +357,9 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/hexin",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hexin/icon.png"
@@ -382,7 +387,9 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/wind",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wind/icon.png"
@@ -410,7 +417,9 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tianyancha/icon.png"
@@ -440,7 +449,9 @@
         "zh-CN": "SEC"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/sec-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
@@ -505,7 +516,9 @@
         "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/finance-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance-search/icon.png"
@@ -592,7 +605,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -615,7 +630,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -642,7 +659,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -669,7 +688,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -696,7 +717,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -723,7 +746,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -750,7 +775,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -777,7 +804,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -804,7 +833,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -831,7 +862,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -914,7 +947,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1454,6 +1489,46 @@
           "用这两张正面和左侧视角图生成一个白模",
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
+      }
+    },
+    {
+      "name": "malo-browser",
+      "source": "./external_plugins/malo-browser",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/malo-browser/icon.png",
+      "description": "Agent browser runtime and scripted web demo tool: a daemon hands out port leases with isolated, profile-backed browser sessions that agents drive through 27 session tools (snapshots with iframe content, typed input, one-shot credential login, network capture, and a watch window that can show the page to a human without stealing focus), plus a visible Electron stage, hidden 1080p30 recording with evidence files, a director console and a loopback control API.",
+      "description_i18n": {
+        "en": "Agent browser runtime and scripted web demo tool: a daemon hands out port leases with isolated, profile-backed browser sessions that agents drive through 27 session tools (snapshots with iframe content, typed input, one-shot credential login, network capture, and a watch window that can show the page to a human without stealing focus), plus a visible Electron stage, hidden 1080p30 recording with evidence files, a director console and a loopback control API.",
+        "zh-CN": "agent 浏览器运行时兼脚本化网页演示工具：守护进程按端口发放租约，提供隔离且可复用登录态的 session，agent 用 27 个 session 工具驱动（含 iframe 内容的快照、逐字输入、一次性凭据登录、网络抓包，以及可在不抢焦点前提下把页面显示给人的 watch 窗口）；另有可见的 Electron 演示舞台、无头 1080p30 录制与证据文件、导演控制台与本地控制 API。"
+      },
+      "version": "0.5.0",
+      "author": {
+        "name": "Lumos-789",
+        "url": "https://github.com/Lumos-789"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "agent-browser",
+        "browser-automation",
+        "electron",
+        "browser",
+        "agent",
+        "daemon",
+        "demo",
+        "recording"
+      ],
+      "examplePrompts": [
+        "Start the malo-browser agent runtime and open an isolated session on a page",
+        "起一下 malo 浏览器，开一个隔离会话打开这个网页并把页面结构读出来"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "起一下 malo 浏览器，开一个隔离会话打开这个网页并把页面结构读出来",
+          "用 malo 把这个网页的操作录成一段高清视频，并给我证据文件"
+        ]
+      },
+      "displayName": "Malo Browser",
+      "displayName_i18n": {
+        "zh-CN": "马喽浏览器"
       }
     }
   ]
