@@ -1455,6 +1455,49 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "rewords-ai",
+      "source": "./external_plugins/rewords-ai",
+      "displayName": "ReWords AI",
+      "displayName_i18n": {
+        "en": "ReWords AI",
+        "zh-CN": "ReWords AI 图片改字"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/rewords-ai/icon.png",
+      "description": "Edit, translate, remove, and extract text inside finished images via ReWords AI Remote MCP while preserving original fonts, lighting, and backgrounds.",
+      "description_i18n": {
+        "en": "Edit, translate, remove, and extract text inside finished images via ReWords AI Remote MCP while preserving original fonts, lighting, and backgrounds.",
+        "zh-CN": "通过 ReWords AI 远程 MCP 无痕修改、翻译、擦除与提取图片中的文字，高度保留原有字体、光影与背景，并附带交互式原图/改后对比预览。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "ReWords AI",
+        "url": "https://rewordsai.app"
+      },
+      "category": "productivity",
+      "keywords": [
+        "rewords-ai",
+        "image-text-editor",
+        "image-translator",
+        "ocr",
+        "replace-text-in-image",
+        "remove-text-from-image",
+        "localization",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Replace '8:00 PM' with '7:00 PM' in https://rewordsai.app/images/cases/sign-before.jpg while keeping the original font and background.",
+        "Translate all visible text in https://rewordsai.app/images/cases/store-before.jpg into English.",
+        "Extract all visible text lines from https://rewordsai.app/images/extract-invoice-before.jpg via free OCR."
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "把 https://rewordsai.app/images/cases/sign-before.jpg 里的 8:00 PM 改成 7:00 PM，保留原有字体和背景。",
+          "把 https://rewordsai.app/images/cases/store-before.jpg 里的文字全部翻译成中文。",
+          "免费提取 https://rewordsai.app/images/extract-invoice-before.jpg 图片里的所有文字。"
+        ]
+      }
     }
   ]
 }

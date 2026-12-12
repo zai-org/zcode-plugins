@@ -2551,5 +2551,14 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "rewords-ai",
+    "icon": "rewords-ai/icon.png",
+    "source": "Official ReWords AI brand mark (https://rewordsai.app/logo.svg)",
+    "homepage": "https://rewordsai.app",
+    "mimeType": "image/png",
+    "sha256": "eccae18ccd0116bffbda3bb1fbe3aa36e6526dff7cee9264918e133dfaa4115a",
+    "transformation": "Official SVG brand mark rendered to 512x512 full-bleed #D97706 square PNG with white glyph; no baked corner radius"
   }
 ]
