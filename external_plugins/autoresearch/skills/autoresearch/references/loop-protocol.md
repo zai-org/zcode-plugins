@@ -9,7 +9,8 @@ The complete, unambiguous contract for one experiment iteration and its failure 
 3. **Modify**: exactly one logical change, inside the agreed scope. No unrelated edits: a mixed diff makes keep/discard meaningless.
 4. **Run**: `run_experiment`. Only `.auto/measure.sh` runs when it exists. Timeout default 600s.
 5. **Decide**: compare the returned `metric` against the **current best** (the `best` field in the log result — the ratchet line; the segment `baseline` only seeds it before the first keep):
-   - **improved (beats the current best)** → `log_experiment` `status:"keep"`. The tool auto-commits (`experiment: <desc>` + Result JSON). The audit enforces this exactly: a keep that does not beat the current best is rejected, and so is a discard whose metric beats it.
+   - **improved (beats the current best)** → `log_experiment` `status:"keep"`. The tool auto-commits (`experiment: <desc>` + Result JSON). The audit enforces this exactly: a keep that does not beat the current best is rejected, and an improved result needs evidence to discard.
+   - **improved but over a secondary cost limit** → retry the rejected log with `status:"discard"` and the same `constraints` before running again. The server verifies the overrun and rolls back. Do not claim a checks failure.
    - **equal or worse** → `status:"discard"`. Working tree is reverted, `.auto/` survives. A run between the baseline and the current best is still a discard — it improves on the baseline but not on the champion.
    - **exit_code ≠ 0 / timed_out with nothing measured** → `status:"crash"` (metric null). Same revert. If the benchmark printed a valid `METRIC` line before dying, the tool rejects `crash` ("measured something") — log the observed value as `discard`/`keep` instead.
    - **checks.failed** → `status:"checks_failed"`. Same revert; never keep.
@@ -33,6 +34,14 @@ A fresh segment is the moment of maximum freedom — and the easiest to waste on
 The prefixes are an advisory convention: the tools never validate them, and untagged hypotheses are legal — but they are invisible to the shallow-streak reminder in the `idea-rotator` example hook.
 
 ## Noise
+
+- To review suspected outliers, append `--omit RUN REASON` to `scripts/pareto.ts` after secondary objectives. Compare both frontiers before retesting. This does not invalidate a keep.
+
+- Before logging a costly discard you expect to revisit, prefer `log_experiment.save_attempt` with reviewed files, or save separately with `scripts/attempt.ts save LABEL FILE...` and note the label in ASI. Restore with `scripts/attempt.ts restore LABEL` on a clean tree, inspect and remeasure.
+
+- For a disputed gain, use `scripts/verify-pair.ts BASE CANDIDATE METRIC lower|higher` with matching prepared directories. Report wins, ties, losses and median gain separately from segment confidence.
+
+- Inspect `repeat_summary.failed` and `missing` before claiming an improvement. Check individual `runs` and rerun an incomplete comparison. Within-candidate `mad` describes spread, not significance. Logged `repetitions` preserve the evidence.
 
 - **Re-measure with `repeat`**: if the metric is noisy (variance within ~10% of the delta you're chasing), call `run_experiment` with `repeat: 3` and log the returned `median_metric`. Never judge a change on a single sample when the delta is inside the noise band.
 - **Confidence is your calibration**: `log_experiment` returns `confidence` (MAD-based, green/yellow/red). Treat red/yellow improvements as **directional**: you may keep them, but mark them in the description; do not build the next hypothesis on top of a low-confidence gain without re-measuring.

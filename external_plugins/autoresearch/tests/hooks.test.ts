@@ -758,21 +758,20 @@ test("stop-continue allows the stop on plateau convergence (spec: 放行)", () =
   );
 });
 
-test("stop-continue plateau advisory follows the calibrated threshold", () => {
+test("stop-continue deterministic plateau reports no new best regardless of threshold", () => {
   const cwd = tempCwd();
+  // The last five measurements improve by 40% but never beat 10.
   const flat: LedgerEntry[] = [cfgLine];
-  for (let i = 1; i <= 5; i++)
+  for (const [index, metric] of [10, 20, 15, 14, 13, 12].entries())
     flat.push({
       type: "run",
-      run: i,
+      run: index + 1,
       segment: 1,
-      status: "keep",
-      metric: 42,
-      description: `flat ${i}`,
-    } as LedgerRun);
+      status: index === 0 ? "keep" : "noop",
+      metric,
+    });
   seedLedger(cwd, flat);
-  // 0.02% threshold + deterministic bench: the advisory carries the
-  // calibrated numbers and drops the repeat suggestion (2026-11-02 校准)
+  // The percentage threshold only applies to noisy benchmarks.
   writeFileSync(
     join(cwd, ".auto", "config.json"),
     JSON.stringify({ plateauMinImprovement: 0.0002, deterministic: true }),
@@ -782,7 +781,7 @@ test("stop-continue plateau advisory follows the calibrated threshold", () => {
     cwd,
     JSON.stringify({ hook_event_name: "Stop" }),
   );
-  assert.match(stderr, /最近 5 轮改善 < 0\.02%/);
+  assert.match(stderr, /最近 5 轮未刷新最佳值/);
   assert.doesNotMatch(stderr, /repeat:3/);
 });
 

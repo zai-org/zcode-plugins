@@ -187,9 +187,9 @@ test("export_dashboard starts a live server with HTML, ledger and SSE routes", a
   const cwd = tempRepo();
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await s.tool("run_experiment", { command: "bash .auto/measure.sh" });
     // keep requires a real (non-.auto) change since the .auto exclusion fix
     appendFileSync(join(cwd, "code.js"), "// change\n");
+    await s.tool("run_experiment", { command: "bash .auto/measure.sh" });
     await s.tool("log_experiment", {
       status: "keep",
       metric: 42,
@@ -229,22 +229,28 @@ test("SSE broadcasts jsonl-updated after log_experiment (live refresh)", async (
       signal: ctrl.signal,
     });
     const reader = sseRes.body!.getReader();
-    await s.tool("run_experiment", { command: "bash .auto/measure.sh" });
     appendFileSync(join(cwd, "code.js"), "// change\n");
-    await s.tool("log_experiment", {
+    await s.tool("run_experiment", { command: "bash .auto/measure.sh" });
+    const log = await s.tool("log_experiment", {
       status: "keep",
       metric: 42,
       description: "x",
     });
-    const { value } = await Promise.race([
-      reader.read(),
-      new Promise<never>((_, rej) =>
-        setTimeout(() => rej(new Error("no SSE event within 3s")), 3000),
-      ),
-    ]);
-    const text = new TextDecoder().decode(value ?? new Uint8Array());
-    assert.match(text, /jsonl-updated/);
-    ctrl.abort();
+    assert.equal(log.ok, true);
+    // The initial retry directive and event can arrive in separate chunks.
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    try {
+      let text = "";
+      const decoder = new TextDecoder();
+      while (!text.includes("event: jsonl-updated\n")) {
+        const { value, done } = await reader.read();
+        assert.equal(done, false, "SSE stream closed before update");
+        text += decoder.decode(value, { stream: true });
+      }
+    } finally {
+      clearTimeout(timer);
+      ctrl.abort();
+    }
   });
 });
 
@@ -263,12 +269,12 @@ test("workingDir redirects the ledger, benchmark and git to the research dir", a
 
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    // keep requires a real (non-.auto) change in the research dir
+    writeFileSync(join(cwd, "work", "code.js"), "v2\n");
     const run = await s.tool("run_experiment", {
       command: "bash .auto/measure.sh",
     });
     assert.equal(run.metric, 7);
-    // keep requires a real (non-.auto) change in the research dir
-    writeFileSync(join(cwd, "work", "code.js"), "v2\n");
     await s.tool("log_experiment", {
       status: "keep",
       metric: 7,
@@ -635,7 +641,7 @@ test("rebuildHistory: flat runs, latest-config direction, leading runs tolerated
   assert.equal(two.runs.length, 3);
   assert.equal(two.totalRuns, 3);
   assert.equal(two.kept, 3);
-  assert.equal(two.firstMetric, 100);
+  assert.equal(two.firstMetric, 200);
   // the latest config wins for title/direction: higher → 200 is best
   assert.equal(two.config?.name, "b");
   assert.equal(two.bestMetric, 200);
@@ -759,4 +765,57 @@ test("renderer: ledger-sourced segment label is escaped", () => {
   const html = renderDashboard(rebuildHistory(entries));
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;/);
+});
+
+test("mixed units and metrics retain rows but never share a comparison", () => {
+  const config = {
+    type: "config",
+    segment: 1,
+    name: "t",
+    metricName: "time",
+    metricUnit: "ms",
+    direction: "higher",
+  } as const;
+  const run = { type: "run", run: 1, status: "keep", metric: 120 } as const;
+  const history = rebuildHistory([
+    config,
+    run,
+    { ...config, segment: 2, metricName: "score" },
+    run,
+    { ...config, segment: 3, metricName: "score", metricUnit: "pts" },
+    { ...run, metric: 0.95 },
+  ]);
+  assert.equal(history.totalRuns, 3);
+  assert.equal(history.bestMetric, 0.95);
+  assert.equal(history.firstMetric, 0.95);
+  assert.equal(history.confidence, null);
+  for (const html of [renderDashboard(history), renderLiveDashboard(history)]) {
+    assert.match(html, /120<span class="u">ms/);
+    assert.doesNotMatch(html, /<figure class="chart">/);
+    assert.match(html, /仅比较/);
+  }
+});
+
+test("trend summary counts plotted measurements while KPIs count all runs", () => {
+  const a = {
+    type: "config",
+    segment: 1,
+    name: "a",
+    metricName: "time",
+    metricUnit: "ms",
+    direction: "lower",
+  } as const;
+  const r = { type: "run", run: 1, status: "keep", metric: 500 } as const;
+  const h = rebuildHistory([
+    a,
+    r,
+    { ...a, segment: 2, metricName: "duration" },
+    { ...r, metric: 9 },
+    { ...r, run: 2, metric: 8 },
+  ]);
+  assert.equal(h.kept, 3);
+  assert.match(
+    renderDashboard(h),
+    /分段数 <b>1<\/b>.*轮次数 <b>2<\/b>.*保留数 <b>2<\/b>/,
+  );
 });

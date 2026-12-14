@@ -3,7 +3,7 @@
 // share renderBody). Single design-token layer: deep-navy dark-first base,
 // warm-white light override, lava red as the only loud accent.
 import { escapeHtml } from "./html.ts";
-import type { SessionHistory } from "./ledger.ts";
+import { comparable, type SessionHistory } from "./ledger.ts";
 import type { LedgerRun } from "./types.ts";
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
@@ -106,8 +106,7 @@ function renderTrendSvg(
   const direction = history.config?.direction ?? "lower";
   const pts: Array<{ run: LedgerRun; ordinal: number }> = [];
   for (const [i, r] of history.runs.entries()) {
-    if (r.metric != null && Number.isFinite(r.metric))
-      pts.push({ run: r, ordinal: i + 1 });
+    if (comparable(r, history.config)) pts.push({ run: r, ordinal: i + 1 });
   }
   if (pts.length < 2) return "";
   // Both variants are emitted; CSS picks one per viewport. The mobile variant
@@ -338,6 +337,13 @@ function renderBody(
       `<span class="conf-${conf.level}">${verdict}</span> ${conf.confidence.toFixed(2)}× 噪声`,
     );
   }
+  if (
+    history.runs.some(
+      (r) =>
+        r.status !== "crash" && r.metric != null && !comparable(r, current),
+    )
+  )
+    metaParts.push("仅比较与当前指标名称、单位和方向一致的测量");
   if (current) metaParts.push(`分段 ${escapeHtml(String(current.segment))}`);
   const lastRunAt =
     typeof history.lastRunAt === "string" ? history.lastRunAt : null;
@@ -359,7 +365,11 @@ function renderBody(
       label: escapeHtml(r.status),
       cls: "noop",
     };
-    const d = deltaFor(r.metric, history.firstMetric, direction);
+    const metric = r.status === "crash" ? null : r.metric;
+    const d = comparable(r, current)
+      ? deltaFor(metric, history.firstMetric, direction)
+      : null;
+    const unit = r.config?.metricUnit;
     // Grounded-revisit marker: only a positive integer counts; anything
     // else (missing, 0, negative, non-numeric) renders the plain row.
     const revisits = r.asi?.revisits_run;
@@ -379,7 +389,7 @@ function renderBody(
     rows.push(`<div class="run" id="run-${i + 1}" data-status="${r.status === "keep" ? "keep" : r.status === "noop" ? "noop" : "reverted"}" tabindex="-1">
   <div class="r-no">${i + 1}</div>
   <div class="r-stamp ${badge.cls}">${badge.label}</div>
-  <div class="r-metric">${fmtMetric(r.metric)}${r.metric != null && current?.metricUnit ? `<span class="u">${escapeHtml(current.metricUnit)}</span>` : ""}</div>
+  <div class="r-metric">${fmtMetric(metric)}${metric != null && unit ? `<span class="u">${escapeHtml(unit)}</span>` : ""}</div>
   <div class="r-delta">${d ? `<span class="d ${d.cls}">${d.text}</span>` : `<span class="d neut">—</span>`}</div>
   <div class="r-desc"><div class="clamp-line"><span class="clamp-v">${descText}</span></div>${revisitsHtml}</div>
   <div class="r-commit">${r.commit ? `<code>${escapeHtml(r.commit)}</code>` : ""}</div>
@@ -390,9 +400,9 @@ function renderBody(
   const footer = `
   <span>autoresearch${lastDate ? ` · ${lastDate}` : ""}</span><span>${history.totalRuns} 次实验${pin ? ` · 锚定 ${escapeHtml(pin)}` : ""}</span>`;
 
-  const validCount = history.runs.filter(
-    (r) => r.metric != null && Number.isFinite(r.metric),
-  ).length;
+  const plotted = history.runs.filter((r) => comparable(r, current));
+  const plottedSegments = new Set(plotted.map((r) => r.segment)).size;
+  const plottedKeeps = plotted.filter((r) => r.status === "keep").length;
   const trend =
     renderTrendSvg(history, "desktop") + renderTrendSvg(history, "mobile");
   // First-run → best raw difference in metric units, direction-colored.
@@ -414,7 +424,7 @@ function renderBody(
   const unit = current?.metricUnit ? ` ${escapeHtml(current.metricUnit)}` : "";
   const tStats =
     trend && history.totalRuns > 0
-      ? `<div class="t-stats"><span>分段数 <b>${history.segmentCount}</b></span><span>轮次数 <b>${validCount}</b></span><span>保留数 <b>${history.kept}</b></span>${firstToBest ? `<span>首轮→最优 <b class="${firstToBest.cls}">${firstToBest.text}${unit}</b></span>` : ""}</div>`
+      ? `<div class="t-stats"><span>分段数 <b>${plottedSegments}</b></span><span>轮次数 <b>${plotted.length}</b></span><span>保留数 <b>${plottedKeeps}</b></span>${firstToBest ? `<span>首轮→最优 <b class="${firstToBest.cls}">${firstToBest.text}${unit}</b></span>` : ""}</div>`
       : "";
   const body =
     history.totalRuns === 0

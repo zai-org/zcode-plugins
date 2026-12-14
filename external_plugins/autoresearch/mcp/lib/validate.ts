@@ -1,15 +1,41 @@
 // Ledger audit invariants (leo-inspired): the ledger must be a replayable
 // state machine. Pure function, zero I/O, unit-testable.
 import { isBetter } from "./experiment.ts";
-import type { LedgerConfig } from "./types.ts";
+import type { LedgerConfig, LedgerRun, RunStatus } from "./types.ts";
 
-const VALID_STATUS = new Set([
+export const RUN_STATUSES: RunStatus[] = [
   "keep",
   "discard",
   "crash",
   "checks_failed",
   "noop",
-]);
+];
+export function isRunStatus(status: unknown): status is RunStatus {
+  return RUN_STATUSES.some((value) => value === status);
+}
+
+export function measuredBaseline(row: LedgerRow) {
+  return row.status !== "crash" && Number.isFinite(row.metric);
+}
+
+export function costLimit(base: number | undefined, maxPct: number) {
+  return base != null &&
+    Number.isFinite(base) &&
+    Number.isFinite(maxPct) &&
+    maxPct > 0
+    ? (base * maxPct) / 100
+    : null;
+}
+
+function failedCostGuard(row: LedgerRow, base: LedgerRow | undefined) {
+  const guard = row.failedConstraint;
+  if (!guard?.name || row.status !== "discard") return false;
+  const limit = costLimit(base?.metrics?.[guard.name], guard.maxPct);
+  const value = row.metrics?.[guard.name];
+  return (
+    limit != null && value != null && Number.isFinite(value) && value > limit
+  );
+}
 
 /**
  * A ledger row as the auditor sees it. The audit's whole job is to accept
@@ -21,6 +47,8 @@ interface LedgerRow {
   segment?: number;
   status?: string;
   metric?: number | null;
+  metrics?: LedgerRun["metrics"];
+  failedConstraint?: LedgerRun["failedConstraint"];
   commit?: string | null;
 }
 
@@ -40,7 +68,7 @@ interface LedgerViolation {
  * - keep must improve: every keep after the baseline must beat the current
  *   retained metric (direction-aware)
  * - a discarded improvement needs a failed guard: if a non-keep run's metric
- *   beats the retained value, only `checks_failed` may discard it
+ *   beats the retained value, require failed checks or a measured cost overrun
  * - commit field: keep rows must carry a commit, non-keep rows must not
  */
 export function validateLedger(
@@ -49,7 +77,7 @@ export function validateLedger(
 ): LedgerViolation[] {
   const violations: LedgerViolation[] = [];
   const direction = config?.direction ?? "lower";
-  let baseline: number | null = null; // first finite metric in this segment
+  let baselineRow: LedgerRow | undefined; // first finite metric in this segment
   let retained: number | null = null; // current best kept metric (null until first keep)
   let expectedRun = 1;
 
@@ -67,7 +95,7 @@ export function validateLedger(
       push("event_order", undefined, `unknown row type ${r.type}`);
       continue;
     }
-    if (!VALID_STATUS.has(r.status ?? "")) {
+    if (!isRunStatus(r.status)) {
       push("event_order", r.run, `invalid status ${r.status}`);
     }
     if (r.run !== expectedRun) {
@@ -102,7 +130,8 @@ export function validateLedger(
 
     // The segment baseline is the first finite measurement (a legacy crash
     // row carrying 0 is a placeholder, not a measurement).
-    if (r.status !== "crash" && baseline == null) baseline = metric;
+    if (!baselineRow && measuredBaseline(r)) baselineRow = r;
+    const baseline = baselineRow?.metric;
 
     if (r.status === "keep") {
       if (retained == null) {
@@ -140,12 +169,13 @@ export function validateLedger(
       if (
         retained != null &&
         isBetter(metric, retained, direction) &&
-        r.status !== "checks_failed"
+        r.status !== "checks_failed" &&
+        !failedCostGuard(r, baselineRow)
       ) {
         push(
           "discarded_improvement",
           r.run,
-          `metric ${metric} beats retained ${retained} but status is ${r.status}, not checks_failed`,
+          `metric ${metric} beats retained ${retained} without failed checks or a measured constraint violation`,
         );
       }
     }

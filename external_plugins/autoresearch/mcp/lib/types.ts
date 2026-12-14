@@ -24,8 +24,19 @@ export interface Asi {
   [key: string]: unknown;
 }
 
-/** `run` row written by log_experiment. */
+/** Individual measurement within a repeated benchmark. */
+export interface Repetition {
+  run: number;
+  exit_code: number | null;
+  signal: NodeJS.Signals | null;
+  duration_ms: number;
+  timed_out: boolean;
+  metrics: Record<string, number>;
+  metric: number | null;
+}
+
 export interface LedgerRun {
+  repetitions?: Repetition[];
   type: "run";
   run: number;
   /** segment is re-derived by rebuildState; kept optional for hand-written rows. */
@@ -36,6 +47,10 @@ export interface LedgerRun {
   description?: string;
   commit?: string | null;
   checksFailed?: boolean;
+  benchmarkFailed?: boolean;
+  attemptLabel?: string;
+  /** Failed cost guard, replayed against measured baseline and row metrics. */
+  failedConstraint?: { name: string; maxPct: number };
   /** Mechanical fact: the tree (session state excluded) at log time. */
   treeDirty?: boolean;
   /** Working-tree residue a rollback could not restore (absent = clean). */
@@ -92,6 +107,7 @@ export type LedgerEntry =
  * declaration. Overwritten by the next run; consumed by each successful log.
  */
 export interface PendingObservation {
+  repetitions?: Repetition[];
   metric: number | null;
   metrics: Record<string, number>;
   exit_code: number | null;

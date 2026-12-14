@@ -49,12 +49,9 @@ if [[ -z "$ORIG_BRANCH" || "$ORIG_BRANCH" == "HEAD" ]]; then
   echo "FATAL: must be on a feature branch (not detached)" >&2; exit 2
 fi
 
-# The rollback path uses `git checkout -f`, which discards uncommitted
-# content. Refuse to start from a dirty tree instead of gambling it away:
-# finalize is meant to split already-kept commits, not to sweep up work in
-# progress. (Untracked files are untouched by both paths.)
+# Split committed work only, even though construction uses a private index.
 if ! git diff --quiet || ! git diff --cached --quiet; then
-  echo "FATAL: working tree has uncommitted changes; commit or stash them before finalize (the rollback path would discard them)" >&2
+  echo "FATAL: working tree has uncommitted changes; commit or stash them before finalize" >&2
   exit 2
 fi
 
@@ -100,19 +97,24 @@ while [[ $i -lt $GROUP_COUNT ]]; do
   i=$((i+1))
 done
 
+# Matching path sets cannot detect an omitted later edit to the same path.
+if ! git diff --quiet "$PREV" HEAD -- . ':(exclude).auto' ':(exclude)**/.auto/**' ':(exclude)autoresearch-dashboard.html' ':(exclude)**/autoresearch-dashboard.html'; then
+  echo "VERIFY FAILED: last group does not match HEAD; include later changes" >&2
+  exit 1
+fi
+
 # Original branch's full change set (for union verification).
-ORIG_CHANGES="$(git diff --name-only "$MB" HEAD | grep -v -E '(^|/)\.auto/|autoresearch-dashboard\.html$' || true)"
+ORIG_CHANGES="$(git diff --no-renames --name-only "$MB" HEAD | grep -v -E '(^|/)\.auto/|autoresearch-dashboard\.html$' || true)"
 
 CREATED=()
 rollback() {
   echo "FAILED — rolling back" >&2
-  # Restore the original branch FIRST (-f: staged/worktree state here is
-  # mid-construction content already safe in git objects); only then can the
-  # created branches be deleted (deleting the checked-out branch would fail).
-  git checkout -q -f "$ORIG_BRANCH" 2>/dev/null || true
   for br in "${CREATED[@]:-}"; do git branch -D "$br" >/dev/null 2>&1 || true; done
   exit 1
 }
+INDEX_DIR="$(mktemp -d)"
+trap 'rm -rf -- "$INDEX_DIR"' EXIT
+export GIT_INDEX_FILE="$INDEX_DIR/index"
 trap rollback ERR
 
 i=0
@@ -122,36 +124,33 @@ while [[ $i -lt $GROUP_COUNT ]]; do
     echo "FATAL: branch $NAME already exists" >&2
     rollback
   fi
-  git checkout -q --detach "$MB"
-  git checkout -q -b "$NAME"
-  CREATED+=("$NAME")  # enlist immediately so mid-construction failures roll back too
+  # Replay only the selected paths in a private index. No checkout can
+  # overwrite local files, even when the final union check fails.
+  git read-tree "$MB"
   while IFS=$'\t' read -r STATUS FP; do
     [[ -n "$STATUS" ]] || continue
     if [[ "$STATUS" == "D" ]]; then
-      # Deleted in this group; --ignore-unmatch covers add-then-delete within
-      # the same group (file absent from the merge-base tree).
-      git rm -q --ignore-unmatch -- "$FP" </dev/null
+      git update-index --force-remove -- "$FP" </dev/null
     else
-      git checkout -q "${GROUPS_COMMITS[$i]}" -- "$FP" </dev/null
+      git --literal-pathspecs restore --staged --source="${GROUPS_COMMITS[$i]}" -- "$FP" </dev/null
     fi
   done <<< "${GROUPS_FILES[$i]}"
-  if ! git diff --cached --quiet; then
-    # --no-verify: finalize replays kept experiments as curated commits; the
-    # target repo's own hooks (husky/lint-staged class) must not rewrite or
-    # reject the replayed content (same isolation as commitExperiment).
-    if [[ -n "${GROUPS_BODIES[$i]}" ]]; then
-      git commit -q --no-verify -m "${GROUPS_TITLES[$i]}" -m "${GROUPS_BODIES[$i]}"
-    else
-      git commit -q --no-verify -m "${GROUPS_TITLES[$i]}"
-    fi
+  TREE="$(git write-tree)"
+  MESSAGE=(-m "${GROUPS_TITLES[$i]}")
+  if [[ -n "${GROUPS_BODIES[$i]}" ]]; then
+    MESSAGE+=(-m "${GROUPS_BODIES[$i]}")
   fi
+  # commit-tree creates the object without invoking repository commit hooks.
+  TIP="$(git commit-tree "$TREE" -p "$MB" "${MESSAGE[@]}")"
+  git branch "$NAME" "$TIP"
+  CREATED+=("$NAME")
   i=$((i+1))
 done
 
 # Verify: union of group branches == original branch's changes (minus session files).
 UNION=""
 for br in "${CREATED[@]:-}"; do
-  U="$(git diff --name-only "$MB" "$br" | grep -v -E '(^|/)\.auto/|autoresearch-dashboard\.html$' || true)"
+  U="$(git diff --no-renames --name-only "$MB" "$br" | grep -v -E '(^|/)\.auto/|autoresearch-dashboard\.html$' || true)"
   UNION="$UNION"$'\n'"$U"
 done
 UNION="$(printf '%s' "$UNION" | sed '/^$/d' | sort -u)"
@@ -163,6 +162,5 @@ if [[ "$UNION" != "$ORIG_SORTED" ]]; then
 fi
 
 trap - ERR
-git checkout -q "$ORIG_BRANCH"
 echo "OK — created ${#CREATED[@]} branch(es):"
 for br in "${CREATED[@]:-}"; do echo "  $br"; done

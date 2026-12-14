@@ -110,7 +110,7 @@ export function readLedger(cwd: string): LedgerEntry[] {
  * Rebuild the session state from the ledger file.
  * - segment advances on every `config` entry.
  * - runs after a config entry belong to that config's segment.
- * - baseline = first run's primary metric in the segment.
+ * - baseline = first finite non-crash primary metric in the segment.
  * - best = best kept run's metric in the segment (direction-aware).
  */
 export function rebuildState(
@@ -246,6 +246,18 @@ export interface SessionHistory {
   confidence: Confidence | null;
 }
 
+/** Only compare measurements with the same definition as the current goal. */
+export function comparable(run: LedgerRun, current: LedgerConfig | null) {
+  const source = run.config;
+  return (
+    run.status !== "crash" &&
+    Number.isFinite(run.metric) &&
+    source?.metricName === current?.metricName &&
+    source?.metricUnit === current?.metricUnit &&
+    source?.direction === current?.direction
+  );
+}
+
 /**
  * Pure view over the whole ledger, flattened. Runs keep their ledger order
  * regardless of config rows; the latest config row supplies the display
@@ -255,7 +267,6 @@ export interface SessionHistory {
 export function rebuildHistory(entries: LedgerEntry[]): SessionHistory {
   const runs: LedgerRun[] = [];
   let config: LedgerConfig | null = null;
-  let firstMetric: number | null = null;
   let lastRunAt: string | null = null;
   for (const e of entries) {
     if (e.type === "config") {
@@ -264,38 +275,20 @@ export function rebuildHistory(entries: LedgerEntry[]): SessionHistory {
       // Hand-written ledgers may omit a run's segment: attribute it to the
       // latest config row seen so far (projection-only normalization; the
       // ledger itself is never rewritten).
-      runs.push(
-        e.segment === undefined && config
-          ? { ...e, segment: config.segment }
-          : e,
-      );
-      // Crash rows measure nothing (see rebuildState): a legacy 0-placeholder
-      // must not become the dashboard's global baseline.
-      if (
-        firstMetric == null &&
-        e.metric != null &&
-        Number.isFinite(e.metric) &&
-        e.status !== "crash"
-      )
-        firstMetric = e.metric;
+      runs.push({ ...e, segment: e.segment ?? config?.segment, config });
       lastRunAt = e.timestamp ?? null;
     }
   }
-  // Best over keep runs, direction-aware by the latest config.
+  const measured = runs.filter((r) => comparable(r, config));
+  const firstMetric = measured[0]?.metric ?? null;
   const dir = config?.direction ?? "lower";
   let bestMetric: number | null = null;
-  for (const r of runs) {
-    if (r.status !== "keep" || r.metric == null || !Number.isFinite(r.metric))
-      continue;
+  for (const r of measured) {
+    if (r.status !== "keep" || r.metric == null) continue;
     if (bestMetric == null || isBetter(r.metric, bestMetric, dir))
       bestMetric = r.metric;
   }
-  // Confidence over all measured values against the global baseline/best.
-  // Crash rows (legacy 0 placeholders included) measure nothing.
-  const values = runs
-    .filter((r) => r.status !== "crash")
-    .map((r) => r.metric)
-    .filter((v): v is number => v != null && Number.isFinite(v));
+  const values = measured.map((r) => r.metric as number);
   const confidence =
     config && values.length > 0
       ? computeConfidence({

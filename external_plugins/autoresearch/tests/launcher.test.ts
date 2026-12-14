@@ -289,6 +289,7 @@ test("MCP handshake through the launcher", async () => {
       "export_dashboard",
       "init_experiment",
       "log_experiment",
+      "review_experiments",
       "run_experiment",
     ],
   );

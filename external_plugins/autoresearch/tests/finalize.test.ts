@@ -289,10 +289,9 @@ test("finalize accepts a bare relative groups.json path", () => {
   assert.match(out, /autoresearch\/opt\/02-b/);
 });
 
-test("finalize refuses a dirty working tree instead of gambling it on checkout -f", () => {
+test("finalize refuses uncommitted tracked changes", () => {
   const { cwd, c1 } = setup();
-  // Uncommitted work in progress: the rollback path's `git checkout -f`
-  // would discard exactly this, so finalize must refuse up front.
+  // The command only splits committed work.
   writeFileSync(join(cwd, "a.js"), "v3-uncommitted\n");
   const g = groups(cwd, "opt", [{ title: "t1", last_commit: c1, slug: "a" }]);
   let threw = false;
@@ -314,4 +313,52 @@ test("finalize refuses a dirty working tree instead of gambling it on checkout -
     "no finalize branches created",
   );
   assert.equal(readFileSync(join(cwd, "a.js"), "utf8"), "v3-uncommitted\n");
+});
+
+test("incomplete groups cannot overwrite an untracked file during failed verification", () => {
+  const { cwd } = setup();
+  const local = join(cwd, "scratch.txt");
+  writeFileSync(local, "historic");
+  git(cwd, ["add", "scratch.txt"]);
+  git(cwd, ["commit", "-qm", "add"]);
+  const last_commit = git(cwd, ["rev-parse", "HEAD"]).trim();
+  git(cwd, ["rm", "scratch.txt"]);
+  git(cwd, ["commit", "-qm", "remove"]);
+  writeFileSync(local, "local only");
+  const g = groups(cwd, "safe", [{ last_commit }]);
+  assert.throws(
+    () => execFileSync(resolveBash(), [FINALIZE, cwd, g]),
+    /VERIFY FAILED/,
+  );
+  assert.equal(readFileSync(local, "utf8"), "local only");
+  assert.equal(git(cwd, ["branch", "--list", "autoresearch/safe/*"]), "");
+});
+
+test("finalize verifies deletion and separate addition even with rename detection", () => {
+  const { cwd } = setup();
+  git(cwd, ["config", "diff.renames", "true"]);
+  git(cwd, ["rm", "a.js"]);
+  git(cwd, ["commit", "-qm", "delete"]);
+  const last_commit = git(cwd, ["rev-parse", "HEAD"]).trim();
+  writeFileSync(join(cwd, "new.js"), "v1\n");
+  git(cwd, ["add", "new.js"]);
+  git(cwd, ["commit", "-qm", "add"]);
+  const g = groups(cwd, "rename", [
+    { last_commit },
+    { last_commit: git(cwd, ["rev-parse", "HEAD"]).trim() },
+  ]);
+  execFileSync(resolveBash(), [FINALIZE, cwd, g]);
+  assert.equal(git(cwd, ["show", "autoresearch/rename/02-1:new.js"]), "v1\n");
+});
+
+test("finalize rejects stale contents even when the path union matches", () => {
+  const { cwd, c2 } = setup();
+  writeFileSync(join(cwd, "b.js"), "later\n");
+  git(cwd, ["commit", "-qam", "later change"]);
+  const g = groups(cwd, "stale", [{ last_commit: c2 }]);
+  assert.throws(
+    () => execFileSync(resolveBash(), [FINALIZE, cwd, g]),
+    /VERIFY FAILED/,
+  );
+  assert.equal(git(cwd, ["branch", "--list", "autoresearch/stale/*"]), "");
 });

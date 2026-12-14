@@ -79,6 +79,7 @@ try {
     const window = calib.window ?? 5;
     const min = calib.minImprovement ?? 0.01;
     const pct = `${(min * 100).toFixed(2).replace(/\.?0+$/, "")}%`;
+    const reason = calib.deterministic ? "未刷新最佳值" : `改善 < ${pct}`;
     const suggestions = [
       // A deterministic benchmark cannot be confirmed by re-measurement.
       ...(calib.deterministic ? [] : ["用 run_experiment repeat:3 复测确认"]),
@@ -86,7 +87,7 @@ try {
       "就此收尾总结",
     ].join("，或 ");
     process.stderr.write(
-      `[autoresearch] 循环已进入平台期（最近 ${window} 轮改善 < ${pct}，best=${state.best ?? "—"}）。` +
+      `[autoresearch] 循环已进入平台期（最近 ${window} 轮${reason}，best=${state.best ?? "—"}）。` +
         `建议：${suggestions}。\n`,
     );
     process.exit(0);

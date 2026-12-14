@@ -105,7 +105,7 @@ If optimizing a primary metric must not come at the cost of another dimension (m
 { "constraints": [{ "name": "memory_mb", "maxPct": 105 }] }
 ```
 
-A keep is rejected if `memory_mb` exceeds 105% of the first run's value; "faster but much heavier" is not a valid keep unless you widen the constraint. Without `constraints`, no secondary check runs.
+A keep is rejected if `memory_mb` exceeds 105% of the value at the segment’s first valid non-crash primary measurement. A missing secondary value at baseline or on the trial yields `skipped`. After rejection, log `discard` with the same constraints. Without `constraints`, no secondary check runs.
 
 ## 7. Keep session state out of git
 

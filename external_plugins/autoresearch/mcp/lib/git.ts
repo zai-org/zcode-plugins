@@ -13,7 +13,7 @@ import { DASHBOARD_FILE } from "./ledger.ts";
 // the same way `.auto` once did (evidence 2026-11-05: rollback clean -fd
 // deleted the host's .zcode/plans on every discard, and dirtyFiles counted
 // session files as tree changes, deadlocking the crash gate).
-const SESSION_STATE_DIRS = [".auto", ".zcode"];
+export const SESSION_STATE_DIRS = [".auto", ".zcode"];
 
 // Standard install locations a slim GUI PATH can hide. On macOS the
 // launchd-default PATH still contains /usr/bin, whose git (the CLT shim)

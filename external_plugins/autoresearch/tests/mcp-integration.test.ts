@@ -550,12 +550,12 @@ test("secondary metric constraints: keep rejected when a constraint is exceeded"
   );
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    appendFileSync(join(cwd, "code.js"), "// base\n");
     // first run establishes the ledger (baseline; no constraints yet)
     const r1 = await s.tool("run_experiment", {
       command: "bash .auto/measure.sh",
     });
     assert.equal((r1.metrics as Record<string, number>).memory_mb, 100);
-    appendFileSync(join(cwd, "code.js"), "// base\n");
     await s.tool("log_experiment", {
       status: "keep",
       metric: 42,
@@ -565,8 +565,8 @@ test("secondary metric constraints: keep rejected when a constraint is exceeded"
     // constraint within band → keep passes (vs baseline memory_mb=100)
     setMetricValue(cwd, 41);
     setMemoryValue(cwd, 100);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c2\n");
+    await runBenchmark(s);
     const ok = await s.tool("log_experiment", {
       status: "keep",
       metric: 41,
@@ -582,8 +582,8 @@ test("secondary metric constraints: keep rejected when a constraint is exceeded"
     // so the change stays in the working tree for the next keep)
     setMetricValue(cwd, 40);
     setMemoryValue(cwd, 110);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c3\n");
+    await runBenchmark(s);
     const bad = await s.tool("log_experiment", {
       status: "keep",
       metric: 40,
@@ -596,11 +596,35 @@ test("secondary metric constraints: keep rejected when a constraint is exceeded"
       String(bad.error),
       /constraint violation: secondary metric memory_mb=110/,
     );
+    const discard = {
+      status: "discard",
+      metric: 40,
+      description: "over budget",
+    };
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          ...discard,
+          constraints: [{ name: "memory_mb", maxPct: 120 }],
+        })
+      ).ok,
+      false,
+    );
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          ...discard,
+          constraints: [{ name: "memory_mb", maxPct: 105 }],
+        })
+      ).ok,
+      true,
+    );
+    assert.doesNotMatch(readFileSync(join(cwd, "code.js"), "utf8"), /c3/);
     // no constraints → no secondary check
     setMetricValue(cwd, 39);
     setMemoryValue(cwd, 999);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c4\n");
+    await runBenchmark(s);
     const free = await s.tool("log_experiment", {
       status: "keep",
       metric: 39,
@@ -620,8 +644,8 @@ test("secondary transcription: metrics dict must match the observed aggregation"
   );
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// base\n");
+    await runBenchmark(s);
     // diverging value → rejected with the observed value named
     const diverged = await s.tool("log_experiment", {
       status: "keep",
@@ -652,8 +676,8 @@ test("secondary transcription: metrics dict must match the observed aggregation"
     // omitting metrics is legal, and the row still records the observation
     setMetricValue(cwd, 41);
     setMemoryValue(cwd, 99);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c2\n");
+    await runBenchmark(s);
     const omitted = await s.tool("log_experiment", {
       status: "keep",
       metric: 41,
@@ -672,8 +696,8 @@ test("secondary transcription: metrics dict must match the observed aggregation"
     // the observed aggregation
     setMetricValue(cwd, 40);
     setMemoryValue(cwd, 999);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c3\n");
+    await runBenchmark(s);
     const bypass = await s.tool("log_experiment", {
       status: "keep",
       metric: 40,
@@ -749,8 +773,8 @@ test("keep with failing ledger append undoes the orphan commit", async () => {
   const cwd = tempRepo();
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// change\n");
+    await runBenchmark(s);
     // Make the ledger unwritable: the append (second half of the keep's
     // two-step write) fails with EACCES after the commit succeeded. On
     // Windows chmod maps the write bits to the read-only attribute, which
@@ -797,8 +821,8 @@ test("a failed pending-state reset does not unseat the logged row", async () => 
   const cwd = tempRepo();
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// change\n");
+    await runBenchmark(s);
     // Occupy the atomic-write temp path AFTER run_experiment persisted its
     // snapshot: the ledger append succeeds (plain append to an existing
     // file needs no directory write), but the pending-state clear fails —
@@ -1269,6 +1293,37 @@ test("repeat>1 aggregates metrics to per-name medians", async () => {
     });
     assert.equal(r.median_metric, 42); // 41/42/43
     assert.deepEqual(r.metrics, { time_ms: 42, rss_mb: 120 }); // 110/120/130
+    assert.deepEqual(r.repeat_summary, {
+      measured: 3,
+      missing: 0,
+      failed: 0,
+      mad: 1,
+    });
+    const logged = await s.tool("log_experiment", {
+      status: "noop",
+      metric: 42,
+      description: "baseline",
+    });
+    assert.equal(logged.ok, true, JSON.stringify(logged));
+    const lastRow = () =>
+      JSON.parse(
+        readFileSync(join(cwd, ".auto", "log.jsonl"), "utf8")
+          .trim()
+          .split("\n")
+          .at(-1)!,
+      ) as Record<string, unknown>;
+    assert.deepEqual(lastRow().repetitions, r.runs);
+    const single = await s.tool("run_experiment", {
+      command: "bash .auto/measure.sh",
+    });
+    assert.equal(single.repeat_summary, undefined);
+    await s.tool("log_experiment", {
+      status: "noop",
+      metric: 44,
+      description: "slower",
+    });
+    assert.equal(lastRow().metric, 44);
+    assert.equal(lastRow().repetitions, undefined);
   });
 });
 
@@ -1292,8 +1347,8 @@ test("crash rows record metric null and do not pollute the baseline", async () =
     // metric chains now go through real observations
     useControlledMeasure(cwd);
     setMetricValue(cwd, 50);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v2\n");
+    await runBenchmark(s);
     const keep1 = await s.tool("log_experiment", {
       status: "keep",
       metric: 50,
@@ -1301,8 +1356,8 @@ test("crash rows record metric null and do not pollute the baseline", async () =
     });
     assert.equal(keep1.baseline, 50); // crash's null did not seed baseline 0
     setMetricValue(cwd, 42);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v3\n");
+    await runBenchmark(s);
     const keep2 = await s.tool("log_experiment", {
       status: "keep",
       metric: 42,
@@ -1316,8 +1371,8 @@ test("crash rows record metric null and do not pollute the baseline", async () =
     // retained line: 45 is worse than best 42 by 3 (lower=better) even though
     // it still beats baseline 50.
     setMetricValue(cwd, 45);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v4\n");
+    await runBenchmark(s);
     const regress = await s.tool("log_experiment", {
       status: "discard",
       metric: 45,
@@ -1357,13 +1412,8 @@ test("logging a crash does not block the next run via .auto dirtiness", async ()
       command: "bash .auto/measure.sh",
     });
     assert.equal(r.ok, true);
-    // a real (non-.auto) change still trips the crash-unresolved gate
-    appendFileSync(join(cwd, "code.js"), "// dirty\n");
-    const blocked = await s.tool("run_experiment", {
-      command: "bash .auto/measure.sh",
-    });
-    assert.equal(blocked.ok, false);
-    assert.match(String(blocked.error), /crash/);
+    appendFileSync(join(cwd, "code.js"), "// new hypothesis");
+    assert.equal((await runBenchmark(s)).ok, true);
   });
 });
 
@@ -1383,6 +1433,12 @@ test("re-init does not launder the crash+dirty-tree audit gate", async () => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
     await s.tool("run_experiment", { command: "bash .auto/measure.sh" });
     await s.tool("log_experiment", { status: "crash", description: "boom" });
+    // Seed verified residue (real cleanup failures depend on OS permissions).
+    const path = join(cwd, ".auto", "log.jsonl");
+    const rows = readFileSync(path, "utf8").trimEnd().split("\n");
+    const crash = JSON.parse(rows.pop()!);
+    rows.push(JSON.stringify({ ...crash, residual: ["M code.js"] }));
+    writeFileSync(path, rows.join("\n") + "\n");
     appendFileSync(join(cwd, "code.js"), "// dirty\n");
     const blocked = await s.tool("run_experiment", {
       command: "bash .auto/measure.sh",
@@ -1518,8 +1574,8 @@ test("revisit_nudge: fires when a discard/checks_failed lands and a reasoned dis
     // when a reasoned discard exists (standing visibility is the memory
     // inject's discard-reasons line)
     setMetricValue(cwd, 41);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v3\n");
+    await runBenchmark(s);
     const keep2 = await s.tool("log_experiment", {
       status: "keep",
       metric: 41,
@@ -1535,8 +1591,8 @@ test("revisit_nudge: fires when a discard/checks_failed lands and a reasoned dis
     assert.ok(keep2.confidence, "confidence still returned");
     // a new segment resets the trigger: the old discard must not carry over
     await s.tool("init_experiment", { name: "t2", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v4\n");
+    await runBenchmark(s);
     const keep3 = await s.tool("log_experiment", {
       status: "keep",
       metric: 41,
@@ -1687,8 +1743,8 @@ test("rolled_back: a discard reports the disposal list and the restored HEAD", a
   setMetricValue(cwd, 55);
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v2\n");
+    await runBenchmark(s);
     writeFileSync(join(cwd, "scratch.txt"), "junk\n");
     const d = await s.tool("log_experiment", {
       status: "discard",
@@ -1836,8 +1892,8 @@ test("confidence snapshot: ledger row matches the returned value, crash row safe
   useControlledMeasure(cwd);
   await withServer(cwd, async (s) => {
     await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v2\n");
+    await runBenchmark(s);
     const k1 = await s.tool("log_experiment", {
       status: "keep",
       metric: 42,
@@ -1854,8 +1910,8 @@ test("confidence snapshot: ledger row matches the returned value, crash row safe
     });
     assert.equal(d2.confidence, null);
     setMetricValue(cwd, 41);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// v3\n");
+    await runBenchmark(s);
     const k3 = await s.tool("log_experiment", {
       status: "keep",
       metric: 41,
@@ -2187,8 +2243,8 @@ test("first keep cannot regress against the segment baseline", async () => {
     assert.equal(baseline.ok, true);
 
     setMetricValue(cwd, 45);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// slower\n");
+    await runBenchmark(s);
     const keep = await s.tool("log_experiment", {
       status: "keep",
       metric: 45,
@@ -2251,7 +2307,7 @@ test("corrupt config.json fails init loudly instead of being silently reset", as
 });
 
 test("attestation gate: checks_failed requires a recorded failed-checks verdict", async () => {
-  // The discarded_improvement audit only exempts status=checks_failed, so an
+  // Without a cost violation the audit only exempts status=checks_failed, so an
   // agent that wants to drop a real improvement could claim a gate failure
   // nothing recorded. checks_failed must attest: the latest run_experiment
   // must have left a failed-checks verdict (pendingChecksFailed).
@@ -2262,8 +2318,8 @@ test("attestation gate: checks_failed requires a recorded failed-checks verdict"
     // First keep establishes the retained value (real observation, not a
     // transcribed number — the binding gate would reject that).
     setMetricValue(cwd, 50);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c2\n");
+    await runBenchmark(s);
     const k = await s.tool("log_experiment", {
       status: "keep",
       metric: 50,
@@ -2272,8 +2328,8 @@ test("attestation gate: checks_failed requires a recorded failed-checks verdict"
     assert.equal(k.ok, true);
     // An improving candidate → honest discard is rejected by the audit…
     setMetricValue(cwd, 30);
-    await runBenchmark(s);
     appendFileSync(join(cwd, "code.js"), "// c3\n");
+    await runBenchmark(s);
     const d = await s.tool("log_experiment", {
       status: "discard",
       metric: 30,
@@ -2533,5 +2589,310 @@ test("protocol hygiene: scalars get -32600, batches dispatch, ping answers", asy
     // the server stays healthy afterwards
     const pong = await s.call("ping");
     assert.deepEqual(pong.result, {});
+  });
+});
+
+test("auditBypass cannot turn an invalid status into a rollback", async () => {
+  const cwd = tempRepo();
+  writeFileSync(
+    join(cwd, ".auto", "config.json"),
+    JSON.stringify({ auditBypass: true }),
+  );
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { metric_name: "time_ms" });
+    appendFileSync(join(cwd, "code.js"), "// keep me");
+    await runBenchmark(s);
+    const bad = await s.tool("log_experiment", {
+      status: "kepp",
+      metric: 42,
+      description: "typo",
+    });
+    assert.match(readFileSync(join(cwd, "code.js"), "utf8"), /keep me/);
+    assert.equal(bad.ok, false);
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          status: "keep",
+          metric: 42,
+          description: "corrected",
+        })
+      ).run,
+      1,
+    );
+  });
+});
+
+test("pipelined run cannot attest the next segment", async () => {
+  const cwd = tempRepo();
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { metric_name: "time_ms" });
+    const [run, init] = await Promise.all([
+      runBenchmark(s),
+      s.tool("init_experiment", {
+        metric_name: "accuracy",
+        direction: "higher",
+      }),
+    ]);
+    assert.equal(run.ok, true);
+    assert.equal(init.segment, 2);
+    const log = await s.tool("log_experiment", {
+      status: "noop",
+      metric: 42,
+      description: "stale",
+    });
+    assert.match(String(log.error), /no run_experiment observation/);
+  });
+});
+
+test("first measured baseline after crash still enforces cost constraints", async () => {
+  const cwd = tempRepo();
+  writeFileSync(
+    join(cwd, ".auto", "measure.sh"),
+    "test -f .auto/memory.txt || exit 1\necho METRIC time_ms=42\necho METRIC memory=$(cat .auto/memory.txt)\n",
+  );
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { metric_name: "time_ms" });
+    await runBenchmark(s);
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          status: "crash",
+          description: "missing input",
+        })
+      ).ok,
+      true,
+    );
+    setMemoryValue(cwd, 100);
+    await runBenchmark(s);
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          status: "noop",
+          metric: 42,
+          description: "base",
+        })
+      ).ok,
+      true,
+    );
+    setMemoryValue(cwd, 120);
+    appendFileSync(join(cwd, "code.js"), "// costly");
+    await runBenchmark(s);
+    const r = await s.tool("log_experiment", {
+      status: "keep",
+      metric: 42,
+      description: "costly",
+      constraints: [{ name: "memory", maxPct: 105 }],
+    });
+    assert.match(String(r.error), /constraint violation/);
+  });
+});
+
+test("repeat summary separates missing readings from failed processes", async () => {
+  const cwd = tempRepo({ withMeasure: false });
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    const r = await s.tool("run_experiment", { command: "exit 1", repeat: 2 });
+    assert.deepEqual(r.repeat_summary, {
+      measured: 0,
+      missing: 2,
+      failed: 2,
+      mad: null,
+    });
+  });
+});
+
+test("Pareto excludes a discard when correctness checks actually failed", async () => {
+  const cwd = tempRepo();
+  writeFileSync(
+    join(cwd, ".auto/measure.sh"),
+    "echo METRIC time_ms=42\necho METRIC mem=2\n",
+  );
+  writeFileSync(join(cwd, ".auto/checks.sh"), "exit 1\n");
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    appendFileSync(join(cwd, "code.js"), "// broken\n");
+    const r = await s.tool("run_experiment", {
+      command: "bash .auto/measure.sh",
+    });
+    assert.equal((r.checks as Record<string, unknown>).failed, true);
+    const logged = await s.tool("log_experiment", {
+      status: "discard",
+      metric: 42,
+      description: "failed",
+    });
+    assert.equal(logged.ok, true);
+    const report = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [join(ROOT, "scripts/pareto.ts"), "mem:lower"],
+        { cwd, encoding: "utf8" },
+      ),
+    );
+    assert.deepEqual(report.frontier, []);
+    assert.equal(report.excluded[0].run, 1);
+  });
+});
+
+test("review_experiments preserves pending results and separates failed runs from the frontier", async () => {
+  const cwd = tempRepo();
+  writeFileSync(
+    join(cwd, ".auto/measure.sh"),
+    "echo METRIC time_ms=42\necho METRIC mb=12\nif grep -q broken code.js; then exit 1; fi\n",
+  );
+  await withServer(cwd, async (s) => {
+    const review = (args: Record<string, unknown> = {}) =>
+      s.tool("review_experiments", args);
+    assert.equal((await review()).ok, false);
+    await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    appendFileSync(join(cwd, "code.js"), "// broken\n");
+    await runBenchmark(s);
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          status: "discard",
+          metric: 42,
+          description: "failed",
+        })
+      ).ok,
+      true,
+    );
+    await runBenchmark(s);
+    const before = readFileSync(join(cwd, ".auto/log.jsonl"), "utf8");
+    const failed = await review();
+    assert.deepEqual(failed.frontier, []);
+    assert.deepEqual(failed.excluded, [
+      { run: 1, reason: "failed or ineligible" },
+    ]);
+    assert.equal(readFileSync(join(cwd, ".auto/log.jsonl"), "utf8"), before);
+    assert.equal(
+      (
+        await s.tool("log_experiment", {
+          status: "noop",
+          metric: 42,
+          description: "baseline",
+        })
+      ).ok,
+      true,
+    );
+    const args = {
+      secondary: ["mb:lower"],
+      omit: [{ run: 2, reason: "noise" }],
+    };
+    const report = await review(args);
+    assert.equal(report.ok, true);
+    const cli = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [join(ROOT, "scripts/pareto.ts"), "mb:lower", "--omit", "2", "noise"],
+        { cwd, encoding: "utf8" },
+      ),
+    );
+    assert.deepEqual(report.frontier, cli.frontier);
+    assert.deepEqual(report.sensitivity, cli.sensitivity);
+    assert.equal((await review({ secondary: ["time_ms:lower"] })).ok, false);
+    assert.equal((await review({ omit: [{ run: 1, reason: "" }] })).ok, false);
+  });
+});
+
+test("save_attempt survives rollback, preserves a pending observation on conflict and supports review", async () => {
+  const cwd = tempRepo();
+  await withServer(cwd, async (s) => {
+    await s.tool("init_experiment", { name: "t", metric_name: "time_ms" });
+    const log = (label: string, status = "discard") =>
+      s.tool("log_experiment", {
+        status,
+        metric: 42,
+        description: "retry",
+        save_attempt: { label, files: ["code.js"] },
+      });
+    const file = join(cwd, "code.js");
+    const original = readFileSync(file, "utf8");
+    appendFileSync(file, "// first\n");
+    await runBenchmark(s);
+    assert.equal((await log("sample", "keep")).ok, false);
+    assert.equal((await log("sample")).attempt_label, "sample");
+    assert.equal(readFileSync(file, "utf8"), original);
+    const patch = join(cwd, ".auto/attempts/sample.patch");
+    assert.match(readFileSync(patch, "utf8"), /first/);
+    appendFileSync(file, "// next\n");
+    await runBenchmark(s);
+    const conflict = await log("sample");
+    assert.equal(conflict.ok, false);
+    assert.match(String(conflict.error), /No rollback/);
+    assert.match(readFileSync(file, "utf8"), /next/);
+    assert.equal((await log("next")).run, 2);
+    const report = await s.tool("review_experiments", {});
+    assert.deepEqual(report.saved_attempts, [
+      { run: 1, label: "sample", status: "discard" },
+      { run: 2, label: "next", status: "discard" },
+    ]);
+    execFileSync(
+      process.execPath,
+      [join(ROOT, "scripts/attempt.ts"), "restore", "sample"],
+      { cwd },
+    );
+    assert.equal(readFileSync(file, "utf8"), original + "// first\n");
+  });
+});
+
+test("verification_hint compares complete repeats with the retained result in either direction", async () => {
+  const cwd = tempRepo();
+  writeFileSync(
+    join(cwd, ".auto/measure.sh"),
+    "n=$(cat .auto/n 2>/dev/null || echo 0); echo $((n+1)) > .auto/n; echo METRIC time_ms=$n\n",
+  );
+  await withServer(cwd, async (s) => {
+    const measure = (n: number, repeat: number) => {
+      writeFileSync(join(cwd, ".auto/n"), String(n));
+      return s.tool("run_experiment", { repeat });
+    };
+    for (const direction of ["lower", "higher"]) {
+      for (const deterministic of [false, true]) {
+        await s.tool("init_experiment", {
+          name: "hint",
+          metric_name: "time_ms",
+          direction,
+          deterministic,
+        });
+        const lower = direction === "lower";
+        const base = lower ? 50 : 30;
+        await measure(base, 1);
+        assert.equal(
+          (
+            await s.tool("log_experiment", {
+              status: "noop",
+              metric: base,
+              description: "baseline",
+            })
+          ).ok,
+          true,
+        );
+        appendFileSync(join(cwd, "code.js"), "// keep\n");
+        const strong = await measure(41, 3);
+        assert.equal(strong.verification_hint, undefined);
+        assert.equal(
+          (
+            await s.tool("log_experiment", {
+              status: "keep",
+              metric: 42,
+              description: "better",
+            })
+          ).ok,
+          true,
+        );
+        const review = await s.tool("review_experiments", {});
+        assert.equal((review.best_keep as { metric: number }).metric, 42);
+        const close = await measure(lower ? 40 : 42, 3);
+        if (deterministic) assert.equal(close.verification_hint, undefined);
+        else
+          assert.deepEqual(close.verification_hint, {
+            reference: 42,
+            gain: 1,
+            mad: 1,
+            advice:
+              "Gain is within this candidate's spread. Verify against the reference before claiming improvement.",
+          });
+      }
+    }
   });
 });
