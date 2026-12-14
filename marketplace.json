@@ -1455,6 +1455,244 @@
           "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
         ]
       }
+    },
+    {
+      "name": "jianwei",
+      "description": "Search company and bond announcements and IPO review records in Jianwei Data.",
+      "description_i18n": {
+        "en": "Search company and bond announcements and IPO review records in Jianwei Data.",
+        "zh-CN": "检索见微数据的上市公司与债券公告，以及 IPO 审核记录。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "finance",
+        "disclosures",
+        "mcp"
+      ],
+      "displayName": "见微数据",
+      "displayName_i18n": {
+        "en": "Jianwei Data",
+        "zh-CN": "见微数据"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/jianwei",
+      "category": "finance",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/jianwei/icon.png"
+    },
+    {
+      "name": "pkulaw",
+      "description": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+      "description_i18n": {
+        "en": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+        "zh-CN": "使用北大法宝检索法规、条文与案例，核对法律引用。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "laws",
+        "cases",
+        "mcp"
+      ],
+      "displayName": "北大法宝",
+      "displayName_i18n": {
+        "en": "PKULaw",
+        "zh-CN": "北大法宝"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/pkulaw",
+      "category": "productivity",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pkulaw/icon.png"
+    },
+    {
+      "name": "fatianshi",
+      "description": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+      "description_i18n": {
+        "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+        "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "contracts",
+        "mcp"
+      ],
+      "displayName": "法天使",
+      "displayName_i18n": {
+        "en": "FaTianShi",
+        "zh-CN": "法天使"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/fatianshi",
+      "category": "productivity",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/fatianshi/icon.png"
+    },
+    {
+      "name": "yuandian",
+      "description": "Search Chinese laws and case documents in YuanDian.",
+      "description_i18n": {
+        "en": "Search Chinese laws and case documents in YuanDian.",
+        "zh-CN": "使用法律元典检索法律法规与案例文书。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "laws",
+        "cases",
+        "mcp"
+      ],
+      "displayName": "法律元典",
+      "displayName_i18n": {
+        "en": "YuanDian",
+        "zh-CN": "法律元典"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/yuandian",
+      "category": "productivity",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/yuandian/icon.png"
+    },
+    {
+      "name": "legal",
+      "source": "./plugins/legal",
+      "displayName": "Legal",
+      "displayName_i18n": {
+        "en": "Legal",
+        "zh-CN": "法律"
+      },
+      "description": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+      "description_i18n": {
+        "en": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+        "zh-CN": "统一法律工作流：23 个法律技能、7 个国内商业法律数据库插件、美/欧/日/港 4 个官方法源，以及检索原文自动本地保存。"
+      },
+      "version": "0.4.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "law",
+        "contract",
+        "global",
+        "legal research",
+        "法律",
+        "法务",
+        "合同审查"
+      ],
+      "dependencies": [
+        "yuandian",
+        "pkulaw",
+        "fatianshi",
+        "jianwei",
+        "tianyancha",
+        "zhihuiya",
+        "mozlen"
+      ],
+      "requiresPaidPlan": true,
+      "regions": [
+        "cn"
+      ],
+      "category": "productivity",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/legal/icon.png"
+    },
+    {
+      "name": "mozlen",
+      "source": "./plugins/mozlen",
+      "description": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+      "description_i18n": {
+        "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+        "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "trademark",
+        "ip",
+        "mozlen",
+        "mcp",
+        "商标",
+        "摩知轮"
+      ],
+      "category": "productivity",
+      "displayName": "摩知轮",
+      "displayName_i18n": {
+        "en": "Mozlen Trademark",
+        "zh-CN": "摩知轮"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/mozlen/icon.png",
+      "regions": [
+        "cn"
+      ],
+      "requiresPaidPlan": true
+    },
+    {
+      "name": "zhihuiya",
+      "source": "./plugins/zhihuiya",
+      "description": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+      "description_i18n": {
+        "en": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+        "zh-CN": "通过 ZCode ToolHub 接入智慧芽全球专利检索、专利价值与诉讼分析、技术全景及无形资产数据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "patent",
+        "ip",
+        "zhihuiya",
+        "patsnap",
+        "mcp",
+        "专利",
+        "智慧芽"
+      ],
+      "category": "productivity",
+      "displayName": "智慧芽",
+      "displayName_i18n": {
+        "en": "PatSnap (Zhihuiya)",
+        "zh-CN": "智慧芽"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zhihuiya/icon.png",
+      "regions": [
+        "cn"
+      ],
+      "requiresPaidPlan": true
     }
   ]
 }

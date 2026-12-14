@@ -37,3 +37,5 @@ plugins/openpencil/licenses/font-NotoNaskhArabic-OFL.txt -whitespace
 # Blank context lines in unified patches intentionally contain one space.
 ui-plugins/*craft/patches/*.patch -whitespace
 ui-plugins/craft-runtime/fonts/OFL-LXGWWenKai.txt -whitespace
+# Preserve vendored clawpdf prebuilt bundle bytes without whitespace normalization.
+plugins/legal/legal-mcp/eu-official/vendor/clawpdf/dist/vendor/pdfium.esm.js -whitespace

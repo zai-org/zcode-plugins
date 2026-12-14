@@ -2551,5 +2551,73 @@
     "mimeType": "image/png",
     "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "fatianshi",
+    "icon": "fatianshi/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/fatianshi/icon.svg: a white contract document with checkmark seal on a teal background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "5c2c145f227bb3605fb0a5d8b6afc9c0c6728d55e7dd3f40fec87cee3bf2af4f",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "jianwei",
+    "icon": "jianwei/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/jianwei/icon.svg: a white filing ledger and magnifying lens on a deep blue background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "5777381a780f28986a5820f734249f36cbe1a7221455b003bd1bb2010f65cc18",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "legal",
+    "icon": "legal/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/legal/icon.svg: a white balance scale emblem on a deep navy background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a13b23a5c057ae5ac5b1bdc61c2027d3990f6e2a70a479fbaadfcc5212e0bd08",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "pkulaw",
+    "icon": "pkulaw/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/pkulaw/icon.svg: a white statute pillar and magnifier emblem on a crimson-burgundy background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "32a91863a6c6010f2ae4f66f0cecd927115418ebf1e2e699302d3a2d379aef9b",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "yuandian",
+    "icon": "yuandian/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/yuandian/icon.svg: a white law book and bookmark emblem on a slate-indigo background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "d5f28142a60731a0c52d921453bf771d18ad059730558fac01715190de094b91",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "mozlen",
+    "icon": "mozlen/icon.png",
+    "source": "https://www.mozlen.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "d01aaf713cbd26b0477264b3f76b516529990e1e4fe236aa007fc9c3e506203f",
+    "transformation": "Normalized to a solid 512x512 PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "zhihuiya",
+    "icon": "zhihuiya/icon.png",
+    "source": "https://www.zhihuiya.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
+    "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
   }
 ]
