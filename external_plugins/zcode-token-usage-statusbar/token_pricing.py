@@ -21,7 +21,6 @@ import os
 import re
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 PRICING_URL = "https://models.dev/api.json"
@@ -563,7 +562,7 @@ def merge_model_costs(groups):
 
 # ---- 峰谷时段（按数据源口径分窗口；纯时间判定，不依赖价表与联网）----
 # DeepSeek 口径自 zcode-fox-widget pricing.mjs 移植；GLM Coding Plan 口径按官方
-# 说明补充（specs/peak-valley-time.md）。当前无运行时消费者，先落基座：快照展示
+# 说明补充。当前无运行时消费者，先落基座：快照展示
 # 与「按请求时刻选档计价/额度系数」都从这里取口径。
 
 # 各数据源的高峰窗口（北京时间小时区间）：
@@ -662,7 +661,7 @@ GLM_PLAN_V3_PEAK_FACTOR = {k: (0.5, 1.0) for k in GLM_PLAN_PEAK_FACTOR}
 _FLASH_PROMO_START = calendar.timegm((2026, 11, 24, 0, 0, 0)) - 8 * 3600   # 北京 2026-11-24 00:00:00
 _FLASH_PROMO_END = calendar.timegm((2026, 12, 25, 0, 0, 0)) - 8 * 3600     # 北京 2026-12-25 00:00:00（含 12.24 全天）
 # 模型名匹配用精确等值（小写化后比较），不用子串——防 GLM-5.3-FlashX 子串误命中
-# GLM-5.3-Flash；倍率徽标场景「未收录模型不显示」依赖这一语义（specs/peak-valley-time.md）
+# GLM-5.3-Flash；倍率徽标场景「未收录模型不显示」依赖这一语义
 
 
 def _is_flash_promo(time_sec):
@@ -700,15 +699,18 @@ def glm_plan_peak_factor(model, time_sec, plan_version=None):
     return pair[1] if is_peak_time(time_sec, 'glm-plan') else pair[0]
 
 
-def peak_snapshot_segment(time_sec=None):
-    """桌面快照 peak 段（消费契约见 specs/model-peak-factor-badge.md）。
+def peak_snapshot_segment(time_sec=None, version_override=None):
+    """桌面快照 peak 段（消费契约见 model-peak-factor-badge.md（git 历史））。
 
     返回 {"glm_plan": {"is_peak": bool, "next_change_at": int,
     "factors": [[模型键, 非高峰, 高峰], …], "factors_v3": [[模型键, 非高峰, 高峰], …],
-    "flash_promo": bool}}；异常向上抛，由 zusage 侧 _peak_segment_safe 宽捕获后省略字段。
-    time_sec 缺省取当前时刻。
+    "flash_promo": bool, "version_override": "v2"|"v3"|""}}；异常向上抛，由 zusage 侧
+    _peak_segment_safe 宽捕获后省略字段。version_override 来自 config.json
+    pricing.peak_plan_version（v545，用户钉套餐代际，选表语义见规格）：仅接受
+    v2/v3（大小写不敏感），其余归一空串=自动。time_sec 缺省取当前时刻。
     """
     sec = int(time.time() if time_sec is None else time_sec)
+    ov = str(version_override or '').strip().lower()
     v2_pairs = _glm_plan_pairs(sec, plan_version='v2')
     v3_pairs = _glm_plan_pairs(sec, plan_version='v3')
     return {"glm_plan": {
@@ -717,6 +719,7 @@ def peak_snapshot_segment(time_sec=None):
         "factors": [[key, pair[0], pair[1]] for key, pair in v2_pairs.items()],
         "factors_v3": [[key, pair[0], pair[1]] for key, pair in v3_pairs.items()],
         "flash_promo": _is_flash_promo(sec),
+        "version_override": ov if ov in ('v2', 'v3') else '',
     }}
 
 
@@ -881,6 +884,9 @@ def _write_cache(payload):
 
 
 def _fetch_json(url):
+    # 惰性导入：只有真正联网拉价表/汇率时才需要 urllib.request（它会带起 http.client / email / ssl，
+    # 冷启动实测多约 20ms）；一次性 CLI、hook 路径与绝大多数 serve 请求从不走到这里。
+    import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": "zcode-token-usage-statusbar-pricing/1"})
     with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_S) as resp:
         if resp.status != 200:

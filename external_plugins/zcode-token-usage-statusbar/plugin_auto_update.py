@@ -72,7 +72,15 @@ def start_auto_update(runtime, pi, force=False):
 
         env = os.environ.copy()
         env["ELECTRON_RUN_AS_NODE"] = "1"
-        env["ZUSAGE_PLUGIN_PYTHON"] = sys.executable
+        # detached 更新器活过本次会话：托管资源升级/清理会让 sys.executable（overlay 内部
+        # 路径）失效。确认本进程由宿主托管入口拉起时，改传稳定入口（bin/zcode-python，
+        # 跨资源版本存活）；否则维持原语义。
+        try:
+            from runtime_lock import stable_managed_python
+            py_for_updater = stable_managed_python() or sys.executable
+        except ImportError:
+            py_for_updater = sys.executable
+        env["ZUSAGE_PLUGIN_PYTHON"] = py_for_updater
         detach = ({"creationflags": subprocess.DETACHED_PROCESS
                    | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
                   if sys.platform == "win32" else {"start_new_session": True})

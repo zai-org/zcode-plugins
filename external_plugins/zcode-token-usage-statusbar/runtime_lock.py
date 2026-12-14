@@ -5,6 +5,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -14,6 +15,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 _MKSTEMP_ATTEMPTS = 16
+_BINARY = getattr(os, "O_BINARY", 0)   # Windows 上 CRT 文本／二进制模式的开关；POSIX 没有这个标志位（取 0）
 
 
 def bounded_mkstemp(prefix, dir=None, suffix=""):
@@ -25,12 +27,15 @@ def bounded_mkstemp(prefix, dir=None, suffix=""):
     Windows 的 2^31-1，等于无限挂起（issue #360）；新形态（3.13.13+ 与 3.14.4+）
     自限 TMP_MAX=20 不再挂起、受保护目录上最终仍原样抛 PermissionError，但仍有
     20 次无谓重试且行为跨版本不一致。os.open 的单次失败是快错：只有
-    FileExistsError（随机名碰撞）才换名重试，至多 _MKSTEMP_ATTEMPTS 次。"""
+    FileExistsError（随机名碰撞）才换名重试，至多 _MKSTEMP_ATTEMPTS 次。
+    返回的 fd 与 tempfile.mkstemp 一样是二进制的：Windows 上 os.open 缺省走 CRT
+    文本模式，裸 os.write 会把每个 LF 翻成 CRLF，经它落盘的 UTF-16（schtasks
+    任务 XML）从第一个换行起错位。"""
     directory = os.fspath(dir) if dir is not None else tempfile.gettempdir()
     for _ in range(_MKSTEMP_ATTEMPTS):
         name = os.path.join(directory, prefix + os.urandom(8).hex() + suffix)
         try:
-            return os.open(name, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600), name
+            return os.open(name, os.O_CREAT | os.O_EXCL | os.O_RDWR | _BINARY, 0o600), name
         except FileExistsError:
             continue
     raise FileExistsError(errno.EEXIST, "No usable temporary file name found")
@@ -236,6 +241,55 @@ def _hashes(value):
             and isinstance(digest, str) and digest}
 
 
+# 运行中的 loader 启动时对固定清单做指纹，并把清单（`_tracked`）随 --ack-restart
+# 上报。旧 loader 只上报成功算出摘要的文件名，所以「缺 key」有两种可能：该文件不在
+# 这个 loader 的契约里，或者文件在契约里但本次读失败。新 loader 显式声明清单；旧
+# loader 则从 inject-main.cjs 里启动指纹数组的字面量还原。尽力而为：源码缺失或结构
+# 未知时，调用方回退到既有的「盘上有目标字节就保留」保守语义。
+_TRACKED_LIST_RE = re.compile(r"for\s*\(\s*const\s+name\s+of\s*\[(.*?)\]", re.S)
+_TRACKED_NAME_RE = re.compile(r'"([^"]{1,128})"')
+
+
+def _plain_runtime_name(name):
+    return (isinstance(name, str) and 0 < len(name) <= 128
+            and name.endswith((".cjs", ".js", ".py"))
+            and not name.startswith(".")
+            and "/" not in name and "\\" not in name and "\x00" not in name)
+
+
+def _loader_tracked_files(runtime):
+    """尽力还原运行中 loader 的启动指纹清单；读不到返回 None。"""
+    try:
+        source = (runtime / "inject-main.cjs").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    # 只扫描启动指纹块：新 loader 里还有大量同名 for-loop（quota/宠物/工具清单），
+    # 全文件扫描会把无关文件名混进契约，误剔盘上仍待重启的文件。
+    start = source.find("loadedHashes")
+    if start < 0:
+        return None
+    end = source.find("function acknowledgeRestart", start)
+    if end < 0:
+        # 夹具/极简 loader 可能没有 acknowledgeRestart：只取声明后的短窗口，
+        # 不把文件后半段的其它 for-loop 混进启动契约。
+        end = min(len(source), start + 4096)
+    names = set()
+    for block in _TRACKED_LIST_RE.findall(source[start:end]):
+        names.update(_TRACKED_NAME_RE.findall(block))
+    names = {name for name in names if _plain_runtime_name(name)}
+    return names or None
+
+
+def _ack_tracked_files(runtime, loaded):
+    """优先用 loader 的 _tracked 显式清单，旧 loader 回退源码解析。"""
+    declared = loaded.get("_tracked")
+    if isinstance(declared, list):
+        names = {name for name in declared if _plain_runtime_name(name)}
+        if names:
+            return names
+    return _loader_tracked_files(runtime)
+
+
 def _write_marker(marker, data, preserve=None):
     fd, name = bounded_mkstemp(prefix=marker.name + ".", suffix=".tmp", dir=marker.parent)
     try:
@@ -324,6 +378,156 @@ def update_config(runtime, changes, defaults=None, merge=None):
             return False
         _write_marker(config, updated, config.stat() if config.exists() else None)
         return True
+
+
+class ReconcileResult(object):
+    """reconcile_python_path 的结论；action 供 doctor/诊断消费，不写日志文件。"""
+
+    __slots__ = ("changed", "action", "python_path")
+
+    def __init__(self, changed, action, python_path):
+        self.changed = changed
+        self.action = action
+        self.python_path = python_path
+
+    def __repr__(self):
+        return "ReconcileResult(changed=%r, action=%r, python_path=%r)" % (self.changed, self.action, self.python_path)
+
+
+def managed_entry_path(environ=None, sys_platform=None):
+    """PATH 首项目录下的宿主托管稳定入口（bin/zcode-python.exe，POSIX 为同名入口脚本）
+    绝对路径，找不到返回 None。只读探测：只看 stable_managed_python 的判据 1、2，不绑定
+    执行端——「入口在不在」与「本进程是不是它拉起的」是两件事：体检由系统解释器执行时
+    入口可以好好地在 PATH 首项，不能报成「找不到入口」。"""
+    environ = os.environ if environ is None else environ
+    if sys_platform is None:
+        sys_platform = sys.platform
+    if str(environ.get("ZCODE_PREINSTALLED_TOOLS_AVAILABLE", "")) != "1":
+        return None
+    raw_path = environ.get("PATH") or ""
+    head = raw_path.split(os.pathsep)[0] if raw_path else ""
+    if not head.strip():
+        return None
+    bin_dir = os.path.abspath(os.path.normpath(head))
+    entry = os.path.join(bin_dir, "zcode-python.exe" if sys_platform == "win32" else "zcode-python")
+    if not os.path.isfile(entry):
+        return None
+    release_root = os.path.dirname(bin_dir)
+    if os.path.basename(os.path.dirname(release_root)) != "preinstalled-tools":
+        return None
+    return entry
+
+
+def stable_managed_python(environ=None, executable=None, sys_platform=None):
+    """本解释器确由宿主托管入口拉起时，返回稳定入口的绝对路径（bin/zcode-python.exe，
+    POSIX 为同名入口脚本），否则 None。只读探测：不执行入口、不读安装记录、不写任何文件。
+
+    三条判据缺一不可（managed-python-runtime.md（git 历史） §5、HOST-CONTRACT HC3）：
+    1. ``ZCODE_PREINSTALLED_TOOLS_AVAILABLE=1``——引擎后代合同在（只证明环境，不证明来源）；
+    2. PATH 首项目录下确有 ``zcode-python(.exe)``（引擎把 binDir 放在 PATH[0]，不猜 HOME/版本目录）；
+    3. ``sys.executable`` 位于该入口同一 ``preinstalled-tools/<release>`` 发布根内——绑定
+       「本进程确由该入口拉起」的观察事实，防伪造 env/PATH。
+    判据 1、2 由 managed_entry_path 回答（只问入口在不在）；这里再加判据 3。
+    """
+    environ = os.environ if environ is None else environ
+    executable = sys.executable if executable is None else executable
+    if not executable:
+        return None
+    entry = managed_entry_path(environ, sys_platform)
+    if entry is None:
+        return None
+    release_root = os.path.dirname(os.path.dirname(entry))   # <…>/preinstalled-tools/<release>
+    exe_abs = os.path.abspath(executable)
+    try:
+        # Windows 的 ntpath.commonpath 保留首参大小写（C:\Foo vs c:\foo 视为不同前缀），
+        # env 给的 PATH[0] casing 与 GetModuleFileName 的盘上 casing 可能不同 → 两侧先 normcase
+        if os.path.normcase(os.path.commonpath([exe_abs, release_root])) != os.path.normcase(release_root):
+            return None
+    except (ValueError, OSError):   # 不同盘符/空路径等 commonpath 异常：绑定不成立
+        return None
+    return entry
+
+
+def _reconcile_same_path(left, right):
+    return os.path.normcase(os.path.normpath(left)) == os.path.normcase(os.path.normpath(right))
+
+
+def reconcile_python_path(runtime, executing, managed_stable=None, extra_changes=None):
+    """锁内按来源判定 ``python_path`` 是否跟随，顺带在同一事务里应用 ``extra_changes``。
+
+    - 缺失/空/非字符串 → 写入 desired（managed_stable 优先，否则 executing）并标 ``auto``；
+    - ``python_path_source == "manual"`` → 显式 custom，永不自动覆盖（含已消失的情况）；
+    - ``python_path_source == "auto"`` → 跟随新值；
+    - 无标记（存量 legacy/unknown，可能是手写）→ 原值在时不动；已消失且与当前已验证托管入口
+      同属一个 ``preinstalled-tools/<release>`` 发布根 → 判定为历史自动写入的过期托管记录，
+      改写为稳定入口；其余已消失 → 保留原值（由解析器只读回退与 doctor 诊断兜底，不写回）。
+    update_config 的 defaults/changes/merge 语义不动；损坏 JSON 同样抛 ValueError 不重建。
+    """
+    runtime = Path(runtime)
+    runtime.mkdir(parents=True, exist_ok=True)
+    config = runtime / "config.json"
+    lock_path = runtime / "plugin-config.lock"
+    if extra_changes is not None and not isinstance(extra_changes, dict):
+        raise ValueError("config extra_changes must be a JSON object")
+    desired = managed_stable if managed_stable else executing
+    if not desired or not isinstance(desired, str):
+        raise ValueError("reconcile needs an executing or managed interpreter path")
+    with file_lock(lock_path):
+        try:
+            current = json.loads(config.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            current = {}
+        if not isinstance(current, dict):
+            raise ValueError("config.json must be a JSON object")
+        old = current.get("python_path")
+        source = current.get("python_path_source")
+        if not isinstance(old, str) or not old.strip():
+            action = "fill"
+        elif source == "manual":
+            action = "keep_custom"
+        elif source == "auto":
+            if managed_stable:
+                # 有已验证托管入口：一律跟随（含从系统解释器切回托管入口）
+                action = "same" if _reconcile_same_path(old, managed_stable) else "refresh"
+            elif os.path.isfile(old):
+                # 无托管上下文且旧值仍可用：保持不churn（本会话经系统解释器跑 hook 不降级记录）
+                action = "keep"
+            else:
+                action = "refresh"   # 旧值已失效：跟随当前执行解释器
+        elif os.path.isfile(old):
+            action = "keep"
+        elif managed_stable and _under_managed_release_root(old, managed_stable):
+            action = "migrate_stale_managed"
+        else:
+            action = "keep_stale_unknown"
+        updated = dict(current)
+        changed_keys = False
+        if action in ("fill", "refresh", "migrate_stale_managed"):
+            updated["python_path"] = desired
+            updated["python_path_source"] = "auto"
+            changed_keys = True
+        for key, value in (extra_changes or {}).items():
+            if updated.get(key) != value:
+                updated[key] = value
+                changed_keys = True
+        result = ReconcileResult(changed_keys, action, updated.get("python_path"))
+        if not changed_keys and config.exists():
+            return result
+        _write_marker(config, updated, config.stat() if config.exists() else None)
+        return result
+
+
+def _under_managed_release_root(old, managed_stable):
+    """old 是否落在 managed_stable 所在的 ``<…>/preinstalled-tools/<release>`` 发布根内。"""
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(managed_stable)))  # 发布根
+        old_abs = os.path.abspath(old)
+        if os.path.basename(os.path.dirname(root)) != "preinstalled-tools":
+            return False
+        # normcase 见 stable_managed_python 同款注释（Windows commonpath 大小写敏感假阴性）
+        return os.path.normcase(os.path.commonpath([old_abs, root])) == os.path.normcase(root)
+    except (ValueError, OSError):
+        return False
 
 
 def update_enhance_provider(runtime, revision, changes):
@@ -554,6 +758,7 @@ def ack_restart(runtime, loaded):
                 return {"ok": True, "cleared": False}
         hashes = _hashes(data.get("hashes"))
         if hashes:
+            tracked = _ack_tracked_files(runtime, loaded)
             remaining = {}
             for key, digest in hashes.items():
                 if loaded.get(key) == digest:
@@ -566,6 +771,12 @@ def ack_restart(runtime, loaded):
                         or key in (os.curdir, os.pardir)
                         or os.sep in key or (os.altsep and os.altsep in key)):
                     continue   # 损坏 marker 的路径形键：正常写入方全白名单，拒读防拼路径逃逸
+                if tracked is not None and key not in tracked:
+                    # 运行中的 loader 启动时不认领这个文件：它的内存里没有旧副本可替换，
+                    # 再重启同一版本也永远不会 ack。磁盘字节已由同步写为目标版本，按已生效
+                    # 剔除，避免 marker 永驻（旧 loader 被 preserved 时 1.5.29+ 新增冷模块
+                    # 正是这种形态）。新 loader 用 _tracked 显式声明，旧 loader 靠源码解析。
+                    continue
                 try:
                     on_disk = hashlib.sha256((runtime / key).read_bytes()).hexdigest()
                 except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
@@ -583,6 +794,151 @@ def ack_restart(runtime, loaded):
                 return {"ok": True, "cleared": False}
         _unlink_retrying(marker)   # 同标记替换：Windows 上并发读者会让 unlink 被拒
     return {"ok": True, "cleared": True}
+
+
+# ---------- 主进程业务域的代际协议（main-supervisor.cjs 头注释）----------
+# 业务域文件（domain-<组>.cjs）由引导层里的监督核按代际装配。部署方把一组文件全部写完后，最后原子发布
+# <运行目录>/.main-gen/ready/<组>.json；监督核在下一拍核对清单摘要与规范路径字节、验证候选、排水、
+# 切换、验证、提交，提交之后才销重启标记。没有清单的覆盖不热加载（如实记「待重启」）。
+GEN_DIR_NAME = ".main-gen"
+GEN_GROUP_RE = re.compile(r"[a-z][a-z0-9-]*")
+GEN_FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.cjs")
+GEN_TX_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+GEN_SOURCES = ("deploy", "rollback", "dev")
+_GEN_ENTRY_RE = re.compile(r'\{\s*id:\s*"([a-z][a-z0-9-]*)"\s*,\s*files:\s*\[([^\]]*)\]')
+
+
+def process_alive(pid):
+    """进程 pid 是否还在（只判存在，不判身份）。Windows 没有信号 0 可发：OpenProcess + Wait 查询。"""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        SYNCHRONIZE = 0x00100000
+        STILL_ACTIVE = 259
+        # 进程退出后只要还有句柄开着（调用方自己的 subprocess.Popen 就持有一个），进程对象仍在，
+        # 只看 OpenProcess 成功会把已退出的进程报成存活。首选带 SYNCHRONIZE 打开再等一次——已终止
+        # 的进程对象是触发态，WaitForSingleObject 立即返回 WAIT_OBJECT_0；err 5（进程不归当前用户/
+        # 受保护进程）退回只读权限用退出码判：不是 STILL_ACTIVE 就是已经退出。两条路都判不出的按旧
+        # 语义「宁可信其在」。（SYNCHRONIZE=0x00100000；曾误写 0x00200000——access mask 保留位、
+        # 任何进程都批不下来，Wait 主路径整体不可达而行为碰巧由回退路兜对，被审查真机对照抓出。）
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, pid)
+        if handle:
+            try:
+                kernel32.WaitForSingleObject.restype = ctypes.c_uint32   # DWORD
+                kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+                # 0=WAIT_OBJECT_0（已终止）判不在；WAIT_TIMEOUT/WAIT_FAILED 都按在处理
+                return kernel32.WaitForSingleObject(handle, 0) != 0
+            finally:
+                kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+                kernel32.CloseHandle(handle)
+        if ctypes.get_last_error() != 5:   # 不是拒绝访问：进程对象不在
+            return False
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return ctypes.get_last_error() == 5   # ERROR_ACCESS_DENIED：进程在，只是不归当前用户
+        try:
+            code = ctypes.c_uint32()
+            kernel32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True   # 判不出（宁可信其在）
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True   # 存在但不归当前用户（EPERM）：进程在
+    return True
+
+
+def domain_groups(runtime):
+    """运行目录引导层（inject-main.cjs 的 MAIN_DOMAINS）登记的主进程业务域：{组: [文件, …]}。
+    引导层没有主进程监督核（H1 之前的版本，或读不到源码）返回 None：此时域文件只是惰性文件。"""
+    try:
+        source = (Path(runtime) / "inject-main.cjs").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    start = source.find("const MAIN_DOMAINS = [")
+    if start < 0:
+        return None
+    end = source.find("\n];", start)
+    if end < 0:
+        return None
+    groups = {}
+    for group, body in _GEN_ENTRY_RE.findall(source[start:end]):
+        files = [name for name in re.findall(r'"([^"]+)"', body) if GEN_FILE_RE.fullmatch(name)]
+        if files:
+            groups[group] = files
+    return groups or None
+
+
+def read_gen_evidence(runtime):
+    """监督核落盘的代际证据（.main-gen/evidence.json）；文件缺失或不是 JSON 对象返回 None。"""
+    try:
+        data = json.loads((Path(runtime) / GEN_DIR_NAME / "evidence.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _gen_epoch(evidence, group):
+    try:
+        epoch = evidence["groups"][group]["epoch"]
+    except (TypeError, KeyError):
+        return None
+    return epoch if isinstance(epoch, int) and not isinstance(epoch, bool) and epoch > 0 else None
+
+
+def publish_domain_ready(runtime, group, files, *, transaction_id=None, epoch=None, source="deploy"):
+    """把一组业务域文件作为一次事务发布：原子写 <运行目录>/.main-gen/ready/<组>.json，返回清单。
+    调用方保证组内文件此刻已全部写完——清单列的是运行目录现有字节的摘要，监督核据此拒绝半组。
+    epoch 必须严格大于该组已生效的值：缺省取「现在（毫秒）」与「证据里的值 + 1」里较大的那个。"""
+    runtime = Path(runtime)
+    if not GEN_GROUP_RE.fullmatch(group or ""):
+        raise ValueError("domain group name is invalid")
+    names = list(files)
+    if not names or len(set(names)) != len(names) or not all(GEN_FILE_RE.fullmatch(n) for n in names):
+        raise ValueError("domain file list is invalid")
+    if source not in GEN_SOURCES:
+        raise ValueError("domain manifest source is unsupported")
+    entries = []
+    for name in names:
+        target = runtime / name
+        if target.is_symlink() or not target.is_file():
+            raise FileNotFoundError(errno.ENOENT, "domain file is not a regular file", str(target))
+        entries.append({"name": name, "sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+    if epoch is None:
+        epoch = max(int(time.time() * 1000), (_gen_epoch(read_gen_evidence(runtime), group) or 0) + 1)
+    if not isinstance(epoch, int) or isinstance(epoch, bool) or epoch < 1:
+        raise ValueError("domain manifest epoch must be a positive integer")
+    if transaction_id is None:
+        transaction_id = "gen-" + time.strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(3).hex()
+    if not GEN_TX_RE.fullmatch(transaction_id):
+        raise ValueError("domain transaction id is invalid")
+    manifest = {"schema": 1, "group": group, "transactionId": transaction_id, "epoch": epoch,
+                "source": source, "files": entries}
+    ready = runtime / GEN_DIR_NAME / "ready"
+    ready.mkdir(parents=True, exist_ok=True)
+    target = ready / (group + ".json")
+    fd, name = bounded_mkstemp(prefix=group + ".", suffix=".tmp", dir=ready)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            fd = None
+            json.dump(manifest, stream, ensure_ascii=False)
+            stream.write("\n")
+        _replace_retrying(name, target)
+    finally:
+        if fd is not None:
+            os.close(fd)
+        _discard_tmp(name)
+    return manifest
 
 
 def main():

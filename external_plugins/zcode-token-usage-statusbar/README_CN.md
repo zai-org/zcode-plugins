@@ -10,6 +10,7 @@
 - 每条回答末尾自动追加逐问速率行：tok/s、首字延迟、输出 token、生成耗时、会话累计。
 - `/usage` 命令（today / week / models / current）、`token_usage` MCP 工具，以及一个教会智能体查询用量的技能。
 - 源码能力：宿主模型设置中的「⚡ 拉取模型」在确认保存前检测勾选模型，可提示路径修复、补齐有依据的模型配置和工具历史兼容性警告。检测会请求当前供应商、可能消耗额度；正式渠道可用范围及操作边界见[用户指南（中文）](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#拉取模型与确认检测)。
+- **宠物素材库**（仅桌面端，入口在 **⚙ → 像素伙伴**）：支持粘贴 Awesome Codex Pet / Petdex 安装命令或链接在线解析安装（只生成计划，不执行命令）以及本地导入 ZIP；经逐项校验后保存在本机 `~/.zcode/zusage-pets/`，支持 V1/V2 图集、悬停打招呼、拖拽方向动画、16 向环视、缩放与窗口内自由停放。仓库与分发包不含任何第三方或同人素材，首次启用需完全重启 ZCode（见[宠物素材库指南](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#宠物素材库)）。
 
 ## 环境要求
 
@@ -39,8 +40,8 @@ GitHub 访问受限时，改用 `https://gitcode.com/tanranran/zcode-token-usage
 |---|---|
 | Hook | `SessionStart` 同步运行文件、检查更新、未注入时自动安装，并清理 `~/.zcode/cli/config.json` 中独立安装遗留的 MCP 注册（仅限指向本插件 `usage_mcp.py` 的条目，改前在同目录留备份）；`PromptSubmit` 记录提问时间戳并追加逐问速率行。 |
 | MCP 服务 | `.mcp.json` 以 stdio JSON-RPC 启动 `usage_mcp.py`，提供 `token_usage(scope)` 工具，只读本地用量数据库。 |
-| 文件写入 | `~/.zcode/zcode-token-usage-statusbar/`（运行文件、配置、会话状态；凭据文件权限 `0600`）；ZCode 客户端目录内的补丁与备份（`app.asar`）；`~/.zcode/zusage3` 中的浮层设置；仅当存在独立安装遗留的 MCP 注册时改写 `~/.zcode/cli/config.json`（移除条目并在同目录留 `.zusage-mcp.bak` 改前备份，见上表 Hook 行）。卸载插件不删除个人配置。 |
-| 网络 | 本地统计查询只读 SQLite，不主动上传用量；显式开启的移动端中继另见下表说明。套餐额度 chip 默认开启（⚙ 面板可关）：在**内存中**解密宿主持有的 OAuth 凭据，直连 BigModel / Z.ai 用量端点展示套餐额度；凭据绝不写入配置、日志或诊断。预估费用在常驻进程内每 12 小时匿名同步公开模型单价（`models.dev`）与美元汇率（只下载不上传，设 `"pricing": {"fetch": false}` 可彻底关闭）。插件更新会从已配置来源下载代码（更新日志卡片从 GitHub/GitCode 接口拉取 Release 说明）。可选的 SSH/WSL 远端查询走你自行配置的连接通道；插件不解密复用宿主密码或私钥口令，也不自动部署。Git chip 只在本机只读执行 `git` 查询（不 fetch、不联网）。 |
+| 文件写入 | `~/.zcode/zcode-token-usage-statusbar/`（运行文件、配置、会话状态；凭据文件权限 `0600`）；ZCode 客户端目录内的补丁与备份（`app.asar`）；`~/.zcode/zusage3` 中的浮层设置；`~/.zcode/zusage-pets/`（仅在添加宠物或调整「我的宠物」设置时写入；卸载插件不会删除）；仅当存在独立安装遗留的 MCP 注册时改写 `~/.zcode/cli/config.json`（移除条目并在同目录留 `.zusage-mcp.bak` 改前备份，见上表 Hook 行）。卸载插件不删除个人配置。 |
+| 网络 | 本地统计查询只读 SQLite，不主动上传用量；显式开启的移动端中继另见下表说明。套餐额度 chip 默认开启（⚙ 面板可关）：在**内存中**解密宿主持有的 OAuth 凭据，直连 BigModel / Z.ai 用量端点展示套餐额度；凭据绝不写入配置、日志或诊断。预估费用在常驻进程内每 12 小时匿名同步公开模型单价（`models.dev`）与美元汇率（只下载不上传，设 `"pricing": {"fetch": false}` 可彻底关闭）。插件更新会从已配置来源下载代码（更新日志卡片从 GitHub/GitCode 接口拉取 Release 说明）。在宠物素材库主动执行在线解析安装时，仅直连指定画廊域名（`api.github.com`、`raw.githubusercontent.com`、`petdex.dev`、`assets.petdex.dev`），不执行粘贴命令，不发送凭据或安装统计。可选的 SSH/WSL 远端查询走你自行配置的连接通道；插件不解密复用宿主密码或私钥口令，也不自动部署。Git chip 只在本机只读执行 `git` 查询（不 fetch、不联网）。 |
 | 提示词增强 | 仅在主动增强或测试时，将草稿发送给相应的模型供应商，可能消耗额度或产生费用。 |
 | 远控页面用量推送 | 默认关闭，仅显式布尔 `mobile_relay.enabled: true` 启用，经官方中继 `wss://zcode.z.ai/api/v1/remote/ws2` 推送，本项目不新增自有服务器。插件载荷无端到端加密，服务端可见；下行包括当前远控会话标识与数值统计、所属主机的今日及项目聚合（可能包含其他会话贡献），不含正文、工作区路径或凭据。远控页面上行仅含显示偏好与代际计数。此开关只控制插件扩展，不影响官方远控普通消息。 |
 | 执行的命令 | 随插件分发的 Python 脚本；`git`（只读状态查询）；仅对你配置过的远端查询使用 `ssh`/`wsl.exe`。 |
@@ -70,4 +71,6 @@ SSH/WSL 远端会话需要在每台远端手工部署同版本 `zusage.py`；远
 
 ## 源码与许可证
 
-MIT — [ByteRax/zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar)。欢迎中英文 issue 与 PR。
+MIT — [ByteRax/zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar)。欢迎中英文 issue 与 PR。致谢与第三方许可见[根 README](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/README.zh-CN.md#致谢与第三方许可)。
+
+更新落盘后，状态条脚本、统计查询与主进程模块自动热重载、无需刷新页面；客户端注入壳等冷文件变更需完全退出 ZCode 再打开，详见[用户指南](https://github.com/ByteRax/zcode-token-usage-statusbar/blob/main/docs/user-guide.md#更新与热加载的生效方式)。

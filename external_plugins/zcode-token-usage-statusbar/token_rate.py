@@ -15,6 +15,10 @@
                                          即用量行的 parent_user_message_id，只认该会话内对应的那一轮，
                                          且 turn_usage 已有该轮终态行（完成、取消或出错）才输出，否则为空
   python3 token_rate.py --json           JSON 输出
+  python3 token_rate.py --turn --current --lang en
+                                         本问统计行文案取英文（inject-main.cjs 按渲染端 ⚙ 语言转达，
+                                         仅 "en" 生效、其余取值与缺省都是中文；数字格式仍只由
+                                         --no-cn-units / --force-kmb 决定）
   python3 token_rate.py --session sess_xxx 显式指定会话（优先于下面两个环境变量；钩子下达
                                          的统计指令带此参数，防止模型迟迟才跑该命令时，
                                          并行会话抢先提问把"最近提问会话"状态覆盖掉）
@@ -56,9 +60,23 @@ try:
 except ImportError:
     query_first_token_covers = None
 try:
-    import token_pricing as _pricing   # v376 本轮预估费用；可选，缺失时统计行不带费用段
+    from usage_stats import query_first_token_cover_rules
 except ImportError:
-    _pricing = None
+    query_first_token_cover_rules = None
+_PRICING_UNSET = object()
+_pricing = _PRICING_UNSET   # 懒加载 token_pricing（v376 仅本轮预估费用需要；hook 路径免载 urllib/http）
+
+
+def _load_pricing():
+    """按需加载 token_pricing；外部覆写/置空 _pricing 时原样返回。"""
+    global _pricing
+    if _pricing is _PRICING_UNSET:
+        try:
+            import token_pricing as _mod
+            _pricing = _mod
+        except ImportError:
+            _pricing = None
+    return _pricing
 
 
 def _mirror_agent_db_path(value, home):
@@ -140,7 +158,7 @@ def _default_db_path(env=None, home=None):
 
 
 def _configured_db_path(home=None, script_dir=None):
-    """config.json 的 hosts.zcode.db_path 显式覆盖（issue #314，规格 specs/db-path-config-override.md）：
+    """config.json 的 hosts.zcode.db_path 显式覆盖（issue #314，规格 db-path-config-override.md（git 历史））：
     与 zusage.zcode_db_path 同款——两跳 config（脚本同目录 → ~/.zcode/zcode-token-usage-statusbar/
     config.json，UTF-8），hosts.zcode 对象先到者整段胜出（其 db_path 为空也遮蔽后一跳），非空串
     经 expandvars/expanduser；不检查存在性、不仲裁（显式来源即写库位）。本脚本单独部署不 import
@@ -243,13 +261,26 @@ def write_session_state(session_id, source):
                 pass
 
 
+def _ro_db_uri(path):
+    r"""SQLite 只读连接 URI（与 zusage._ro_db_uri 同款；本文件单文件部署，不 import zusage）：
+    Path.as_uri() 带百分号编码再接 mode=ro。手拼 "file:" + as_posix() 时路径里的 # 截断 URI
+    并丢掉只读模式（打开或新建另一个库），% 后跟两位十六进制被当成转义。相对路径先取绝对路径；
+    都表达不出 file URI 时抛 OSError / ValueError，并入 open_db 的「打不开」分支。
+    已知不支持 UNC 路径与 \\?\ 长路径前缀（同 zusage._ro_db_uri 的说明；同样并入「打不开」）。"""
+    p = Path(path)
+    try:
+        return p.resolve().as_uri() + "?mode=ro"
+    except (OSError, RuntimeError, ValueError):
+        return p.absolute().as_uri() + "?mode=ro"
+
+
 def open_db():
     """只读连接；库不存在/损坏返回 None（连接 ro URI 失败不会新建空库）。"""
     try:
-        con = sqlite3.connect(f"file:{Path(DB_PATH).as_posix()}?mode=ro", uri=True, timeout=3)
+        con = sqlite3.connect(_ro_db_uri(DB_PATH), uri=True, timeout=3)
         con.row_factory = sqlite3.Row
         return con
-    except sqlite3.OperationalError:
+    except (sqlite3.OperationalError, OSError, ValueError):
         return None
 
 
@@ -317,12 +348,19 @@ def scope_for(db, sid, provider_col=None):
 
 
 def first_token_covers(db):
-    """「首块即落章」provider 集合（委派 usage_stats.query_first_token_covers，与
-    zusage._provider_first_token_covers 同源；若运行目录 usage_stats.py 因热修保留为
-    旧版则回退为空集合，绝不因 ImportError 中断逐问速率）。"""
+    """「首块即落章」provider 集合（公开签名与 frozenset 返回冻结；委派
+    usage_stats.query_first_token_covers，旧版 usage_stats 缺失时回退空集合）。"""
     if query_first_token_covers is None:
         return frozenset()
     return query_first_token_covers(db)
+
+
+def first_token_cover_rules(db):
+    """三态「首块即落章」规则（v540，模型级优先 + 异构 provider fail-closed）；
+    旧版运行目录缺该导出时回退 first_token_covers。"""
+    if query_first_token_cover_rules is not None:
+        return query_first_token_cover_rules(db)
+    return first_token_covers(db)
 
 
 def to_item(r, covers=frozenset()):
@@ -338,7 +376,7 @@ def session_aggregate(db, scope_sql, args, rated, covers=frozenset()):
     usage_stats.scope_totals，与 request_stats 同一判定），长段权重自然；「近N次均」
     是算术平均，两者互补。WP5：SUM 查询与逐行 to_item 物化合并为单趟累计
     （2 万行长会话 ~65ms/14.6MB 峰值 → 个位毫秒/百 KB 级，SQL 少一条），总量与
-    SQL count(*)/coalesce(sum(…),0) 逐值相等（specs/perf-token-rate-aggregation.md）。"""
+    SQL count(*)/coalesce(sum(…),0) 逐值相等。"""
     if db is None:
         return None
     t = scope_totals(db.execute(scope_sql, args), covers)
@@ -366,7 +404,7 @@ def query_latest(session_id=None):
         if db is None:
             items, rated, session = [], [], None
         else:
-            covers = first_token_covers(db)
+            covers = first_token_cover_rules(db)
             rows = db.execute(scope_sql + " order by completed_at desc limit ?", args + [N]).fetchall()
             items = [to_item(r, covers) for r in rows]
             rated = [i for i in items if i["tokPerSec"] is not None]
@@ -479,7 +517,7 @@ def query_turn(session_id=None, current=False, turn_id=None, turn_ref=None):
         scope_sql, args = scope_for(db, sid, provider_col="provider_id" in mu_cols)
         session = None
         if db is not None:
-            covers = first_token_covers(db)
+            covers = first_token_cover_rules(db)
             win = db.execute(scope_sql + " order by completed_at desc limit ?", args + [N]).fetchall()
             rated = [i for i in (to_item(r, covers) for r in win) if i["tokPerSec"] is not None]
             session = session_aggregate(db, scope_sql, args, rated, covers)
@@ -598,14 +636,31 @@ def _cn_fulltime(ms):
             f"{t.tm_hour} 点 {t.tm_min} 分 {t.tm_sec} 秒")
 
 
+_EN_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _en_fulltime(ms):
+    """英文采样时刻（issue #607）：`Dec 2, 2026 14:15:24`——月缩写、日不补零、24 小时制、时分秒补零。
+    月名写死、不读 locale：Windows 中文系统的 Python 默认仍是 C locale，strftime 的 %b 不可靠。"""
+    t = time.localtime(ms / 1000)
+    return (f"{_EN_MONTHS[t.tm_mon - 1]} {t.tm_mday}, {t.tm_year} "
+            f"{t.tm_hour:02d}:{t.tm_min:02d}:{t.tm_sec:02d}")
+
+
+def _txt(lang, zh, en):
+    """统计行文案分支（与浮层 L(zh, en) 同构，issue #607）：lang=="en" 取英文，其余（缺省/未知值）取中文。"""
+    return en if lang == "en" else zh
+
+
 def _sec(ms):
     return f"{ms / 1000:.1f}" if isinstance(ms, (int, float)) else "-"
 
 
-def _gen_duration(ms):
+def _gen_duration(ms, lang="zh"):
     """本轮行「生成 <耗时>」：分级中文单位（overlay-ui.md 时间文案规范）。
     <60s 沿用 _sec 一位小数 `3.2s`；≥60s `7分44.8秒`；≥1h `1时2分4.8秒`。
-    秒保留一位小数、分/时取整不补零，数字与单位紧邻。非数值/≤0 返回 `-`/`0.0s`。"""
+    秒保留一位小数、分/时取整不补零，数字与单位紧邻。非数值/≤0 返回 `-`/`0.0s`。
+    lang=="en"（issue #607）：`7m 44.8s` / `1h 2m 4.8s`——数字与单位紧邻、时段间留空格。"""
     if not isinstance(ms, (int, float)):
         return "-"
     if ms <= 0:
@@ -618,6 +673,9 @@ def _gen_duration(ms):
         return f"{total_tenths / 10:.1f}s"
     minutes, sec10 = divmod(total_tenths, 600)   # 600 个 0.1s = 1 分；商=分钟、余=0.1s
     hours, minutes = divmod(minutes, 60)          # 60 分钟 = 1 时
+    if lang == "en":
+        sec_txt = f"{sec10 / 10:.1f}s"
+        return f"{hours}h {minutes}m {sec_txt}" if hours else f"{minutes}m {sec_txt}"
     sec_txt = f"{sec10 / 10:.1f}秒"
     if hours:
         return f"{hours}时{minutes}分{sec_txt}"
@@ -630,9 +688,10 @@ def _money(usd):
     if not isinstance(usd, (int, float)) or isinstance(usd, bool) or not math.isfinite(usd):
         return None
     rate = 0
-    if _pricing is not None:
+    pricing = _load_pricing()
+    if pricing is not None:
         try:
-            rate = float((_pricing.fx_view() or {}).get("rate") or 0)
+            rate = float((pricing.fx_view() or {}).get("rate") or 0)
         except Exception:
             rate = 0
     if rate > 0:
@@ -644,7 +703,8 @@ def _money(usd):
 def _pricing_configure_for_cost():
     """让 token_pricing 定位 pricing-cache.json（汇率/运行时牌价）：config.json
     两跳与 _configured_db_path 同路径。任何失败静默，费用段按无汇率/内置价表降级。"""
-    if _pricing is None:
+    pricing = _load_pricing()
+    if pricing is None:
         return
     try:
         home = Path.home()
@@ -660,7 +720,7 @@ def _pricing_configure_for_cost():
         # config_dir=None：让 token_pricing 自己走「脚本目录 → ~/.zcode/zcode-token-usage-statusbar
         # 」双基地探测（与 zusage 一致）。不硬传 script_dir——否则源码 clone/混装时 config.json
         # 在 HOME 运行目录、pricing-cache.json 却定位到 clone，汇率不可得误显 $。
-        _pricing.configure(cfg, None)
+        pricing.configure(cfg, None)
     except Exception:
         pass
 
@@ -671,7 +731,8 @@ def _turn_cost(db, sid, turn_id, provider_col=None, creation_col=None):
     缺列），turn_id 即本轮身份，已完成行即可；价表缺失/查询失败/无有效分组返回 None
     （消费端整段省略，不显假 0）。provider_col/creation_col：调用方已探测过列集时直接
     传布尔值（WP5 与 scope_for 共享同一次 pragma），None（缺省）保持自行探测。"""
-    if _pricing is None or db is None:
+    pricing = _load_pricing()
+    if pricing is None or db is None:
         return None
     try:
         has_provider = provider_col if provider_col is not None else _has_provider_col(db)
@@ -692,7 +753,7 @@ def _turn_cost(db, sid, turn_id, provider_col=None, creation_col=None):
                            r["cache_read_input_tokens"] or 0, r["cw"] or 0))
         if not groups:
             return None
-        return _pricing.merge_model_costs(groups)[0]
+        return pricing.merge_model_costs(groups)[0]
     except Exception:
         return None
 
@@ -702,10 +763,12 @@ def _turn_cost(db, sid, turn_id, provider_col=None, creation_col=None):
 
 # 本问统计行（回复收尾自测用）。调用方判定 turn 为空时（含 --current 守卫）不显示任何行。
 # cn 缺省 True 与渲染端「中文单位」开关默认开启一致；只有开关关闭时 inject-main 才传 --no-cn-units。
-def format_turn_line(r, cn=True, force_kmb=False, cost=True):
+# lang（issue #607）：界面文案语言——渲染端 ⚙ 语言经 inject-main 以 --lang en 转达，缺省与其余取值
+# 中文；数字格式不随语言分支，仍只由 cn / force_kmb 决定。
+def format_turn_line(r, cn=True, force_kmb=False, cost=True, lang="zh"):
     t = r.get("turn")
     if not t:
-        return "暂无本轮请求记录"
+        return _txt(lang, "暂无本轮请求记录", "No request recorded for this turn")
     num = fmt_kmb if force_kmb else (fmt_cn if cn else fmt_num)
     big = fmt_kmb if force_kmb else (fmt_cn if cn else fmt_compact)
     # v376 本轮模型 id 去重前置（首次出现顺序，空 id 跳过；旧快照/无模型时不拼）
@@ -714,27 +777,28 @@ def format_turn_line(r, cn=True, force_kmb=False, cost=True):
         if m and m not in seen:
             seen.append(str(m))
     model_prefix = "/".join(seen) + " " if seen else ""
-    gen = _gen_duration(t['genMs']) if t.get('genMs') > 0 else '-'
+    gen = _gen_duration(t['genMs'], lang) if t.get('genMs') > 0 else '-'
     parts = [
-        f"⚡ {model_prefix}{t['tokPerSec'] if t['tokPerSec'] is not None else '-'} token/s(本轮)",
-        f"首字 {_sec(t['ttftMs'])}s",
-        f"输出 {num(t['totalOutput'])}"
-        f"{'(含 ' + num(t['totalReasoning']) + ' 思考)' if t['totalReasoning'] else ''}"
-        f" token / 生成 {gen}",
+        f"⚡ {model_prefix}{t['tokPerSec'] if t['tokPerSec'] is not None else '-'} token/s({_txt(lang, '本轮', 'this turn')})",
+        f"{_txt(lang, '首字', 'TTFT')} {_sec(t['ttftMs'])}s",
+        f"{_txt(lang, '输出', 'Output')} {num(t['totalOutput'])}"
+        f"{_txt(lang, '(含 ', '(incl. ') + num(t['totalReasoning']) + _txt(lang, ' 思考)', ' thinking)') if t['totalReasoning'] else ''}"
+        f" token / {_txt(lang, '生成', 'Gen')} {gen}",
     ]
     if t["requests"] > 1:
-        parts.append(f"{t['requests']} 段 / 峰 {t['peak']} token/s" if t["peak"] is not None else f"{t['requests']} 段 / 峰 -")
+        seg = _txt(lang, " 段 / 峰 ", " segs / Peak ")
+        parts.append(f"{t['requests']}{seg}{t['peak']} token/s" if t["peak"] is not None else f"{t['requests']}{seg}-")
     if r.get("session"):
         s = r["session"]
         if s.get("sessionAvg") is not None:
-            parts.append(f"会话均 {s['sessionAvg']} token/s")
-        parts.append(f"累计 {big(s['totalOutput'])} token")
+            parts.append(f"{_txt(lang, '会话均', 'Session avg')} {s['sessionAvg']} token/s")
+        parts.append(f"{_txt(lang, '累计', 'Session total')} {big(s['totalOutput'])} token")
     # v376 本轮预估费用（受 --no-cost 门控）：价表/费用不可得整段省略，不显假 0
     if cost:
         money = _money(t.get("cost_usd"))
         if money is not None:
-            parts.append(f"预估费用 {money}")
-    parts.append(f"⏱ {_cn_fulltime(t['lastAt'])}")
+            parts.append(f"{_txt(lang, '预估费用', 'Est. cost')} {money}")
+    parts.append(f"⏱ {_en_fulltime(t['lastAt']) if lang == 'en' else _cn_fulltime(t['lastAt'])}")
     return " · ".join(parts)
 
 
@@ -790,7 +854,8 @@ def main(argv):
         elif r.get("turn"):
             print(format_turn_line(r, cn="--no-cn-units" not in argv,
                                    force_kmb="--force-kmb" in argv,
-                                   cost="--no-cost" not in argv))
+                                   cost="--no-cost" not in argv,
+                                   lang=_value_arg(argv, "--lang")))
         # --current 且本问尚无数据：不输出任何行，调用方据此不显示统计（绝不回退到上一轮）
     else:
         r = query_latest(sid)

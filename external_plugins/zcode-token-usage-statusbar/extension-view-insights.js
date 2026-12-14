@@ -30,7 +30,7 @@
       --muted: var(--color-foreground-subtle, #9ca3af);
       --border: var(--color-border, rgba(255, 255, 255, 0.14));
     }
-    /* ZU 设计 Token 别名（specs/ui-design-system.md §2/§6）：映射页面既有变量，值随主题自动变；
+    /* ZU 设计 Token 别名：映射页面既有变量，值随主题自动变；
        不映射 --accent（宿主主操作语义冲突，审计 §4.1）。 */
     :root {
       --zu-ui-c-bg: var(--bg);

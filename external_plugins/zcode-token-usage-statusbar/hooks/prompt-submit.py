@@ -30,6 +30,25 @@ if sys.version_info < (3, 8):
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _is_zcode_agent():
+    """轻量宿主判定（与 zusage.detect_agent 同序同值）：无显式 ZUSAGE_AGENT 时直接看
+    宿主注入的插件根变量，省去每次加载整个 zusage（连带 wb_usage / token_pricing / urllib）；
+    有显式 ZUSAGE_AGENT、两变量均缺失或 zusage 已在 sys.modules 时沿用 zusage.detect_agent，
+    不复制别名表、不与单一事实源漂移。"""
+    mod = sys.modules.get("zusage")
+    if mod is not None:
+        return mod.detect_agent() == mod.AGENT_ZCODE
+    if not str(os.environ.get("ZUSAGE_AGENT") or "").strip():
+        if str(os.environ.get("CODEBUDDY_PLUGIN_ROOT") or "").strip():
+            return False
+        if str(os.environ.get("ZCODE_PLUGIN_ROOT") or "").strip():
+            return True
+    if str(PLUGIN_ROOT) not in sys.path:
+        sys.path.insert(0, str(PLUGIN_ROOT))
+    import zusage
+    return zusage.detect_agent() == zusage.AGENT_ZCODE
+
+
 def read_stdin(timeout_s=2.0):
     """消费 stdin（协议要求），设超时兜底：客户端不给 EOF 也不挂起。内容不使用。"""
     result = {"raw": ""}
@@ -74,9 +93,7 @@ def main():
     # 启动策略按 agent 分流：逐问速率行依赖 ZCode 的渲染桥与 token_rate 状态文件，
     # 其它宿主（WorkBuddy）没有这条链，静默跳过而不是写无用状态。
     try:
-        sys.path.insert(0, str(PLUGIN_ROOT))
-        import zusage
-        if zusage.detect_agent() != zusage.AGENT_ZCODE:
+        if not _is_zcode_agent():
             print(json.dumps({"suppressOutput": True}, ensure_ascii=False))
             return
     except Exception:   # noqa: BLE001 — 判定失败按 ZCode 老路径继续

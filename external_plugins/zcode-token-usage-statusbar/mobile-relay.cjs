@@ -2,7 +2,7 @@
  * inject-main 以宿主 mobileTaskView 与唯一活跃桥校验目标，按 SID + identity 查询；
  * wire 只发送数值投影和随机 binding，远控页面调用同一份桌面 overlay.js。
  * seq/ack/分片仍由官方 AcknowledgedRelayProtocol 管理，不直接写 socket。
- * 目标代次、发送前复验与隐私契约见 specs/mobile-unified-overlay.md。 */
+ * 目标代次、发送前复验与隐私契约见 mobile-unified-overlay.md（git 历史）。 */
 "use strict";
 
 const MAGIC_ID = 2147483647;
@@ -122,6 +122,11 @@ function createMobileRelay(options) {
   const getPythonCmd = () => {
     try { return (options && typeof options.getPythonCmd === "function" && options.getPythonCmd()) || defaultPython; }
     catch (e) { return defaultPython; }
+  };
+  /* 主桥统一解析器的 argv 形态（py -3 前缀展开）；旧主桥不注入则按 undefined 回退 getPythonCmd。 */
+  const getPythonArgv = () => {
+    try { return options && typeof options.getPythonArgv === "function" ? options.getPythonArgv() : null; }
+    catch (e) { return null; }
   };
 
   let currentTarget = null;
@@ -259,7 +264,7 @@ function createMobileRelay(options) {
     }
   }
 
-  /* 规则 29（specs/perf-lag-reduction.md）：关闭态零定时器。下面四个节拍只在启用边沿登记、关闭即
+  /* 规则 29：关闭态零定时器。下面四个节拍只在启用边沿登记、关闭即
    * 注销——缺省关的用户不再为此每秒醒一次。每条入口（inject-main 的目标发现 push、db 事件的
    * pump、上行拦截 acceptUplink、能力公告 announce）都先经 isEnabled()，关闭期间错过不了开启边沿；
    * 关闭态仍同步装一次上行安全拦截（关闭时拦截并吞掉 zuUp 帧，属安全门，不属节拍）。 */
@@ -390,11 +395,14 @@ function createMobileRelay(options) {
     if (pyIdle && typeof pyIdle.unref === "function") pyIdle.unref();
   }
   function startResident() {
-    const pythonCmd = getPythonCmd();
+    // 主桥注入 getPythonArgv（含 py -3 前缀展开）时优先；旧主桥只有 getPythonCmd，回退原口径。
+    const pyArgv = (typeof getPythonArgv === "function" && getPythonArgv()) || { exe: getPythonCmd(), pre: [] };
+    const pythonCmd = pyArgv.exe;
+    const pythonPre = Array.isArray(pyArgv.pre) ? pyArgv.pre : [];
     if (pyRes && pyRes.pythonCmd === pythonCmd) return pyRes;
     if (pyRes) stopResident();
     let proc;
-    try { proc = spawn(pythonCmd, [zusagePath, "serve"], { windowsHide: true }); }
+    try { proc = spawn(pythonCmd, pythonPre.concat(["-B", "-m", "zusage", "serve"]), { windowsHide: true, cwd: path.dirname(zusagePath) }); }   // 模块方式：读部署时生成的字节码缓存（脚本方式每次现场编译，见 domain-performance.cjs kernelDir 注释）
     catch (e) {
       lastError = "serve spawn: " + e.message;
       noteServeFailure();
@@ -456,7 +464,8 @@ function createMobileRelay(options) {
       }
     }
     let proc;
-    try { proc = spawn(getPythonCmd(), [zusagePath, "json", request], { windowsHide: true }); }
+    const pyOne = (typeof getPythonArgv === "function" && getPythonArgv()) || { exe: getPythonCmd(), pre: [] };
+    try { proc = spawn(pyOne.exe, (Array.isArray(pyOne.pre) ? pyOne.pre : []).concat(["-B", "-m", "zusage", "json", request]), { windowsHide: true, cwd: path.dirname(zusagePath) }); }
     catch (e) { lastError = "json spawn: " + e.message; finish(null); return; }
     let out = "";
     const query = { cancel: () => { try { proc.kill(); } catch (e) { } complete(null); } };

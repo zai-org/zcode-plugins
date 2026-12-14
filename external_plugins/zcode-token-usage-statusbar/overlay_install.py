@@ -8,6 +8,9 @@ CLI 用法（/install-overlay 与 /uninstall-overlay 背后就是它）：
   python3 overlay_install.py check     # 查看注入状态、运行时目录与开关
   python3 overlay_install.py doctor    # 只读体检：安装登记、注入、待替换、运行目录与更新，给出修法
 
+install / remove 的退出码：0 当场完成；3（EXIT_PENDING）待收尾——有效的待替换包已排定并保留，
+等客户端完全退出后收尾，属预期而不是失败；1 才是失败。
+
 hook 用法：hooks/session-start.py 调 run_hook()，stdout 只输出 hook 协议 JSON。
 
 与仓库根 install.py 的关系：根目录文件是正本，本插件目录里的运行时文件是
@@ -24,18 +27,21 @@ sync_plugin.py 生成的副本；本脚本把副本同步进稳定运行时目�
 （remove 写 .plugin-overlay-optout 豁免标记，hook 不重注入，除下面的一次性运行模式
 说明外静默）；旧 .plugin-overlay-nudge 不再阻止提示，安装成功后清除。
 
-Zero-Patch 纯原生模式（specs/zero-patch-mode.md）：存在豁免标记、或目标明确无法注入时，
+Zero-Patch 纯原生模式：存在豁免标记、或目标明确无法注入时，
 插件只靠原生链路工作（上下文扩展、token_usage MCP、/usage /context /zusage-doctor）。
 原生链路就绪时 SessionStart 每个插件版本提示一次中性运行模式说明，.plugin-overlay-nudge
 记「已提示过的插件版本」；安装成功后随 clear_markers 清除，下次进入本模式会再提示一次。
 """
 import contextlib
+import errno
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -50,9 +56,16 @@ if str(PLUGIN_ROOT) not in sys.path:
 from runtime_lock import (
     bounded_mkstemp,
     bounded_tempdir,
+    domain_groups,
     file_lock,
     fixed_drives,
+    managed_entry_path,
     real_home as _rt_real_home,
+    process_alive,
+    publish_domain_ready,
+    read_gen_evidence,
+    reconcile_python_path,
+    stable_managed_python,
     sudo_user as _rt_sudo_user,
     update_config,
 )
@@ -61,6 +74,8 @@ from runtime_lock import (
 # test_plugin_package 按此不变量守护）
 RUNTIME_FILES = [
     "inject-main.cjs",
+    "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs",
+    "account-core.cjs", "account-quota.cjs", "account-remote.cjs",
     "mobile-relay.cjs",
     "overlay.js",
     "zusage.py",
@@ -73,11 +88,19 @@ RUNTIME_FILES = [
     "model-puller.cjs",
     "engine-patch.cjs",
     "sysmon-client.cjs",
+    "python-runtime.cjs",
+    "pet-library.cjs",
+    "fastfetch-manager.cjs",
     "release_unpack.py",
     "runtime_lock.py", "usage_stats.py", "turn-stats.js",
     "token_rate.py", "renderer_bridge.py", "token_pricing.py",
     "pending_zip_patch.py", "resmon_tool.py",
 ]
+
+# install/remove 的专用退出码：本次操作没有当场完成，但有效的待替换包已排定并保留（等客户端
+# 完全退出后收尾）。与 1（真失败）分开，脚本调用方不必解析输出文本（issue #847）。不用 2：
+# 解释器找不到脚本文件时同样退出 2，调用方分不清。
+EXIT_PENDING = 3
 
 
 def sudo_user():
@@ -100,7 +123,9 @@ def default_runtime():
 # 内存占用翻倍；运行目录里的副本还可能停在旧版本。
 # 插件渠道已经提供 MCP，这里只清指向本插件脚本的遗留条目，绝不改用户其它 MCP 服务。
 LEGACY_MCP_NAMES = ("zcode-token-usage-statusbar", "token-usage", "zusage")
-LEGACY_MCP_ENTRY_KEYS = frozenset(("command", "args", "type", "enabled"))
+# 与 install.py register_mcp 的条目形状同步（规格 standalone-mcp-workspace-isolation.md（git 历史））：
+# 注册形状新增键而这里不认，两条渠道并存时遗留条目就不会被清理。
+LEGACY_MCP_ENTRY_KEYS = frozenset(("command", "args", "type", "enabled", "isolation"))
 # 宿主里的插件与市场身份（与 plugin-updater.cjs 的 PLUGIN_ID、根 marketplace.json 的 name 同值）
 PLUGIN_ID = "zcode-token-usage-statusbar@zusage-marketplace"
 MARKETPLACE_ID = "zusage-marketplace"
@@ -132,7 +157,7 @@ def _mcp_string_values(value):
 def _owned_usage_mcp(entry, roots):
     """注册项是否指向本插件的 usage_mcp.py。
 
-    只认 command/args/type/enabled 这组形态（install.py 生成的正是它）；带 env 等自定义
+    只认 command/args/type/enabled/isolation 这组形态（install.py 生成的正是它）；带 env 等自定义
     键的条目可能是用户手改过的，保留不猜。路径父目录必须正好是运行目录或插件目录——
     同名服务指向别处（其它工具/别的仓库）一律不动。"""
     if not isinstance(entry, dict) or set(entry) - LEGACY_MCP_ENTRY_KEYS:
@@ -315,6 +340,138 @@ def asar_candidates():
     return candidates
 
 
+ASAR_CACHE_FILE = ".plugin-asar-cache.json"
+ASAR_CACHE_TTL_S = 86400.0
+_ASAR_STAMP_FIELDS = (("size", "mtime_ns", "dev", "ino") if sys.platform == "win32"
+                      else ("size", "mtime_ns", "ctime_ns", "dev", "ino"))
+
+
+def _valid_asar_stamp(stamp, fields):
+    return (isinstance(stamp, dict) and set(stamp.keys()) == set(fields)
+            and all(isinstance(v, int) and not isinstance(v, bool) for v in stamp.values()))
+
+
+def _has_pending_artifacts(pi):
+    """磁盘是否存在待替换包或 sidecar（含 symlink）；属性缺席或探测异常保守返回 True。"""
+    for attr in ("TMP", "TMP_META"):
+        path = getattr(pi, attr, None)
+        if path is None:
+            return True
+        try:
+            target = Path(path)
+            if target.exists() or target.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
+def _asar_cache_key(pi, asar):
+    """只读归档检验缓存键：任一维度变化即失效。"""
+    if asar is None:
+        return None
+    file_stamp = getattr(pi, "file_stamp", None)
+    inject_line = getattr(pi, "INJECT_LINE", None)
+    relay_gen = getattr(pi, "UPLINK_GENERATION", None)
+    if (not callable(file_stamp) or not isinstance(inject_line, str) or not inject_line
+            or (relay_gen is not None and (not isinstance(relay_gen, int) or isinstance(relay_gen, bool)))):
+        return None
+    fields = getattr(pi, "_STAMP_FIELDS", None)
+    if not isinstance(fields, (tuple, list)) or not fields:
+        fields = _ASAR_STAMP_FIELDS
+    try:
+        resolved = Path(asar).resolve()
+        stamp = file_stamp(resolved)
+        if not _valid_asar_stamp(stamp, fields):
+            return None
+        version = plugin_version()
+        if not isinstance(version, str) or not version:
+            return None
+        patchers = {}
+        for name in ("patch_install.py", "renderer_bridge.py"):
+            st = (PLUGIN_ROOT / name).stat()
+            patchers[name] = [st.st_size, st.st_mtime_ns]
+        return {
+            "asar": str(resolved),
+            "stamp": stamp,
+            "pluginRoot": str(PLUGIN_ROOT.resolve()),
+            "pluginVersion": version,
+            "injectLine": inject_line,
+            "relayGen": relay_gen,
+            "patchers": patchers,
+        }
+    except Exception:
+        return None
+
+
+def _read_asar_cache(runtime, pi, asar):
+    """命中且在 TTL 内返回缓存 dict，否则 None；任何读取/解析异常均按未命中回退。"""
+    key = _asar_cache_key(pi, asar)
+    if key is None:
+        return None
+    try:
+        record = json.loads((Path(runtime) / ASAR_CACHE_FILE).read_text(encoding="utf-8"))
+        if not isinstance(record, dict) or record.get("v") != 1 or record.get("key") != key:
+            return None
+        at = record.get("at")
+        if (not isinstance(at, (int, float)) or isinstance(at, bool) or not math.isfinite(at)):
+            return None
+        age = time.time() - at
+        if age < 0 or age > ASAR_CACHE_TTL_S:
+            return None
+        host_build = record.get("hostBuild")
+        if host_build is not None and not isinstance(host_build, str):
+            return None
+        if record.get("isZcode") is not True or not isinstance(record.get("patchesPresent"), bool):
+            return None
+        return record
+    except Exception:
+        return None
+
+
+def _write_asar_cache(runtime, pi, asar, *, host_build, patches_present):
+    """原子落盘已证实 ZCode 归档的只读检验结论（bounded_mkstemp + Windows 重试替换）；
+    失败静默忽略，不影响 hook。"""
+    key = _asar_cache_key(pi, asar)
+    if key is None:
+        return
+    record = {
+        "v": 1,
+        "at": time.time(),
+        "key": key,
+        "isZcode": True,
+        "hostBuild": host_build if isinstance(host_build, str) else None,
+        "patchesPresent": bool(patches_present),
+    }
+    dst = Path(runtime) / ASAR_CACHE_FILE
+    temporary = None
+    try:
+        import runtime_lock as _rl
+        replace = getattr(_rl, "_replace_retrying", os.replace)
+        fd, name = bounded_mkstemp(prefix="." + dst.name + ".", dir=str(dst.parent))
+        temporary = Path(name)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write((json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8"))
+        replace(temporary, dst)
+    except Exception:
+        pass
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+
+
+def _clear_asar_cache(runtime):
+    try:
+        import runtime_lock as _rl
+        unlink = getattr(_rl, "_unlink_retrying", os.unlink)
+        unlink(Path(runtime) / ASAR_CACHE_FILE)
+    except OSError:
+        pass
+
+
 def is_zcode_asar(pi, asar):
     """生产目标必须由 asar 内 package.json 的 name 确认为 ZCode。"""
     pkg = load_patch_install().read_asar_package(asar, pi=pi)
@@ -338,7 +495,8 @@ def resolve_paths(runtime=None):
         if not isinstance(candidate, (str, Path)) or not candidate:
             continue
         asar = Path(os.path.expandvars(str(candidate))).expanduser().resolve()
-        if is_zcode_asar(pi, asar):
+        cached = _read_asar_cache(runtime, pi, asar)
+        if (cached is not None and cached.get("isZcode") is True) or is_zcode_asar(pi, asar):
             pi.set_target(asar)
             return runtime, pi
     # patch_install 是缓存模块；上次会话的目标绝不能作为本次探测兜底。
@@ -657,6 +815,72 @@ def sync_runtime(runtime, target_asar=None):
         return result
 
 
+# 引导层自己的两个文件：它们变了，当前进程里跑的就不再是磁盘上这套登记，「当前进程支持什么」无从谈起
+BOOTSTRAP_FILES = ("inject-main.cjs", "main-supervisor.cjs")
+
+
+def _publish_domain_manifests(runtime, changed):
+    """可信同步写完运行文件后，为这次动到的业务域发布就绪清单（.main-gen/ready/<组>.json），让运行中的
+    主进程在同一个进程里换代。返回 {组: 事务号或没发的原因}，只写 stderr，不进 sync 的返回报告。
+    以下条件全部成立才发：这次没有换引导层（BOOTSTRAP_FILES 不在 changed 里）、热更没有被显式关闭、
+    运行中的监督核确实登记了这个组且文件集与磁盘引导层一致——「当前进程支持什么」只认监督核自己落盘的
+    证据，不拿磁盘上的新引导层冒称。发布失败不抛：文件已全部写入而没有清单，监督核不会加载半组，
+    重启标记照常保留，重启后按规范路径装配。"""
+    outcome = {}
+    registry = domain_groups(runtime)
+    touched = sorted(group for group, files in (registry or {}).items() if set(files) & set(changed))
+    if not touched:
+        return outcome
+    bootstrap_changed = bool(set(BOOTSTRAP_FILES) & set(changed))
+    hot_off = (load_runtime_config(runtime) or {}).get("hot_reload") is False
+    evidence = read_gen_evidence(runtime)
+    identity = evidence.get("identity") if isinstance(evidence, dict) else None
+    pid = identity.get("pid") if isinstance(identity, dict) else None
+    live = isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 and process_alive(pid)
+    withheld = {}   # 没发清单的组按原因聚合：引导层换代时十来个组各刷一行没有意义
+    for group in touched:
+        files = list(registry[group])
+        if bootstrap_changed:
+            why = "引导层已变化，当前进程不是这套登记"
+        elif hot_off:
+            why = "热更已显式关闭"
+        elif not live:
+            why = "没有运行中的主进程监督核"
+        else:
+            running = ((evidence.get("groups") or {}).get(group) or {}).get("files") or []
+            if sorted(item.get("name") for item in running) != sorted(files):
+                why = "运行中的引导层登记的组文件集与磁盘上的不同"
+            else:
+                try:
+                    transaction = publish_domain_ready(runtime, group, files, source="deploy")["transactionId"]
+                except (OSError, ValueError) as exc:
+                    why = "就绪清单没有写成（{}）".format(exc)
+                else:
+                    outcome[group] = transaction
+                    print(f"[zusage-plugin] 业务域 {group}：已发布就绪清单（{transaction}），主进程在同一个进程里换代",
+                          file=sys.stderr)
+                    continue
+        outcome[group] = why
+        withheld.setdefault(why, []).append(group)
+    for why, groups in withheld.items():
+        print(f"[zusage-plugin] 业务域 {'、'.join(groups)}：没有发布就绪清单（{why}），重启后生效", file=sys.stderr)
+    return outcome
+
+
+def _remove_main_gen(runtime):
+    """卸载时清掉主进程业务域的代际缓存（<运行目录>/.main-gen：就绪清单、快照、证据、部署来源账）——
+    都是插件自己生成、可重建的缓存，不碰 config.json 与用户数据。只处理运行目录下这一棵：根是符号链接
+    就只摘链接、不跟随；清不掉只提示，不让卸载失败。"""
+    root = Path(runtime) / ".main-gen"
+    try:
+        if root.is_symlink():
+            root.unlink()
+        elif root.is_dir():
+            shutil.rmtree(root)
+    except OSError as exc:
+        print(f"[zusage-plugin] 业务域缓存 .main-gen 没能清掉（{exc}），可手动删除", file=sys.stderr)
+
+
 def _sync_runtime_locked(runtime, verify=lambda: None):
     """可信 hash 持续保护手改；无基线迁移用 mtime，旧插件不能回滚新版。"""
     version = plugin_version()
@@ -749,9 +973,10 @@ def _sync_runtime_locked(runtime, verify=lambda: None):
     result = {"changed": changed, "skipped": skipped, "preserved": preserved,
               "version": version, "plugin_root": plugin_root, "hashes": hashes,
               "restartRecorded": True}
-    cold_files = {"inject-main.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "sysmon-client.cjs"}
+    cold_files = {"inject-main.cjs", "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs", "account-core.cjs", "account-quota.cjs", "account-remote.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "sysmon-client.cjs", "python-runtime.cjs", "pet-library.cjs"}
+
     if (load_runtime_config(runtime) or {}).get("hot_reload") is False:
-        cold_files.update(("overlay.js", "zusage.py", "mobile-relay.cjs"))
+        cold_files.update(("overlay.js", "zusage.py", "mobile-relay.cjs", "fastfetch-manager.cjs"))
     restart_hashes = {name: hashes[name] for name in changed if name in cold_files}
     record = dict(result)
     if downgrade:
@@ -782,6 +1007,7 @@ def _sync_runtime_locked(runtime, verify=lambda: None):
         _atomic_write(record_path, (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     if journal_path.exists():
         journal_path.unlink()
+    _publish_domain_manifests(runtime, changed)
     return result
 
 
@@ -800,11 +1026,19 @@ def injected_status(pi, *, entry=None):
 
 
 def save_runtime_config(runtime, pi):
-    """调用方已确认目标有效/安装成功；仅补 Python 路径与实际 asar 位置。"""
+    """调用方已确认目标有效/安装成功；补 Python 路径与实际 asar 位置。
+
+    python_path 不再走 defaults（setdefault 只填缺失）——托管资源升级/清理后旧值
+    变死路径而 SessionStart 永不自愈，主桥/更新器 spawn ENOENT 永久卡死（WP01 复现
+    evidence/WP01/repro-stale-path.py）。改经 runtime_lock.reconcile_python_path 在
+    锁内按来源判定：auto 跟随稳定托管入口（bin/zcode-python，跨资源版本存活）、
+    unknown/alive 与 manual（显式 custom）永不自动覆盖，来源标记进 python_path_source
+    。"""
     if pi.ASAR is None:
         return False
     try:
-        update_config(runtime, {"asar_path": str(pi.ASAR)}, {"python_path": sys.executable})
+        reconcile_python_path(runtime, sys.executable, stable_managed_python(),
+                              {"asar_path": str(pi.ASAR)})
     except (OSError, ValueError, TimeoutError):
         print("[zusage-plugin] config.json 损坏、不可读或锁忙，保留原文件。", file=sys.stderr)
         return False
@@ -864,15 +1098,35 @@ def _plan_bridge(pi):
         return None
 
 
+def _plan_bridge_removal(pi):
+    """并入 loader 卸载事务的剥桥（renderer_bridge.plan_remove）；任何失败都返回 None。"""
+    try:
+        from renderer_bridge import plan_remove
+        return plan_remove(pi.ASAR)
+    except Exception as e:  # noqa: BLE001 — 桥只是增强
+        print(f"[zusage-plugin] renderer bridge remove plan failed（已忽略）：{e}", file=sys.stderr)
+        return None
+
+
 def _install_overlay(runtime, pi):
     from restart_notice import record_restart
     kwargs = {}
     if getattr(pi, "EXTRA_MODIFY", False) is True:
-        # 已加载的 patch_install 支持把桥改写并入同一次重打包（specs/asar-single-transaction.md）；
+        # 已加载的 patch_install 支持把桥改写并入同一次重打包；
         # 旧运行目录模块或替身没有该能力时不传钩子，install() 的调用形状不变。
         kwargs["extra_modify"] = lambda: _plan_bridge(pi)
     return pi.install(before_publish=lambda installation: record_restart(
         runtime, {"state": "pending-install", "installation": installation}), **kwargs)
+
+
+def _remove_overlay(pi):
+    """卸载与安装对称：剥桥并入同一份（待替换）包，待收尾的卸载由监控收尾后同样不留桥
+    （issue #860）。已加载的 patch_install 没有 REMOVE_EXTRA_MODIFY（旧运行目录模块或替身）
+    时不传钩子，remove() 的调用形状不变，桥由当场成功后的 remove_renderer_bridge 处理。"""
+    kwargs = {}
+    if getattr(pi, "REMOVE_EXTRA_MODIFY", False) is True:
+        kwargs["extra_modify"] = lambda: _plan_bridge_removal(pi)
+    return pi.remove(**kwargs)
 
 
 _PATCH_LOCK_RETRY_BUDGET_S = 15.0
@@ -1148,6 +1402,18 @@ def _pending_install_waiting(pi):
         return None
 
 
+def _staged_operation(pi, operation):
+    """指定操作的有效待收尾包是否已排定（sidecar 合法、来源戳与当前 app.asar 一致）。
+    排定 = 操作已受理、只等客户端退出，不是安装器故障：install 据此当场注册系统级自愈监听
+    （issue #847：此前要等收尾后的首次会话启动才注册），两个方向都据此给待收尾专用退出码。
+    任何异常都按未排定处理。"""
+    try:
+        pi.pending_tmp(operation)
+        return True
+    except Exception:
+        return False
+
+
 def _revive_orphan_pending(pi):
     """孤儿待收尾包自愈（issue #228，与 patch_install.revive_orphan_pending 同源）：
     合法 pending + 实例锁空闲 + 目标可写时补拉静默监控接管收尾。"""
@@ -1188,6 +1454,21 @@ def _host_registered(version):
         return True
 
 
+def _host_adapted(pi, version):
+    """当前已装插件能否适配该宿主版本：指纹表内版本直接算
+    适配；表外版本（4.x 起按设计不登记、由安装链 derive）以安装链的只读预判为准——
+    renderer_bridge.bridge_applicable 与实际打桥同一套判定，不算整包摘要、不写盘。
+    「未登记」不等于「未适配」（issue #592）。返回 True/False；预判自身失败返回 None
+    （无法判定，调用方按未适配处理）。"""
+    if _host_registered(version):
+        return True
+    try:
+        from renderer_bridge import bridge_applicable
+        return bridge_applicable(pi.ASAR)
+    except Exception:
+        return None
+
+
 def _auto_update_disabled(runtime):
     """插件自动更新是否不会拉起——口径与拉起层逐值一致（plugin_auto_update.py）：
     非 True 值（0/"false"/null 等）与损坏 config 都不拉起，提示不得谎称「已触发」；
@@ -1201,13 +1482,20 @@ def _auto_update_disabled(runtime):
     return not (isinstance(cfg, dict) and cfg.get("plugin_auto_update", True) is True)
 
 
-def _compat_notice_line(runtime, host_version):
+def _compat_notice_line(runtime, host_version, *, undetermined=False):
     """未登记宿主版本的用户可见说明（拼进既有故障提示之后，或单独成条）。带上
     最近一次自动更新失败原因，让「检查过了、什么都没发生」变成可行动的信息
     （issue #247：市场清单被宿主 CLI 静默刷新失败卡住四天无人知晓）。显式关闭
-    自动更新时如实说明，不谎称「已触发」。"""
+    自动更新时如实说明，不谎称「已触发」。undetermined=True 表示只读预判没能给出结论
+    （读档失败、非宿主包或状态不明）——此时只陈述事实，不断言「未登记适配、升级新版才
+    恢复」：瞬时读档失败下把用户引去等新版，正是 issue #592 的那种误导。"""
     version = _plugin_version() or "?"
-    if _auto_update_disabled(runtime):
+    if undetermined:
+        line = (f"当前插件 v{version} 暂时无法确认能否适配 ZCode {host_version}"
+                "（渲染桥预判没能给出结论），下次会话会重新确认"
+                + ("；自动更新已被显式关闭，可手动检查。" if _auto_update_disabled(runtime)
+                   else "：已触发插件自动更新。"))
+    elif _auto_update_disabled(runtime):
         line = (f"当前插件 v{version} 未登记适配 ZCode {host_version}："
                 "请升级插件（⚙ → 插件更新手动检查，自动更新已被显式关闭），"
                 "升级并重启 ZCode 后状态条才会恢复。")
@@ -1252,7 +1540,7 @@ def _notify_compat_once(runtime, pi, out, host_version):
         print(f"[zusage-plugin] 兼容性提示失败（已忽略）：{e}", file=sys.stderr)
 
 
-# ── Zero-Patch 纯原生模式（specs/zero-patch-mode.md）────────────────────────────────
+# ── Zero-Patch 纯原生模式────────────────────────────────
 # 插件不向 app.asar 注入任何代码时的可用面：原生扩展、MCP 与三份命令都不读运行目录的
 # inject-main.cjs / config.json / ext-open-request.json。下面的检查只看插件目录里的 manifest
 # 与文件是否在位，不执行任何东西。
@@ -1267,7 +1555,8 @@ ZERO_PATCH_CONTEXT = (
     + ZERO_PATCH_NOTICE + "\n告知之后继续回答用户当前问题。")
 NATIVE_TITLES = (("extension", "上下文扩展"), ("mcp", "MCP"), ("commands", "命令"))
 # 视图页面由 extension-main.cjs 的 ctx.views.register 登记为 entry（manifest 的 contributes.views 只有 id）
-NATIVE_VIEW_ENTRIES = ("extension-view-insights.js", "extension-view-context.js")
+NATIVE_VIEW_ENTRIES = ("extension-view-insights.js", "extension-view-context.js", "extension-view-market.js",
+                         "extension-view-assets.js")
 NATIVE_COMMANDS = ("usage.md", "context.md", "zusage-doctor.md")
 NATIVE_MCP_SCRIPT = "usage_mcp.py"
 NATIVE_MCP_TOOL = "token_usage"
@@ -1296,8 +1585,45 @@ def _mcp_launches_script(server):
     return False
 
 
+def probe_interpreter(exe, timeout=6.0):
+    """无副作用解释器探针：`-I -c` 固定标准库代码，
+    查版本 >=3.8、sqlite3 内存查询；不触碰真实数据库、不联网、不 import 重库、不消费 stdin。
+    返回 (ok, detail)：ok 时 detail 为版本串，失败时为稳定错误码。测试经 monkeypatch 注入。"""
+    code = ("import json,sqlite3,sys\n"
+            "ok=True\n"
+            "try:\n"
+            "    con=sqlite3.connect(':memory:')\n"
+            "    ok=bool(con.execute('select 1+1').fetchone()[0]==2)\n"
+            "    con.close()\n"
+            "except Exception:\n"
+            "    ok=False\n"
+            "print(json.dumps({'v':list(sys.version_info[:3]),'sq':ok}))")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    try:
+        done = subprocess.run([exe, "-I", "-B", "-c", code], capture_output=True, timeout=timeout,
+                              creationflags=flags)
+    except subprocess.TimeoutExpired:
+        return False, "PYTHON_STATE_UNKNOWN"
+    except OSError as e:
+        return False, "PYTHON_NOT_FOUND" if getattr(e, "errno", None) == errno.ENOENT else "PYTHON_SPAWN_FAILED"
+    if done.returncode == 9009:
+        return False, "PYTHON_SPAWN_FAILED"
+    if done.returncode != 0:
+        return False, "PYTHON_STATE_UNKNOWN"
+    try:
+        parsed = json.loads(done.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
+        version, sq = list(parsed["v"]), bool(parsed["sq"])
+    except (ValueError, IndexError, KeyError, TypeError):
+        return False, "PYTHON_STATE_UNKNOWN"
+    if tuple(version) < (3, 8, 0):
+        return False, "PYTHON_VERSION_LOW"
+    if not sq:
+        return False, "SQLITE_UNAVAILABLE"
+    return True, ".".join(str(x) for x in version)
+
+
 def native_chain(root=None):
-    """原生链路三项只读检查（specs/zero-patch-mode.md §2、§5），返回
+    """原生链路三项只读检查，返回
     {"extension": (就绪, 说明), "mcp": (就绪, 说明), "commands": (就绪, 说明)}。
     上下文扩展 = manifest 声明了 extension 且入口与两个视图文件在位；MCP = .mcp.json 声明了启动
     usage_mcp.py 的服务、脚本在位且其中声明 token_usage 工具；命令 = 三份命令文件在位。
@@ -1356,7 +1682,7 @@ def _native_ready(root=None):
 
 
 def _zero_patch_hint_due(runtime):
-    """Zero-Patch 一次性运行模式说明该不该发（specs/zero-patch-mode.md §4）：原生链路就绪，且当前
+    """Zero-Patch 一次性运行模式说明该不该发：原生链路就绪，且当前
     插件版本还没提示过。该发时先把版本记进 nudge marker——记不了账就不发（否则每个会话都来
     一遍）；任何失败都按不发处理，绝不影响 hook。"""
     try:
@@ -1376,7 +1702,7 @@ def _zero_patch_hint_due(runtime):
 
 
 def _injection_blocked(pi):
-    """本轮自动安装明确无法注入（specs/zero-patch-mode.md §1「无法注入」）：目标只读 / 权限不足，
+    """本轮自动安装明确无法注入：目标只读 / 权限不足，
     且没有在等客户端退出的待替换安装包——pending 会在完全退出后完成注入，不属于 Zero-Patch。
     判定失败按「不成立」处理。"""
     try:
@@ -1388,6 +1714,29 @@ def _injection_blocked(pi):
 
 
 LAST_DIAG = None   # 最近一次 run_hook 的兼容性诊断；session-start.py 读走记入 plugin-session-start.json
+
+
+def _sync_launchd_watcher(runtime, pi, *, enabled=True):
+    """Best-effort cross-platform app.asar watcher sync (macOS launchd / Linux systemd / Windows schtasks)."""
+    if not (sys.platform == "darwin" or sys.platform.startswith("linux") or sys.platform == "win32"):
+        return
+    if (os.environ.get("ZUSAGE_PLUGIN_RUNTIME") or os.environ.get("ZUSAGE_PLUGIN_ASAR")) and not os.environ.get("RAXBOX_LAUNCHD_HOME"):
+        return
+    try:
+        if enabled:
+            if optout_marker(runtime).exists():
+                return
+            if hasattr(pi, "ensure_asar_watcher"):
+                pi.ensure_asar_watcher(asar_path=pi.ASAR, runtime_path=runtime, quiet=True)
+            elif hasattr(pi, "ensure_launchd_watcher") and sys.platform == "darwin":
+                pi.ensure_launchd_watcher(asar_path=pi.ASAR, runtime_path=runtime, quiet=True)
+        else:
+            if hasattr(pi, "remove_asar_watcher"):
+                pi.remove_asar_watcher(runtime_path=runtime, quiet=True)
+            elif hasattr(pi, "remove_launchd_watcher") and sys.platform == "darwin":
+                pi.remove_launchd_watcher(quiet=True)
+    except Exception:
+        pass
 
 
 def run_hook():
@@ -1407,6 +1756,30 @@ def run_hook():
         except Exception as e:  # noqa: BLE001 — hook 契约：任何异常都不得上抛
             legacy_mcp = "skipped-error"
             print(f"[zusage-plugin] 遗留 MCP 清理失败（已忽略）：{e}", file=sys.stderr)
+        # 稳态只读归档缓存：asar 身份戳、插件目录/版本、
+        # 注入行与中继代际均未变且磁盘无任何待替换产物时，免重读数百 MB 归档头表与
+        # 渲染桥扫描；sync_runtime / dedupe_legacy_mcp / start_auto_update / optout /
+        # save_runtime_config / _revive_orphan_pending 全部照常执行。
+        cached_asar = _read_asar_cache(runtime, pi, pi.ASAR) if pi.ASAR is not None else None
+        if (cached_asar is not None and cached_asar.get("patchesPresent") is True
+                and not _has_pending_artifacts(pi)):
+            LAST_DIAG = {"hostBuild": cached_asar.get("hostBuild"),
+                         "pluginVersion": _plugin_version(), "injected": True}
+            if legacy_mcp != "absent":
+                LAST_DIAG["legacyMcp"] = legacy_mcp
+            try:
+                from plugin_auto_update import start_auto_update
+                start_auto_update(runtime, pi, force=False)
+            except Exception as e:
+                print(f"[zusage-plugin] 后台更新启动失败（已忽略）：{e}", file=sys.stderr)
+            if optout_marker(runtime).exists():
+                return out
+            save_runtime_config(runtime, pi)
+            _sync_launchd_watcher(runtime, pi, enabled=True)
+            _revive_orphan_pending(pi)
+            LAST_DIAG["bridge"] = "present"
+            LAST_DIAG["mobileRelay"] = "present"
+            return out
         snapshot = None
         if pi.ASAR is not None and getattr(pi, "REUSE_ARCHIVE_SNAPSHOT", False) is True:
             try:
@@ -1414,22 +1787,38 @@ def run_hook():
             except Exception:
                 pass  # The legacy loader and version probes can still report what is readable.
         entry, package = snapshot[1:] if snapshot is not None else (None, None)
+        verified_zcode = (isinstance(package, dict) and isinstance(package.get("name"), str)
+                          and "zcode" in package["name"].lower())
         st = injected_status(pi, entry=entry)
-        # 兼容性预判（issue #247）：已装版本未登记适配当前宿主 build 时，未注入分支的
-        # 自动更新绕过 1h 限频立即升级——只重装旧版永远修不好状态条。optout 不豁免
-        # 更新（既有契约），故预判在 optout 检查之前。
+        # 兼容性预判（issue #247）：已装版本带不动当前宿主 build 时，未注入分支的自动更新
+        # 绕过 1h 限频立即升级——只重装旧版永远修不好状态条。「带不动」= 未登记指纹表且
+        # 安装链只读预判确认结构推导也被拒；表外版本能推导的（4.x）装上即恢复，不算
+        # （issue #592：曾把 4.x 一律判成未适配，引导用户去等一个不存在的新版）。预判失败
+        # 按未适配处理，保留 #247 的 fail-safe。optout 不豁免更新（既有契约），故预判在
+        # optout 检查之前。
         host_version = _host_build(pi, package=package)
         unregistered = host_version is not None and not _host_registered(host_version)
+        # 预判只在「未登记 ∧ 未注入」时执行（4.x 恒为未登记，已注入时不能每次会话白探一次）。
+        # 三态留到尾注：「无法判定」与「推导被拒」同样按未适配强制更新（fail-safe），但文案
+        # 不能把读档失败说成「未登记适配」（issue #592 同款误导）。
+        probe_needed = unregistered and st is False
+        adaptation = _host_adapted(pi, host_version) if probe_needed else None
+        unsupported = probe_needed and adaptation is not True
+        undetermined = unsupported and adaptation is None
         LAST_DIAG = {"hostBuild": host_version, "pluginVersion": _plugin_version(), "injected": st}
         if legacy_mcp != "absent":   # 只在真有遗留注册或清理失败时留档，别给常态诊断加噪声
             LAST_DIAG["legacyMcp"] = legacy_mcp
         try:
             from plugin_auto_update import start_auto_update
-            start_auto_update(runtime, pi, force=unregistered and st is False)
+            start_auto_update(runtime, pi, force=unsupported)
         except Exception as e:
             print(f"[zusage-plugin] 后台更新启动失败（已忽略）：{e}", file=sys.stderr)
         if optout_marker(runtime).exists():
-            # Zero-Patch 纯原生模式的一次性运行模式说明（specs/zero-patch-mode.md §4）——optout 下
+            # 卸载已排定待收尾（豁免标记随排定写入，issue #860）：豁免分支到此为止，但剥离还得
+            # 有人收尾——排定时拉起的监控被关掉或随宿主回收时在这里补拉，客户端完全退出后完成。
+            if _staged_operation(pi, "remove"):
+                _revive_orphan_pending(pi)
+            # Zero-Patch 纯原生模式的一次性运行模式说明——optout 下
             # 唯一允许的会话提示。没有桌面客户端（远端会话）或注入仍在位（状态条模式）时照旧静默。
             if st is False and _zero_patch_hint_due(runtime):
                 LAST_DIAG["zeroPatch"] = True
@@ -1438,14 +1827,22 @@ def run_hook():
                                              "additionalContext": ZERO_PATCH_CONTEXT}
             return out
         if st is None:
+            _clear_asar_cache(runtime)
             return out  # 本机没有可定位的桌面客户端（远程会话等），静默
         save_runtime_config(runtime, pi)
         if st:
+            _sync_launchd_watcher(runtime, pi, enabled=True)
             bridge, mobile = ensure_archive_patches(pi, snapshot=snapshot)
             if bridge.get("status") != "pending" and mobile.get("status") != "pending":
                 _revive_orphan_pending(pi)
             LAST_DIAG["bridge"] = bridge.get("status")
             LAST_DIAG["mobileRelay"] = mobile.get("status")
+            if (verified_zcode and bridge.get("status") == "present" and mobile.get("status") == "present"
+                    and not _has_pending_artifacts(pi)):
+                _write_asar_cache(runtime, pi, pi.ASAR,
+                                  host_build=host_version, patches_present=True)
+            else:
+                _clear_asar_cache(runtime)
             if unregistered and bridge.get("status") == "skipped-unknown":
                 _notify_compat_once(runtime, pi, out, host_version)
             _mobile_pending_notice(out, pi, mobile)
@@ -1457,6 +1854,11 @@ def run_hook():
         except Exception:
             pending = None
         if pending == "remove":
+            # 卸载已排定、豁免标记却还没写（本版本之前排定的待收尾卸载）：补写——卸载意图先于
+            # 自动安装，收尾完成后不得再装回（issue #860）。只认合法的待收尾包。
+            if _staged_operation(pi, "remove"):
+                write_marker(optout_marker(runtime))
+            _clear_asar_cache(runtime)
             _revive_orphan_pending(pi)
             LAST_DIAG["pendingOperation"] = "remove"
             return out
@@ -1464,6 +1866,8 @@ def run_hook():
         with _quiet_hook_install():
             ok = _install_overlay(runtime, pi)
         if ok:
+            _clear_asar_cache(runtime)
+            _sync_launchd_watcher(runtime, pi, enabled=True)
             bridge = ensure_renderer_bridge(pi, quiet_monitor=True)
             clear_markers(runtime)
             LAST_DIAG["bridge"] = bridge.get("status")
@@ -1471,10 +1875,22 @@ def run_hook():
             if unregistered and bridge.get("status") == "skipped-unknown":
                 _notify_compat_once(runtime, pi, out, host_version)   # 装上了也带不动此宿主：明确说明，不静默（issue #247）
             return _bridge_notice(out, bridge, pi, quiet_hook=True)   # 自动安装刚成功（注入行在位）：同上，桥缺席静默交给运行时兜底
+        if verified_zcode:
+            _write_asar_cache(runtime, pi, pi.ASAR,
+                              host_build=host_version, patches_present=False)
+        else:
+            _clear_asar_cache(runtime)
         from restart_notice import PREFIX
-        # 未登记适配当前宿主时，三条故障提示都补上兼容性说明与最近失败原因：
-        # 反复「已排定」至少要讲清为什么排定也修不好（issue #247）。
-        compat_tail = ("\n" + _compat_notice_line(runtime, host_version)) if unregistered else ""
+        # 当前已装版本带不动此宿主时，三条故障提示都补上兼容性说明与最近失败原因：
+        # 反复「已排定」至少要讲清为什么排定也修不好（issue #247）。能推导适配的表外版本
+        # 不带这条尾注——排定后完全退出即恢复，与插件版本无关（issue #592）。预判无法判定
+        # 时尾注只说「暂时无法确认」，不下「升级新版才恢复」的结论。
+        compat_tail = ""
+        if unsupported:
+            compat_tail = "\n" + _compat_notice_line(runtime, host_version, undetermined=undetermined)
+        if _staged_operation(pi, "install"):
+            # 自动安装已排定（只等客户端退出）：自愈监听此刻就注册，与手动安装同一时机（issue #847）
+            _sync_launchd_watcher(runtime, pi, enabled=True)
         waiting = _pending_install_waiting(pi)
         if waiting:
             # issue #185：「所有窗口」常被理解成「关掉窗口即退出」，Windows 客户端
@@ -1531,6 +1947,52 @@ def _doctor_json(path):
     return (value, None) if isinstance(value, dict) else (None, "不是 JSON 对象")
 
 
+# 开发部署备份积压提示阈值（zusage-doctor.md（git 历史） 检查项「开发部署备份」）：保留策略的稳态是
+# scripts/deploy_hot.py --prune-backups 的「每目标最新 10 个 + 24 小时地板」，
+# 健康开发节奏下顶层备份远低于此；2026-12-04 真机积压实测 168 个 / 约 137 MiB 属异常。
+# 这只是中性行的触发线，不是故障判定。
+DOCTOR_BACKUP_COUNT_HINT = 30
+DOCTOR_BACKUP_BYTES_HINT = 32 * 1024 * 1024
+_DOCTOR_BACKUP_NAME = re.compile(r"\.pre-([A-Za-z0-9._-]{1,40})-(\d{8}-\d{6})-(.+)$")
+
+
+def _doctor_dev_backups(runtime):
+    """只读统计运行目录顶层属于开发部署备份的文件：与 deploy_hot --prune-backups 的认领规则同口径
+    （正本在该脚本），严格匹配 `.pre-<原因>-<时间戳>-<文件名>`——文件名段在 RUNTIME_FILES 内、
+    时间戳能按 %Y%m%d-%H%M%S 解析才算；目录、符号链接、重解析点与其余形状一律不计。
+    返回 (数量, 合计字节)；任何 OSError（目录读不了、条目 stat 失败）静默降级为 None——提示行
+    不出现，也不拖慢体检。"""
+    try:
+        entries = list(os.scandir(os.fspath(runtime)))
+    except OSError:
+        return None
+    count = total = 0
+    for entry in entries:
+        try:
+            entry_stat = entry.stat(follow_symlinks=False)
+            if entry.is_symlink() or not stat.S_ISREG(entry_stat.st_mode):
+                continue
+            if os.name == "nt" and entry_stat.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                continue
+            match = _DOCTOR_BACKUP_NAME.fullmatch(entry.name)
+            if match is None or match.group(3) not in RUNTIME_FILES:
+                continue
+            time.strptime(match.group(2), "%Y%m%d-%H%M%S")
+        except (OSError, ValueError):
+            continue
+        count += 1
+        total += entry_stat.st_size
+    return count, total
+
+
+def _doctor_human_bytes(size):
+    if size >= 1024 * 1024:
+        return f"{size / (1024 * 1024):.1f} MiB"
+    if size >= 1024:
+        return f"{size / 1024:.1f} KiB"
+    return f"{size} 字节"
+
+
 def _doctor_storage():
     """宿主插件存储根（…/cli/plugins），取值顺序同宿主：ZCODE_STORAGE_DIR、宿主 CLI 配置的
     storage.dir、默认 ~/.zcode。项目级配置不参与，体检在任何工作目录下结果一致。"""
@@ -1569,11 +2031,14 @@ def _doctor_channel(source):
 
 
 def doctor(runtime, pi):
-    """只读体检（/zusage-doctor 背后就是它，specs/zusage-doctor.md）：逐项给出
+    """只读体检（/zusage-doctor 背后就是它）：逐项给出
     [OK]/[WARN]/[FAIL] 与建议动作。返回 (文本, 统计)；任何一项出错都只记成该组的 FAIL。
-    另有中性行 [INFO]（specs/zero-patch-mode.md §5）：不计入统计，也不进建议动作。"""
+    另有中性行 [INFO]：不计入统计，也不进建议动作。"""
     lines, counts, ranked = [], {"OK": 0, "WARN": 0, "FAIL": 0}, []
     facts = {}
+
+    def _reconcile_same(left, right):
+        return os.path.normcase(os.path.abspath(left)) == os.path.normcase(os.path.abspath(right))
 
     def add(level, item, detail, action=None, rank=4):
         counts[level] += 1
@@ -1686,7 +2151,7 @@ def doctor(runtime, pi):
             # 事实，该做的事由「待替换包」那一行给出
             staged = pi.pending_operation() == "install"
             facts["staged"] = staged
-            # 卸载豁免下「新建或恢复会话也会自动安装」不成立（specs/zero-patch-mode.md）：只给手动入口
+            # 卸载豁免下「新建或恢复会话也会自动安装」不成立：只给手动入口
             exempt = optout_marker(runtime).exists()
             add("FAIL", "状态条注入", "未注入（安装已排定，在等客户端退出，见下方待替换包）" if staged
                 else "未注入（已豁免自动安装）" if exempt else "未注入",
@@ -1709,7 +2174,9 @@ def doctor(runtime, pi):
             relay_ready = relay_detail in ("已注入", "patched")
         add("OK" if relay_ready else "WARN", "远控中继补丁", relay_detail)
         from renderer_bridge import _inspect_deploy
-        kind, payload = _inspect_deploy(pi.ASAR)
+        # 只读体检：桥状态只看 kind / status / 版本，用不到写盘路径才需要的整包指纹
+        # （实测 389 MB 归档算一次 SHA256 约 1.2 秒）；下方 _host_adapted 同样不算。
+        kind, payload = _inspect_deploy(pi.ASAR, fingerprint=False)
         if kind == "patch":
             add("WARN", "逐问速率行补丁", f"未打上（客户端 {payload[4]}）",
                 "运行 /install-overlay；状态条已注入时，新建或恢复会话也会自动补装")
@@ -1717,15 +2184,24 @@ def doctor(runtime, pi):
             add("OK", "逐问速率行补丁", "已部署")
         else:
             add("WARN", "逐问速率行补丁", f"{payload.get('status')}：{payload.get('detail')}")
-        # 宿主版本没进指纹表、但桥已按结构推导打上时不算是问题（与 hook 的兼容性提示同口径：
-        # 只在桥也打不上时才提醒）
+        # 宿主版本没进指纹表、但安装链能按结构推导适配（含可打而尚未打上）时不算问题：
+        # 判据与 hook 的兼容性提示同源（host-compat-notice.md（git 历史），issue #592），
+        # 缺桥本身由上一行报告，这里只回答「这个插件版本带不带得动」。
         registered = _host_registered(facts["version"])
-        adapted = registered or (kind != "patch" and payload.get("status") == "present")
-        add("OK" if adapted else "WARN", "客户端版本适配",
-            "当前插件已登记这个客户端版本" if registered else
-            "当前插件按结构推导适配这个客户端版本（未登记指纹表）" if adapted else
-            f"当前插件 v{_plugin_version() or '?'} 还没有登记 ZCode {facts['version']}",
-            None if adapted else "检查插件更新（状态条设置面板的「插件更新」）；宿主刚升级时等插件发适配版")
+        adapted = _host_adapted(pi, facts["version"])
+        if adapted is True:
+            add("OK", "客户端版本适配",
+                "当前插件已登记这个客户端版本" if registered else
+                "当前插件按结构推导适配这个客户端版本（未登记指纹表）")
+        elif adapted is False:
+            add("WARN", "客户端版本适配",
+                f"当前插件 v{_plugin_version() or '?'} 还没有登记 ZCode {facts['version']}，结构推导也被拒",
+                "检查插件更新（状态条设置面板的「插件更新」）；宿主刚升级时等插件发适配版")
+        else:
+            # 预判给不出结论 ≠ 带不动：别把「无法判定」说成「等适配版」（issue #592 同款误导）
+            add("WARN", "客户端版本适配",
+                f"无法判定当前插件能否适配 ZCode {facts['version']}（渲染桥预判没能给出结论）",
+                "稍后重跑 /zusage-doctor；持续出现时检查插件更新（状态条设置面板的「插件更新」）")
 
     def pending_work():
         running = pi.client_running()
@@ -1749,8 +2225,13 @@ def doctor(runtime, pi):
                     "安装已排定，但现在没有收尾监控：重新打开 ZCode 并新建会话会自动补拉；"
                     "仍不生效时完全退出 ZCode 后，按 /install-overlay 输出里的命令手动收尾", rank=3)
             else:
-                add("WARN", "待替换包", f"{validity}，卸载在等客户端退出",
-                    "完全退出 ZCode（从托盘退出，只关窗口不算）让收尾监控完成卸载", rank=3)
+                # 与安装待收尾同口径（issue #860）：卸载排定时会拉起收尾监控；监控不在时
+                # 「让收尾监控完成卸载」是空话，要给出补拉与重跑两条出路。
+                add("WARN", "待替换包",
+                    f"{validity}，卸载在等客户端退出（收尾监控{'在运行' if monitored else '没在运行'}）",
+                    "完全退出 ZCode（从托盘退出，只关窗口不算）让收尾监控完成卸载" if monitored else
+                    "卸载已排定，但现在没有收尾监控：新建会话会自动补拉；"
+                    "仍不生效时完全退出 ZCode 后重跑 /uninstall-overlay", rank=3)
         marker, error = _doctor_json(runtime / ".plugin-restart-required")
         if error:
             add("WARN", "待重启改动", f"标记读不出（{error}）", restart, rank=3)
@@ -1817,6 +2298,42 @@ def doctor(runtime, pi):
                     f"插件 v{host.get('pluginVersion')}，注入 {host.get('injected')}，桥 {host.get('bridge')}")
         else:
             add("OK", "会话启动记录", "还没有（插件装好后第一次会话启动才写）")
+        # 主进程业务域：只读监督核自己落盘的证据（.main-gen/evidence.json）。旧引导层、也从没落过证据的
+        # 运行目录不出这一行；证据还在但进程已退出时只陈述上次运行的情况，不按现状报警
+        evidence = read_gen_evidence(runtime)
+        if isinstance(evidence, dict) or domain_groups(runtime):
+            if not isinstance(evidence, dict):
+                add("OK", "主进程业务域", "运行目录的引导层带主进程监督核，但还没有它落盘的证据（更新后尚未完全重启）")
+            else:
+                groups = evidence.get("groups") if isinstance(evidence.get("groups"), dict) else {}
+                rows = {name: row for name, row in groups.items() if isinstance(row, dict)}
+                identity = evidence.get("identity") if isinstance(evidence.get("identity"), dict) else {}
+                pid = identity.get("pid")
+                running = isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 and process_alive(pid)
+                idle = sorted(name for name, row in rows.items() if row.get("state") == "ACTIVE")
+                if not running:
+                    add("OK", "主进程业务域", f"上次运行留下的证据（PID {pid} 已退出）；{len(idle)} 组当时在用")
+                else:
+                    broken = [name for name, row in rows.items() if row.get("state") != "ACTIVE"]
+                    if broken:
+                        detail = "；".join(f"{name} {rows[name].get('state')}：{str(rows[name].get('reason') or (rows[name].get('pending') or {}).get('reason') or '没有给出原因')[:120]}"
+                                          for name in broken)
+                        add("WARN", "主进程业务域", f"监督核在运行（PID {pid}）；{len(idle)} 组在用；{detail}"[:600],
+                            restart + "，让停用的业务域按规范路径重新装配", rank=3)
+                    else:
+                        ready = runtime / ".main-gen" / "ready"
+                        waiting = len([name for name in os.listdir(ready) if name.endswith(".json")]) if ready.is_dir() else 0
+                        add("OK", "主进程业务域", f"监督核在运行（PID {pid}）；{len(idle)} 组全部在用"
+                            + (f"；{waiting} 份就绪清单待核对（窗口全部隐藏或热更关闭时监督核不核对）" if waiting else ""))
+        # 开发部署备份积压（zusage-doctor.md（git 历史） 检查项「开发部署备份」）：中性行，不计统计、
+        # 不进建议动作；只有开发机会装着仓库检出的机器才有 deploy_hot.py，普通 Release 安装没有
+        backups = _doctor_dev_backups(runtime)
+        if backups is not None and (backups[0] > DOCTOR_BACKUP_COUNT_HINT
+                                    or backups[1] > DOCTOR_BACKUP_BYTES_HINT):
+            info("开发部署备份",
+                 f"{backups[0]} 个、合计 {_doctor_human_bytes(backups[1])}。这是开发部署脚本 "
+                 "scripts/deploy_hot.py 留在运行目录顶层的备份（普通用户装的是 Release 包，没有这个"
+                 "脚本）；在仓库检出里可先预览清理：python -B scripts/deploy_hot.py --prune-backups --dry-run")
 
     def updates():
         config = load_runtime_config(runtime)
@@ -1838,7 +2355,7 @@ def doctor(runtime, pi):
                     if state.get("currentVersion") else "尚无版本记录")
 
     def native_link():
-        """原生链路（specs/zero-patch-mode.md §5）：全部只读，只看插件目录里的 manifest 与文件。"""
+        """原生链路：全部只读，只看插件目录里的 manifest 与文件。"""
         chain = native_chain()
         for key, title in NATIVE_TITLES:
             ok, detail = chain[key]
@@ -1851,14 +2368,145 @@ def doctor(runtime, pi):
                 and all(ok for ok, _detail in chain.values()):
             info("运行模式", "Zero-Patch 纯原生模式（原生扩展 / CLI / MCP 就绪）")
 
+        # 静态清单 ≠ 真实连接：MCP 的动态握手要拉起
+        # usage_mcp.py 实例，可能带 monitor/定价等启动副作用，本体检不启动它——在静态就绪的
+        # 明细里就地标注 NOT_RUN，不以「静态就绪」冒充「已连接」（不新增 INFO 行：该级别为
+        # zero-patch 结论行保留 输出契约）。
+        if chain["mcp"][0]:
+            add("OK", "MCP 静态检查", ".mcp.json 与 usage_mcp.py 在位；真实 stdio 握手未执行"
+                                     "（NOT_RUN：体检不拉起带副作用的 MCP 实例）")
+
+    def python_runtime():
+        """Python 运行时分级诊断：来源判定分级展开，
+        不猜宿主安装状态（未装=absent 而非 disabled），不可测的标 NOT_RUN；只读。"""
+        managed = stable_managed_python()
+        entry = managed or managed_entry_path()   # 入口在不在（不绑定执行端）与绑定分开说
+        if managed:
+            add("OK", "托管入口", "宿主托管 Python 在位（稳定入口 bin/zcode-python；本进程由它拉起）")
+        elif entry:
+            # 入口文件就在 PATH 首项、本进程却不是它拉起的（如体检由系统解释器执行）：托管链没在
+            # 本进程验证，但不是「找不到入口」——别说成未装完/停用/退役。这里只查入口文件存在，
+            # 不校验 .shim（主桥解析器的口径），所以只陈述「文件在位」。
+            add("WARN", "托管入口",
+                "MANAGED_UNVERIFIED：稳定入口文件在位（PATH 首项 bin/zcode-python），但本次体检不是由它拉起，托管链未经验证",
+                "需要验证托管链时改用 zcode-python 运行本体检；系统解释器链不受影响")
+        elif os.environ.get("ZCODE_PREINSTALLED_TOOLS_AVAILABLE") == "1":
+            add("WARN", "托管入口", "MANAGED_NOT_READY：环境标记在位但找不到可核验的入口（未装完/停用/退役均有可能，不猜）",
+                "在 ZCode 设置的预装工具管理页查看 Python 资源状态；系统解释器链不受影响")
+        else:
+            # [INFO] 是 zero-patch 结论行的保留级别（zusage-doctor.md（git 历史） 输出契约），
+            # 「正常但无关」的事实一律走 OK 行，不新增 INFO。
+            add("OK", "托管入口", "未部署宿主托管 Python（旧宿主或未安装属正常）；走系统解释器链")
+        cfg = load_runtime_config(runtime) or {}
+        configured = cfg.get("python_path")
+        source = cfg.get("python_path_source")
+        if isinstance(configured, str) and configured.strip():
+            alive = os.path.isfile(configured)
+            same = _reconcile_same(configured, sys.executable)
+            if alive and same:
+                add("OK", "配置解释器", "与执行端一致；来源：{}".format(
+                    "自动维护" if source == "auto" else "显式/存量未标记"))
+            elif alive:
+                add("OK", "配置解释器", "存在；来源：{}".format(
+                    "自动维护（与执行端不同属正常：执行端在托管树内，配置记稳定入口）" if source == "auto"
+                    else "显式设置或存量未标记"))
+            elif source == "auto":
+                add("WARN", "配置解释器",
+                    "PYTHON_PATH_STALE：记录的解释器已消失（自动来源）",
+                    "下次 SessionStart 会自动改写为可用解释器；等价地，重开一次会话即可自愈")
+            elif source == "manual":
+                add("WARN", "配置解释器",
+                    "PYTHON_PATH_STALE：显式 custom 已消失；按用户意图不自动改写",
+                    "把运行目录 config.json 的 python_path 改成可用解释器，或删除该键后重开一次会话让安装链补写")
+            else:
+                add("WARN", "配置解释器",
+                    "PYTHON_PATH_STALE：存量路径已消失且无来源标记；不自动覆盖",
+                    "同上：改 config.json 的 python_path 或删除该键；主桥期间按候选链只读回退")
+        else:
+            # 未写 python_path（新运行目录/独立链）不是故障：主桥按托管入口/平台默认名回退仍可用
+            add("OK", "配置解释器", "config.json 未记录 python_path；主桥按托管入口/平台默认名回退（功能不受影响）")
+        # 动态探针：验证「主桥将使用」的解释器，顺序与解析器候选链一致（config 存活值 >
+        # 托管入口 > 执行端），有界、无副作用。托管入口取当前会话 PATH 首项的稳定入口文件（标准
+        # 布局下就是主桥的托管候选；主桥另按 .shim 校验，这里不重复）：绑定不成立（体检由系统
+        # 解释器执行）时没有存活的配置值，主桥照样走这个入口，不能改探执行端。
+        target = (configured if isinstance(configured, str) and configured.strip()
+                  and os.path.isfile(configured) else None) or entry or sys.executable
+        ok, detail = probe_interpreter(target)
+        facts["py_probe"] = {"ok": ok, "detail": detail}
+        if ok:
+            add("OK", "解释器探针", f"版本 {detail}（>=3.8，sqlite3/UTF-8 就绪；探针不触碰真实库）")
+        elif detail == "PYTHON_NOT_FOUND":
+            add("WARN", "解释器探针", "PYTHON_NOT_FOUND：探针目标拉不起来",
+                "检查 config.json 的 python_path 与系统解释器安装")
+        else:
+            add("WARN", "解释器探针", f"{detail}：探针未通过",
+                "版本过低/缺 sqlite3 时换用可用解释器；偶发超时可重跑本命令")
+
+    def watcher():
+        state, err = _doctor_json(runtime / "asar-watch-state.json")
+        if err:
+            add("WARN", "自愈状态", f"asar-watch-state.json {err}")
+        elif state and state.get("failed"):
+            # 与 patch_install.watch_heal 的状态机同义：可写却失败按退避重试，不可写或重试用尽才停止。
+            # 旧版状态文件没有 fail_count（当时的语义是永久退避），按停止处理。计数解析与
+            # watcher 的 _watch_failures 同口径（int() 可解析即计数，布尔/浮点同样落位），
+            # 避免「体检报已停止、watcher 却按退避重试」的展示错位。
+            try:
+                failures = int(state.get("fail_count"))
+            except (TypeError, ValueError):
+                failures = None
+            counted = failures is not None
+            limit = len(getattr(pi, "WATCH_FAIL_BACKOFF_SEC", ()) or ())
+            if state.get("permanent"):
+                add("WARN", "自愈状态", "后台自愈重打包已停止重试（ZCode 安装目录不可写）",
+                    "检查 ZCode 安装目录写权限后重跑 /install-overlay")
+            elif not counted or failures <= 0 or (limit and failures > limit):
+                add("WARN", "自愈状态", "后台自愈重打包多次失败，已停止重试",
+                    "重跑 /install-overlay 手动补回注入，并查看运行目录 asar-watcher.log")
+            else:
+                add("WARN", "自愈状态", f"后台自愈重打包已失败 {failures} 次，退避后会自动重试")
+        elif state and state.get("pending"):
+            add("OK", "自愈状态", "已排定待替换包，完全退出 ZCode 后自动收尾")
+        else:
+            add("OK", "自愈状态", "正常（无待处理失败）")
+
+        registered = False
+        if sys.platform == "darwin" and hasattr(pi, "launchd_watcher_alive"):
+            alive = pi.launchd_watcher_alive()   # v670 审查修复：doctor 查任务实存，工件在场但已 unload 不再假报已就绪
+            registered = bool(alive) if alive is not None else pi.launchd_plist_path().is_file()
+        elif sys.platform.startswith("linux") and hasattr(pi, "systemd_watcher_alive"):
+            alive = pi.systemd_watcher_alive()
+            u_path, _, _ = pi.systemd_unit_paths(pi.ASAR, system_scope=False)
+            s_path, _, _ = pi.systemd_unit_paths(pi.ASAR, system_scope=True)
+            registered = bool(alive) if alive is not None else (u_path.is_file() or s_path.is_file())
+        elif sys.platform == "win32" and hasattr(pi, "schtasks_task_exists"):
+            alive = pi.schtasks_task_exists()
+            registered = bool(alive) if alive is not None else (runtime / "asar-watcher-task.sha256").is_file()
+        if registered:
+            detail = "已就绪"
+        elif pi.pending_operation() == "remove":
+            # 卸载还没收尾时说更具体的那个（即便同时有豁免标记）：监听是这次卸载自己注销的
+            detail = "未注册（卸载待收尾，属预期）"
+        elif optout_marker(runtime).exists():
+            detail = "未注册（已豁免自动安装，属预期）"
+        elif facts.get("staged") or facts.get("injected"):
+            # 安装器当场注册（issue #847）；旧版本排定的待收尾包与已注入的安装由 SessionStart 安装链补
+            detail = "未注册（下次会话启动会自动补注册，也可运行 /install-overlay 立即注册）"
+        else:
+            detail = "未注册（可运行 /install-overlay 注册；状态条装上后每次会话启动也会自动补注册）"
+        add("OK", "自愈监听", detail)
+        add("OK", "性能体检", "如遇界面卡顿，可打开状态条 ⚙ 设置面板点击「武装 10s 性能体检」并复制脱敏摘要")
+
     lines.append(f"zcode-token-usage-statusbar 体检（只读）  {time.strftime('%Y-%m-%d %H:%M:%S')}")
     section("运行环境", environment)
+    section("Python 运行时", python_runtime)
     section("插件登记", registration)
     section("客户端与注入", client_and_injection)
     section("待替换与重启", pending_work)
     section("运行目录", runtime_state)
     section("更新", updates)
     section("原生链路", native_link)
+    section("后台自愈与性能", watcher)
     lines.extend(("", f"体检结果: OK {counts['OK']} / WARN {counts['WARN']} / FAIL {counts['FAIL']}"))
     if ranked:
         ranked.sort(key=lambda pair: pair[0])
@@ -1898,7 +2546,13 @@ def main():
         return
     if cmd == "install":
         clear_markers(runtime)  # 主动安装 = 重新参与提示逻辑
+        _clear_asar_cache(runtime)
         ok = _install_overlay(runtime, pi)
+        staged = not ok and _staged_operation(pi, cmd)
+        if ok or staged:
+            # 当场装上或已排定待收尾都算安装已受理：自愈监听此刻就注册，不等收尾后的首次
+            # 会话启动（issue #847）；独立链 install.py 同样不看收尾结果。
+            _sync_launchd_watcher(runtime, pi, enabled=True)
         if ok:
             bridge = ensure_renderer_bridge(pi)
             if bridge.get("status") == "pending":
@@ -1911,11 +2565,40 @@ def main():
             save_runtime_config(runtime, pi)
         chown_runtime_to_user(runtime)
     elif cmd == "remove":
-        ok = pi.remove()
+        _clear_asar_cache(runtime)
+        _remove_main_gen(runtime)   # 业务域代际缓存：卸载后不再有待激活的清单
+        ok = _remove_overlay(pi)
+        staged = not ok and _staged_operation(pi, cmd)
+        _sync_launchd_watcher(runtime, pi, enabled=False)
         if ok:
             remove_renderer_bridge(pi)
-        if ok and not write_marker(optout_marker(runtime)):
-            print("（豁免标记写入失败，hook 可能继续提示）")
+        recorded = ok or staged
+        if recorded and not write_marker(optout_marker(runtime)):
+            # 卸载一经受理（当场完成或已排定待收尾）就写豁免标记。此前只在当场成功时写：
+            # 收尾监控完成剥离后，下次会话看到「未注入 + 无豁免」又自动装回（issue #860）。
+            # 待收尾时下面会说清「下次会话启动会自动补写」，这里不再说 hook 可能继续提示。
+            print("（豁免标记写入失败" + ("" if staged else "，hook 可能继续提示") + "）")
+            recorded = False
+        if staged:
+            # 待收尾的卸载此前没有任何进程负责收尾，只能退出后在外部终端重跑；拉起收尾监控后
+            # 完全退出 ZCode 即完成（与安装待收尾同一套监控；监控未生效时仍可重跑）。
+            # 标记没写成时不断言「已写入」：卸载待收尾包在，下次会话启动会补写。
+            # patch_install._remove 在替换失败时统一打印「退出后重跑」（独立链没有收尾监控，只能重跑）；
+            # 插件链这里有监控，明确说清那一条用不上，免得两条提示互相打架。
+            launch_monitor = getattr(pi, "launch_monitor", None)
+            # 与 patch_install.launch_monitor 同一门控：设了 ZUSAGE_NO_MONITOR（且没设静默开关）
+            # 时它不拉监控也不出声，文案不能说「已拉起」。
+            armed = callable(launch_monitor) and not (
+                os.environ.get("ZUSAGE_NO_MONITOR") and not os.environ.get("ZUSAGE_MONITOR_QUIET"))
+            print("卸载已排定" + ("，豁免标记已写入" if recorded else "（豁免标记未能写入，下次会话启动时会自动补写）")
+                  + "：" + (
+                      "已拉起收尾监控，完全退出 ZCode（从托盘退出，只关窗口不算）后自动完成，无需重跑"
+                      "（上面那条重跑提示只在没有收尾监控时才用得上）；若弹出了监控窗口请勿关闭。"
+                      if armed else
+                      "本机设置了 ZUSAGE_NO_MONITOR，不拉起收尾监控——完全退出 ZCode 后重跑同一条命令，"
+                      "或新建会话让安装链补拉收尾监控。"))
+            if armed:
+                launch_monitor(time.time())
         chown_runtime_to_user(runtime)
     else:
         st = injected_status(pi)
@@ -1927,7 +2610,7 @@ def main():
         with contextlib.redirect_stdout(sys.stdout):
             pi.check()
         return
-    sys.exit(0 if ok else 1)
+    sys.exit(0 if ok else EXIT_PENDING if staged else 1)
 
 
 if __name__ == "__main__":

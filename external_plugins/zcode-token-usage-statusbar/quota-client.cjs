@@ -24,8 +24,8 @@ const path = require("path");
 
 const ENC_PREFIX = "enc:v1:";
 const QUOTA_PATH = "/api/monitor/usage/quota/limit";
-const TTL_MS = 10 * 60 * 1000;            // 套餐窗默认（对齐宿主 usageEntitlementCache）
-const TTL_BALANCE_MS = 15 * 60 * 1000;    // 余额默认（dsh 同款）
+const TTL_MS = 5 * 60 * 1000;             // 套餐窗默认（2026-12-05 用户规格 10min→5min 提鲜；原值对齐宿主 usageEntitlementCache）
+const TTL_BALANCE_MS = 5 * 60 * 1000;     // 余额默认（2026-12-05 用户规格 15min→5min 与套餐窗同节奏；原 dsh 同款）
 const FETCH_TIMEOUT_MS = 10 * 1000;
 const BODY_LIMIT = 256 * 1024;
 const BACKOFF_MS = [30 * 1000, 2 * 60 * 1000, 10 * 60 * 1000, 10 * 60 * 1000];
@@ -37,8 +37,9 @@ const EXP_RETRY_MS = 5 * 60 * 1000;
  * 与额度 monitor 是两条链——卡是账号级「立即恢复额度池」的核销机会，每张带 expire_at。 */
 const RESET_PATH = "/api/v1/coding-plan/reset/status";
 const RESET_TTL_MS = 2 * 60 * 1000;       // 稳态轮询（v361 提速：5min→2min，status 是只读查询）
-const RESET_LIST_TTL_MS = RESET_TTL_MS;   // 网页列表增强子链与 status 同节奏（specs/reset-card-refresh.md）：徽标张数读 status、tooltip 明细读 list，同轮刷新才对得上；结算同一时刻写 nextAt 与 listFetchedAt 保证 status 到期即 list 到期
+const RESET_LIST_TTL_MS = RESET_TTL_MS;   // 网页列表增强子链与 status 同节奏：徽标张数读 status、tooltip 明细读 list，同轮刷新才对得上；结算同一时刻写 nextAt 与 listFetchedAt 保证 status 到期即 list 到期
 const RESET_POKE_GAP_MS = 30 * 1000;      // pokeReset 软强刷最小间隔（visibility/hover 触发防抖）
+const HOVER_POKE_GAP_MS = 60 * 1000;      // pokeHover 悬停查看即拉新的事件节流（v616 用户规格：1 分钟内只允许一次；与数据龄无关）
 const RESET_PARSE_BACKOFF_MS = 15 * 60 * 1000;
 
 /* ---------- 基础工具 ---------- */
@@ -299,14 +300,25 @@ const HOST_ALT_CRED_KEYS = {
   bigmodel: [{ key: "oauth:linked_bigmodel", field: "accessToken" }],
   zai: [{ key: "oauth:zai_cn:access_token" }],
 };
-function hostCredDecrypt(raw, fam, credKey, env, decrypt) {
+/* altFirst（2026-12-10，宿主 4.x 登录态停更现场）：旧键在场但 token 已被服务端判死
+ * （monitor 实测 HTTP 200 + {"code":401,"msg":"登录状态已过期"}，宿主把刷新后的登录态
+ * 写 linked 键、旧键不再更新，重启也不恢复）。键的死活只有服务端能判，故查询链遇业务
+ * auth 失败时按 altFirst=true 重解一次：新式键优先，缺席/空串回落旧键；返回带 key
+ * （实际命中的键名）供调用方识别来源与记忆偏好。默认 false 维持 issue #391 旧键优先。 */
+function hostCredDecrypt(raw, fam, credKey, env, decrypt, altFirst) {
   if (!raw || typeof raw !== "object") return null;
-  let enc = raw[credKey], field = null;
-  if (typeof enc !== "string" || !enc) {
-    enc = null;
+  let enc = null, field = null, usedKey = credKey;
+  if (altFirst) {
     for (const alt of HOST_ALT_CRED_KEYS[fam] || []) {
       const e = raw[alt.key];
-      if (typeof e === "string" && e) { enc = e; field = alt.field || null; break; }
+      if (typeof e === "string" && e) { enc = e; field = alt.field || null; usedKey = alt.key; break; }
+    }
+  }
+  if (!enc && typeof raw[credKey] === "string" && raw[credKey]) { enc = raw[credKey]; usedKey = credKey; field = null; }
+  if (!enc && !altFirst) {
+    for (const alt of HOST_ALT_CRED_KEYS[fam] || []) {
+      const e = raw[alt.key];
+      if (typeof e === "string" && e) { enc = e; field = alt.field || null; usedKey = alt.key; break; }
     }
   }
   if (!enc) return null;   // 旧键与新式键均缺席：未配置
@@ -318,7 +330,7 @@ function hostCredDecrypt(raw, fam, credKey, env, decrypt) {
       token = typeof obj[field] === "string" && obj[field] ? obj[field] : null;
     } catch (e) { token = null; }
   }
-  return { token: token || null, enc };   // token null = decryptFailed 语义（信封在但取不出可用 token）
+  return { token: token || null, enc, key: usedKey };   // token null = decryptFailed 语义（信封在但取不出可用 token）
 }
 
 /* ---------- BigModel/Z.ai monitor 归一化（v96 口径不变） ---------- */
@@ -362,11 +374,22 @@ function usageDetailsOf(limit) {
   }
   return out;
 }
+/* 业务信封的登录态失效（2026-12-10 现场实测：HTTP 200 + {"code":401,"msg":"登录状态已过期"}，
+ * 旧分类 network_error 让 tooltip 显示「网络错误」误导排障方向，且短退避反复打）。判定取
+ * 业务 code（信封 code 字段沿用 HTTP 语义）+ 常见 msg 关键词双通道，宽严与 isNoPlanMessage
+ * 同风格（命中才改判，其余业务错误维持 network_error 退避）。 */
+function isAuthExpiredEnvelope(body, msg) {
+  if (body && body.code === 401) return true;
+  const m = String(msg || "").toLowerCase();
+  return ["登录状态已过期", "登录已过期", "请先登录", "未登录", "登录失效", "token已过期", "token 已过期",
+    "not logged in", "login expired", "login state expired", "unauthorized"].some((kw) => m.indexOf(kw) >= 0);
+}
 function normalizeQuotaBody(body) {
   if (!body || typeof body !== "object") throw qErr("parse_error", "non-object body");
   if (body.success === false) {
     const msg = String(body.msg || "");
     if (isNoPlanMessage(msg)) return { noPlan: true };
+    if (isAuthExpiredEnvelope(body, msg)) throw qErr("auth_failed", "business " + num(body.code) + ": " + msg.slice(0, 80));
     throw qErr("network_error", "business error: " + msg.slice(0, 80));
   }
   const data = body.data;
@@ -375,7 +398,7 @@ function normalizeQuotaBody(body) {
   }
   const windows = { fiveHour: null, weekly: null };
   let tools = null;
-  const toolLimits = [];   // 套餐额度消耗明细：TIME_LIMIT 原始条目（specs/quota-usage-details.md §3.1）
+  const toolLimits = [];   // 套餐额度消耗明细：TIME_LIMIT 原始条目
   const unknownUnits = [];
   const unclassified = [];
   const models = [];
@@ -535,10 +558,15 @@ function normalizeResetStatus(body, nowMs) {
   const fiveHour = pick(data.available_five_hour_resets);
   const week = pick(data.available_week_resets);
   const valid = fiveHour.concat(week).filter((card) => card.expireAt > t);
+  /* 服务端「上次核销」事实（latest_five_hour_reset_history.used_at，秒/毫秒自适应）：
+   * 自动核销链的服务端冷却锚点；缺失/非法为 0。 */
+  const hist = data.latest_five_hour_reset_history;
+  const lastUsedAt = hist && typeof hist === "object" ? resetExpireMs(hist.used_at) : null;
   return {
     fiveHour, week,
     count: valid.length,
     expireAt: valid.length ? Math.min(...valid.map((card) => card.expireAt)) : 0,
+    lastUsedAt: lastUsedAt || 0,
   };
 }
 /* 网页控制台的同族列表端点（bigmodel.cn /api/biz/customer-package-reset/list，实测宿主
@@ -735,9 +763,11 @@ let providerCfgCache = null;
 function loadProviderCfg(readFile2, cfgPath, builtinCfgPath) {
   const paths = [builtinCfgPath, cfgPath].filter(Boolean);
   let stamp = null;
-  /* ino/dev 进 stamp：Windows 文件隧道化下 15 秒内同名重建复用原 birthtime、同 mtime/size
-   * 重建时旧 stamp 可逐位相同，文件实例 ID 重建必变（同 model-puller.readTemplateRules 纪律）。 */
-  try { stamp = JSON.stringify(paths.map((p) => { const s = fs.statSync(p); return [p, s.mtimeMs, s.size, s.ino, s.dev]; })); }
+  /* ino/dev + birthtime 进 stamp：Windows 文件隧道化下 15 秒内同名重建复用原 birthtime、同 mtime/size
+   * 重建时旧 stamp 可逐位相同，文件实例 ID（ino/dev）重建必变；Linux（ext4 等）反向——刚释放的 inode
+   * 会被立即复用，ino/dev 逐位相同，此时只有重建文件的 birthtime 能判别（Windows 隧道化 btime 复用、
+   * Linux 复用 inode 时 btime 必新，两组正交互补；同 model-puller.readTemplateRules 纪律）。 */
+  try { stamp = JSON.stringify(paths.map((p) => { const s = fs.statSync(p); return [p, s.mtimeMs, s.size, s.ino, s.dev, s.birthtimeMs]; })); }
   catch (e) { providerCfgCache = null; /* stat 失败仍现读，并撤销旧缓存，避免同时间戳重建后复活旧 key */ }
   if (stamp !== null && providerCfgCache && providerCfgCache.stamp === stamp && providerCfgCache.readFile === readFile2) {
     return providerCfgCache.byId;
@@ -859,23 +889,61 @@ for (const fam of ["bigmodel", "zai"]) {
       }
       let raw = null;
       try { raw = j.readFile(j.credsPath); } catch (e) { return null; }
-      const hit = hostCredDecrypt(raw, fam, conf.credKey, j.env);   // 旧平铺键缺席回退新式登录态键（issue #391）
+      /* 旧平铺键缺席回退新式登录态键（issue #391）；判死后按实例偏好 altFirst
+       * （2026-12-10 宿主 4.x 现场见 fetchOne failover 注释；偏好存 j.altPreferredFams，
+       * ADAPTERS 是模块级单例、闭包变量会跨 createQuotaClient 实例泄漏，不能放这里）。 */
+      const altFirst = !!(j.altPreferredFams && j.altPreferredFams.has(fam));
+      const hit = hostCredDecrypt(raw, fam, conf.credKey, j.env, undefined, altFirst);
       if (!hit) return null;
+      /* 指纹并上新式键信封（每日巡检 WDA-208）：auth_failed 的冻结按「凭据指纹没变」判定，而宿主 4.x 只刷新
+       * 新式键、旧键停更——双键同轮俱死后若指纹只含旧键，宿主刷新多少次都不解冻，只能手动强刷或重启。
+       * 并进来之后任一键被刷新都会解冻重查，下一拍的回退随即命中新式键；没有新式键的家族指纹不变。
+       * 解密失败那条不走这里：它按「未配置」自己的节拍重试，不靠指纹解冻。 */
+      let altTail = "";
+      for (const alt of HOST_ALT_CRED_KEYS[fam] || []) {
+        const e = raw[alt.key];
+        if (typeof e === "string" && e) { altTail = "|" + sha16(e); break; }
+      }
       if (!hit.token) return { decryptFailed: true, fingerprint: "host:" + sha16(hit.enc) };
-      return { token: hit.token, fingerprint: "host:" + sha16(hit.enc), source: "host" };
+      return { token: hit.token, fingerprint: "host:" + sha16(hit.enc) + altTail, source: "host", key: hit.key };
     },
     async fetchOne(j, ctx, cred, ctl) {
       const url = (conf.envUrl && j.env[conf.envUrl]) || conf.origin + QUOTA_PATH;
-      /* 订阅元数据与额度并行（仅 bigmodel）；失败静默降级不拖累额度 */
-      const subFetch = (conf.subPath && ctx.family === "bigmodel")
-        ? j.http.maybeGetJson(conf.origin + conf.subPath, { authorization: cred.token }, ctl) : Promise.resolve(null);
-      subFetch.catch(() => { });
-      const body = await j.http.getJson(url, { authorization: (conf.bearer ? "Bearer " : "") + cred.token }, ctl);
-      const value = normalizeQuotaBody(body);
-      if (value && value.noPlan) return { noPlan: true };
-      const plan = await subFetch;
-      const sub = plan ? normalizeSubscriptionPlan(plan, j.now()) : null;
-      return sub ? Object.assign({}, value, { plan: sub }) : value;
+      const queryWith = async (tok) => {
+        /* 订阅元数据与额度并行（仅 bigmodel）；失败静默降级不拖累额度 */
+        const subFetch = (conf.subPath && ctx.family === "bigmodel")
+          ? j.http.maybeGetJson(conf.origin + conf.subPath, { authorization: tok }, ctl) : Promise.resolve(null);
+        subFetch.catch(() => { });
+        const body = await j.http.getJson(url, { authorization: (conf.bearer ? "Bearer " : "") + tok }, ctl);
+        const value = normalizeQuotaBody(body);
+        if (value && value.noPlan) return { noPlan: true };
+        const plan = await subFetch;
+        const sub = plan ? normalizeSubscriptionPlan(plan, j.now()) : null;
+        return sub ? Object.assign({}, value, { plan: sub }) : value;
+      };
+      try {
+        return await queryWith(cred.token);
+      } catch (e) {
+        /* 旧键 token 被服务端判登录态失效（HTTP 200 + code 401「登录状态已过期」实测现场）：
+         * 宿主 4.x 把刷新后的登录态写 oauth:linked_bigmodel、旧键停更，重启也不恢复——键的死活
+         * 只有服务端能判，这里按 auth_failed 改用新式键重试一次（仅宿主凭据主键、非团队链），
+         * 命中即把家族记入实例偏好（j.altPreferredFams；指纹随之变化，调度器自动解冻退避），
+         * 后续 resolveCred 直接读新式键——宿主刷新写新式键，跟随始终是活 token。
+         * 新式键也失败则原错误照抛。 */
+        if (e && e.code === "auth_failed" && cred.source === "host" && cred.key === conf.credKey &&
+            !ctx.team && !(j.altPreferredFams && j.altPreferredFams.has(fam))) {
+          let raw = null;
+          try { raw = j.readFile(j.credsPath); } catch (err) { raw = null; }
+          const hit = raw ? hostCredDecrypt(raw, fam, conf.credKey, j.env, undefined, true) : null;
+          if (hit && hit.token && hit.key !== cred.key) {
+            const value = await queryWith(hit.token);
+            if (!j.altPreferredFams) j.altPreferredFams = new Set();
+            j.altPreferredFams.add(fam);
+            return value;
+          }
+        }
+        throw e;
+      }
     },
   });
 }
@@ -2647,8 +2715,198 @@ const SOURCE_PRESETS = {
   ollama: { keyUrl: "https://ollama.com/settings/keys" },
 };
 
+/* ---------- 自动使用 5 小时重置卡：配置规范化 + 触发决策纯函数层 ----------
+ * 规格 auto-reset-card.md（git 历史）。本分片无 I/O、无定时器、无网络；状态与执行器在
+ * 05-scheduler-and-exports.cjs（两段新鲜复核、单飞、幂等键、A/B/C 分级止损）。
+ * 端点为宿主同族 POST zcode.z.ai /api/v1/coding-plan/reset/use（body 只有 idempotency_key
+ * + reset_type，服务端自选卡——总是核销最早到期的一张；与宿主
+ * BigModelUsageQuotaProvider.useCodingPlanReset 同款），
+ * 鉴权与既有 reset/status 完全同款（Bearer zcodejwttoken + 裸 X-Bigmodel-Authorization）。 */
+
+const AUTO_CARD_SAFETY_MS = 5000;          // 到期安全缓冲：剩余 ≤5s 的卡不选（防在途过期）
+const AUTO_MIN_USED_PERCENT = 50;          // 已用额度下限：一张卡至少换回半个窗口才值得主动核销
+const AUTO_END_MS = 3 * 60 * 1000;         // 窗口末尾收割：距自然重置 ≤3 分钟时，本窗已用就是峰值
+const AUTO_DEADLINE_MS = 30 * 60 * 1000;   // 临期兜底：卡只剩 30 分钟时不再等高水位
+const AUTO_MIN_GAIN_PERCENT = 1;           // 收割/兜底的最低已用（0% 用卡等于白烧）
+const AUTO_POLL_LEAD_MS = 10 * 60 * 1000;  // 提频提前量：收割/兜底窗口前 10 分钟转入快查
+const AUTO_POLL_FLOOR_MS = 30 * 1000;     // 高水位提频地板（= high_water_poll_sec 的配置下限，v621 起 60s→30s）
+const AUTO_USE_TIMEOUT_MS = 15 * 1000;     // /use 超时（对齐宿主 qi=15e3）
+const AUTO_RETRY_BASE_MS = 2 * 60 * 1000;  // B 类短退避 / C 类首次同键重试退避
+const AUTO_GIVEUP_MS = 10 * 60 * 1000;     // C 类连续 2 次后的长退避
+const AUTO_CONSEC_FAILS_FREEZE = 3;        // C 类连续失败冻结阈值（止损，防异常风暴）
+const AUTO_RESTART_SLACK_MS = 60 * 1000;   // 翻窗判定裕量：额度源 resetsAt 前跳超过它才算窗口重启（滤服务端秒级抖动）
+
+function clampAutoInt(v, lo, hi, def) {
+  if (typeof v !== "number" || !Number.isFinite(v) || Math.round(v) !== v) return def;
+  return Math.max(lo, Math.min(hi, v));
+}
+
+/* config.json 顶层 auto_reset_card 规范化：缺省/非对象=全默认（关）。
+ * 阈值两键（min_used_percent/max_card_expire_min）非法时
+ * thresholdsValid=false → 决策 fail-closed 暂停触发，绝不静默回退默认值替用户烧卡；
+ * cooldown/high_water 越界按范围钳位。
+ * min_used_percent 现在是「主动核销」门槛（已用达到即核销，不看卡还有多久到期），下限 50：
+ * 旧规则（只在卡临期时生效）下的 1~49 若照搬，升级后会在已用个位数时把卡烧掉——存量低值配置
+ * 按阈值损坏 fail-closed 暂停并在面板提示，改到 50~100 保存即恢复。 */
+function normalizeAutoResetCfg(raw) {
+  const out = { enabled: false, minUsedPercent: 98,
+    maxCardExpireMin: 30, expireGateMode: "and", cooldownMin: 10, highWaterPollSec: 60, thresholdsValid: true, configError: "" };   // 默认 98/30/and（默认且模式：只动 30 分钟内临期卡）
+  if (raw === null || raw === undefined) return out;
+  if (typeof raw !== "object") return Object.assign(out, { configError: "auto_reset_card not an object", thresholdsValid: false });
+  out.enabled = raw.enabled === true;
+  const bad = (v, lo, hi) => v !== undefined && v !== null &&
+    (typeof v !== "number" || !Number.isFinite(v) || Math.round(v) !== v || v < lo || v > hi);
+  const badGate = raw.expire_gate_mode !== undefined && raw.expire_gate_mode !== null &&
+    raw.expire_gate_mode !== "or" && raw.expire_gate_mode !== "and";
+  /* max_card_expire_min 下限为 1（「卡到期少于」原 0=不限 的语义随用户拍板移除）。存量配置里的 0 属阈值损坏，
+   * 走 fail-closed 暂停并在状态行提示——绝不静默钳成 1 分钟（那会让卡只剩 <1 分钟才触发、功能悄悄失灵）。 */
+  /* min_reset_remain_min（「距重置超过」）已整键移除（12-05 用户拍板）——存量配置里的残留键不读取、不判损坏（引擎直接无视），
+   * 参数保存时由主进程写动作顺带清掉（同 dry_run 先例）。 */
+  if (bad(raw.min_used_percent, AUTO_MIN_USED_PERCENT, 100) || bad(raw.max_card_expire_min, 1, 43200) || badGate) {
+    out.thresholdsValid = false;
+    out.configError = "threshold invalid";
+  }
+  /* v625：dry_run（试运行模式）v617 已整键移除、引擎不再读取。存量配置里留着 dry_run:true 且开关开着时
+   * 同样按配置损坏 fail-closed——只是无视它，会让以为还在试运行的用户真实烧卡。
+   * dry_run:false 不拦（本意就是真实模式）；开关关着时不判（功能本就没开，拨开那一刻才拦）；
+   * 阈值同时损坏时保留 threshold invalid（先修阈值，保存动作会一并清掉 dry_run）。 */
+  if (raw.dry_run === true && out.enabled && !out.configError) {
+    out.thresholdsValid = false;
+    out.configError = "dry_run removed";
+  }
+  out.minUsedPercent = clampAutoInt(raw.min_used_percent, AUTO_MIN_USED_PERCENT, 100, 98);
+  out.maxCardExpireMin = clampAutoInt(raw.max_card_expire_min, 1, 43200, 30);
+  out.expireGateMode = raw.expire_gate_mode === "or" ? "or" : "and";
+  out.cooldownMin = clampAutoInt(raw.cooldown_min, 1, 300, 10);
+  out.highWaterPollSec = clampAutoInt(raw.high_water_poll_sec, 30, 600, 60);
+  return out;
+}
+
+/* 运行目录 config.json 自读（只读 + mtime:size 缓存）：quota-client 热换即可生效，
+ * 不经 inject-main 冷文件（v1 形态；设置 UI 落地时再迁注入回调）。 */
+function createAutoResetConfigReader(runtimeDirOf, readFile) {
+  let stamp = null, value = null;
+  return function readAutoResetConfig() {
+    const dir = typeof runtimeDirOf === "function" ? runtimeDirOf() : "";
+    const p = dir ? dir + "/config.json" : "";
+    if (!p) return normalizeAutoResetCfg(null);
+    let st = null;
+    try { st = fs.statSync(p); } catch (e) { }
+    const cur = st ? st.mtimeMs + ":" + st.size : "";
+    if (value && cur === stamp) return value;
+    let raw = null, broken = false;
+    try {
+      let obj = readFile(p);
+      if (typeof obj === "string") obj = JSON.parse(obj);
+      raw = obj && typeof obj === "object" ? obj.auto_reset_card : null;
+    } catch (e) { broken = true; }
+    value = broken
+      ? Object.assign(normalizeAutoResetCfg(null), { configError: "config unreadable", thresholdsValid: false })
+      : normalizeAutoResetCfg(raw);
+    stamp = cur;
+    return value;
+  };
+}
+
+/* 最早到期且未过期的卡（服务端 /use 总是核销它）距到期的毫秒数；没有可用卡返回 null。
+ * 取最小剩余而不依赖数组升序：过期条目与非法条目混在列表里时结果仍然确定。 */
+function autoFirstCardRemainMs(cards, nowMs) {
+  let min = null;
+  for (const card of cards || []) {
+    if (!card || typeof card.expireAt !== "number" || !Number.isFinite(card.expireAt)) continue;
+    const rem = card.expireAt - nowMs;
+    if (rem > AUTO_CARD_SAFETY_MS && (min === null || rem < min)) min = rem;   // 已过期或安全缓冲内的不选
+  }
+  return min;
+}
+
+/* 触发决策（纯函数）。input = {
+ *   cfg, nowMs, quotaOn, resetOn,
+ *   quota: {status, stale, credSource, isTeam, fiveHour:{percent,resetsAt}|null}|null,
+ *   reset: {status, stale, isTeam, hasOauthJwt, cards:[{expireAt}], lastUsedAt}|null,
+ *   guard: {cooldownUntil, frozen, inFlight} }
+ * 返回 {ok:true, decision:{percent, resetRemainMs, cardRemainMs, via}} 或 {ok:false, reason}。
+ *
+ * 一张卡换回的额度 = 核销那一刻的已用百分比（官方 FAQ：用卡后重置周期从使用时刻重新起算），
+ * 所以三条规则都朝「尽量等已用高」排，任一满足即核销（via 记命中的那条，供记录弹框解释原因）：
+ *   used     已用 ≥ min_used_percent：立即核销，不看卡还有多久到期（被限流时即刻解锁）；
+ *   end      最早到期的卡进入盯盘窗口（剩余 < max_card_expire_min）且距自然重置 ≤ AUTO_END_MS：
+ *            本窗已用是峰值，旧窗口反正要结束，此刻核销没有机会成本；
+ *   deadline 最早到期的卡只剩 < AUTO_DEADLINE_MS：不再等高水位，先把卡用掉不让它作废。
+ *   end 与 deadline 都要求已用 ≥ AUTO_MIN_GAIN_PERCENT（0% 用卡等于白烧）。
+ * 两条外部前提（仓库内不可证伪，依据如下）：「用卡后重置周期从使用时刻重新起算」见官方 FAQ；
+ * 「服务端 /use 总是核销最早到期的一张」见宿主重置弹窗规格（ZCode 宿主源码 docs/coding-plan-quota-reset-ui.md，
+ * 其确认页即按此展示将用掉的到期日）。前提若变，只影响记录里标注的目标卡（cardRemainMs / 日志 ce）
+ * 与收割时机的收益估计，不影响「是否核销」各道门的安全性。
+ * 边界开闭固定：percent >=（闭）、resetsAt 严格 > now、盯盘窗口与兜底窗口严格 <、末尾窗口 ≤（闭）。 */
+function evaluateAutoReset(input) {
+  const c = input && input.cfg ? input.cfg : {};
+  if (!c.enabled) return { ok: false, reason: "disabled" };
+  if (c.thresholdsValid === false) return { ok: false, reason: "config_error" };
+  if (input.quotaOn !== true || input.resetOn !== true) return { ok: false, reason: "gates_off" };
+  const g = input.guard || {};
+  if (g.frozen) return { ok: false, reason: "frozen" };
+  if (g.inFlight) return { ok: false, reason: "busy" };
+  const q = input.quota, r = input.reset, t = input.nowMs;
+  if (!q || q.status !== "ok" || q.stale || !q.fiveHour) return { ok: false, reason: "stale_data" };
+  if (!r || r.status !== "ok" || r.stale) return { ok: false, reason: "stale_data" };
+  if (q.credSource !== "host" || q.isTeam || r.isTeam || r.hasOauthJwt !== true) return { ok: false, reason: "cred_source" };
+  const cd = Math.max(1, c.cooldownMin || 10) * 60000;
+  if (typeof g.cooldownUntil === "number" && t < g.cooldownUntil) return { ok: false, reason: "cooldown" };
+  if (r.lastUsedAt > 0 && t - r.lastUsedAt < cd) return { ok: false, reason: "cooldown" };
+  const fh = q.fiveHour;
+  if (typeof fh.percent !== "number" || !Number.isFinite(fh.percent))
+    return { ok: false, reason: "below_percent" };
+  if (typeof fh.resetsAt !== "number" || !Number.isFinite(fh.resetsAt))
+    return { ok: false, reason: "no_reset_time" };   // 刚重置完服务端省略 nextResetTime：恒不触发
+  const resetRemainMs = fh.resetsAt - t;
+  /* 「窗口必须仍未到期」的硬守卫——resetsAt 已过（服务端还没翻窗口、仍显示高用量）时烧卡毫无意义 */
+  if (!(resetRemainMs > 0)) return { ok: false, reason: "reset_passed" };
+  const cardRemainMs = autoFirstCardRemainMs(r.cards, t);
+  if (cardRemainMs === null) return { ok: false, reason: "no_card" };
+  const inExpireGate = cardRemainMs < c.maxCardExpireMin * 60000;
+  let via = "";
+  if (fh.percent >= c.minUsedPercent && (c.expireGateMode !== "and" || inExpireGate)) via = "used";
+  else if (fh.percent >= AUTO_MIN_GAIN_PERCENT) {
+    if (inExpireGate && resetRemainMs <= AUTO_END_MS) via = "end";
+    else if (cardRemainMs < AUTO_DEADLINE_MS) via = "deadline";
+  }
+  if (!via) return { ok: false, reason: "below_percent" };
+  return { ok: true, decision: { percent: fh.percent, resetRemainMs, cardRemainMs, via } };
+}
+
+/* 提频（返回 bigmodel 源的缩短轮询间隔毫秒或 0）。实际节拍仍由主桥既有
+ * 60s 兜底 tick 与活跃推送驱动，这里只调 nextAt，不新增常驻定时器。
+ * 三种时机需要分钟级新鲜度：接近主动阈值（已用 ≥ 阈值 − 8）、窗口末尾收割前 AUTO_POLL_LEAD_MS、
+ * 临期兜底前 AUTO_POLL_LEAD_MS；其余时间走套餐窗稳态节奏。 */
+function autoHighWaterPollMs(cfg, nowMs, percent, cards, blocked, cooldownActive, resetsAt) {
+  if (!cfg || !cfg.enabled || cfg.thresholdsValid === false || blocked || cooldownActive) return 0;
+  if (typeof percent !== "number" || !Number.isFinite(percent)) return 0;
+  const cardRemainMs = autoFirstCardRemainMs(cards, nowMs);
+  if (cardRemainMs === null) return 0;   // 没有可用卡：没什么可等
+  const resetRemainMs = typeof resetsAt === "number" && Number.isFinite(resetsAt) ? resetsAt - nowMs : NaN;
+  const inExpireGate = cardRemainMs < cfg.maxCardExpireMin * 60000;
+  const nearUsed = (cfg.expireGateMode !== "and" || inExpireGate) && percent >= Math.max(0, cfg.minUsedPercent - 8);
+  const nearEnd = resetRemainMs > 0 && resetRemainMs <= AUTO_END_MS + AUTO_POLL_LEAD_MS && inExpireGate;
+  if (!nearUsed && !nearEnd && cardRemainMs >= AUTO_DEADLINE_MS + AUTO_POLL_LEAD_MS) return 0;
+  return Math.max(AUTO_POLL_FLOOR_MS, Math.min(cfg.highWaterPollSec * 1000, TTL_MS));   // 地板须随配置下限：写死 60s 会让 30s 成为假开关
+}
+
+/* /use 失败分级（spec §4）：A=鉴权/权限（冻结到凭据变化或开关重开）；B=单卡状态变化
+ * （短退避 + 立即刷 status 重判）；C=网络/超时/429/未知（同幂等键退避重试，连续失败止损）。
+ * 2026-12-04 网页端点实测业务失败形状（HTTP 200 + code 400 + success:false，链路不采用该
+ * 端点，形状知识用于分类器）：{"code":400,"msg":"指定的重置次数不可用，请刷新后重试"}。 */
+function classifyAutoUseFailure(err) {
+  const code = err && err.code;
+  if (code === "auth_failed") return "A";
+  if (code === "rate_limited" || code === "network_error" || code === "parse_error" || code === "timeout") return "C";
+  const msg = String((err && err.envelope && err.envelope.msg) || (err && err.message) || "");
+  if (/登录|token|凭据|鉴权|未授权|forbidden/i.test(msg)) return "A";
+  if (/不可用|已使用|过期|不存在|刷新/.test(msg)) return "B";
+  return "C";
+}
 /* ===========================================================================
- * 套餐额度消耗明细（specs/quota-usage-details.md）
+ * 套餐额度消耗明细
  * 「工具调用」「ZCode MCP」两格详情的数据面：当前额度摘要、官方 MCP 日额度、服务端历史
  * 与 MCP 额度观测快照。本分片只有纯函数与一个控制器工厂；装配在
  * createQuotaClient 内（refresh / view / detailRequest 三个入口），不新建常驻轮询。
@@ -3119,13 +3377,19 @@ function createQuotaDetailController(deps) {
   }
   function saveSnapshots() {
     if (!snap.path) return false;
+    let tmp = "";
     try {
       pruneSnapshots(prefs().retentionDays);
-      const tmp = snap.path + ".tmp." + process.pid + "." + now();
+      tmp = snap.path + ".tmp." + process.pid + "." + now();
       fs.writeFileSync(tmp, JSON.stringify(snap.data), { encoding: "utf8", mode: 0o600 });
       fs.renameSync(tmp, snap.path);
       return true;
-    } catch (e) { return false; }
+    } catch (e) {
+      /* 临时文件已经写出但没换上名（Windows 上目标被杀软 / 索引瞬时占用时 renameSync 报 EBUSY / EPERM）：
+       * 删掉它，否则每次刷新都在运行目录残留一个 .tmp.<pid>.<ms>；没写出来时 unlink 报 ENOENT，同样吞掉。 */
+      if (tmp) { try { fs.unlinkSync(tmp); } catch (e2) { } }
+      return false;
+    }
   }
   /* 日格每周期只留最后成功观测；同周期 used 下降或 limit 变化标 anomaly（不取最大、不算负增量）。
      行内另记日内观测点 obs（[fetchedAtMs, used]，升序）：满了删第二个点——留住所内起点与最近一段，形状不失真。 */
@@ -3281,7 +3545,7 @@ function createQuotaDetailController(deps) {
   };
 }
 /* ---------- 多源调度器 ---------- */
-/* 单源熔断（specs/quota-tier-circuit-breaker.md）：同一源连续 CIRCUIT_THRESHOLD 次 network_error /
+/* 单源熔断：同一源连续 CIRCUIT_THRESHOLD 次 network_error /
  * parse_error 即熔断，按 CIRCUIT_MS 升档（15 分 → 1 小时 → 6 小时封顶）只暂停该源的自动查询，
  * 不拖慢、不阻塞其它源；限流、鉴权、无订阅与成功都清零计数。状态只在内存，随主进程生灭，不落盘。 */
 const CIRCUIT_THRESHOLD = 3;
@@ -3343,7 +3607,7 @@ function createQuotaClient(opts) {
     return qErr("network_error", "HTTP " + status, { httpStatus: status });
   }
   async function rawFetch(url, headers, ctl, method, body) {
-    /* 资源中心自有请求字节计量（specs/resource-center-interfaces.md §A.3 rcRelay）：采样器未部署时
+    /* 资源中心自有请求字节计量：采样器未部署时
      * globalThis.__zusageResmon 为 undefined，守卫直通零开销；只记方向与字节数，不记 URL/头/内容。
      * 钩子自吞异常：额度链路不依赖 relay 实现恒不抛。 */
     const resmon = globalThis.__zusageResmon;
@@ -3422,6 +3686,7 @@ function createQuotaClient(opts) {
     credsPath, settingPath,
     customProviderOf: (pid) => resolveCustomProvider(pid, readFile, customCfgPath, builtinCfgPath),
     familyApiKeyOf: (family, pid) => resolveFamilyApiKey(family, pid, readFile, customCfgPath, builtinCfgPath),
+    altPreferredFams: new Set(),   // 实例级：宿主旧键判死后改读新式键的家族偏好（03 适配器 failover 写入）
   };
 
   /* 源状态：id → st（v96 单源状态机的每源实例） */
@@ -3435,7 +3700,7 @@ function createQuotaClient(opts) {
   let primaryProvider = "";  // 最近一次 noteProvider 的原始 provider 串
   let seq = 0;
   let isolatedSettled = false;   // activeSet 里发生过未通知的隔离结算：tick 循环后补一次通知
-  /* 套餐额度消耗明细（specs/quota-usage-details.md）：控制器在本函数作用域内装配，
+  /* 套餐额度消耗明细：控制器在本函数作用域内装配，
      偏好与运行目录由注入侧传入（缺省=功能开、快照记录关、不落盘）。 */
   const qd = createQuotaDetailController({
     j, states, now, quotaOn,
@@ -3524,6 +3789,12 @@ function createQuotaClient(opts) {
     st.circuitUntil = 0;   // 成功即闭合熔断
     const a = adapterOf(st.id);
     st.nextAt = now() + (a && a.kind === "balance" ? TTL_BALANCE_MS : TTL_MS);
+    if (st.id === "bigmodel") {   // 自动核销：评估 + 高水位提频
+      autoRestoreFill(value);
+      const hw = autoHighWaterCall();
+      if (hw > 0) st.nextAt = Math.min(st.nextAt, now() + hw);
+      maybeAutoReset("quota_settle");
+    }
     qd.noteSettle(st);   // 套餐额度消耗明细：仅用户开启快照记录时顺带取官方 MCP 日额度
     if (onUpdate) onUpdate();
   }
@@ -3646,6 +3917,8 @@ function createQuotaClient(opts) {
     const wanted = wantedProviders === null ? [primaryProvider] : wantedProviders;
     const wantedIds = new Set(wanted.map((providerId) => byProvider[providerId] || ""));
     for (const id of fixedContextIds) wantedIds.add(id);
+    const keepAlive = autoKeepAliveBigmodel();   // 自动核销保活
+    if (keepAlive) wantedIds.add("bigmodel");
     for (const id of wantedIds) {
       if (id === "team") {
         const st = stateOf(id);
@@ -3658,6 +3931,7 @@ function createQuotaClient(opts) {
       const cfg = (j.secrets.sources || {})[a.id] || {};
       if (cfg.enabled === false) continue;
       if (a.id === "anthropic" && cfg.enabled !== true) continue;   // anthropic 仅显式启用（终版契约）
+      if (id === "bigmodel" && keepAlive && !st.ctx) st.ctx = { family: "bigmodel" };   // 保活进入：补 personal 上下文
       set.set(id, { a, st });
     }
     for (const a of ADAPTERS) {
@@ -3828,6 +4102,8 @@ function createQuotaClient(opts) {
    * stale（同额度链口径），绝不构造假数据。 */
   const RESET_ORIGIN = "https://zcode.z.ai";
   const RESET_LIST_ORIGIN = "https://bigmodel.cn";
+  const RESET_USE_PATH = "/api/v1/coding-plan/reset/use";   // 宿主 useCodingPlanReset 同族核销端点
+  const AUTO_QUOTA_ORIGIN = "https://bigmodel.cn";          // 两段复核的实时额度来源（与 bigmodel 适配器同源同头）
   const RESET_FAMILIES = [
     { fam: "bigmodel", credKey: "oauth:bigmodel:access_token", listPath: "/api/biz/customer-package-reset/list?targetType=PERSONAL" },
     { fam: "zai", credKey: "oauth:zai:access_token" },
@@ -3845,7 +4121,14 @@ function createQuotaClient(opts) {
   function resolveResetCred(famConf) {
     let raw = null;
     try { raw = j.readFile(j.credsPath); } catch (e) { return null; }
-    const hit = hostCredDecrypt(raw, famConf.fam, famConf.credKey, j.env);   // 旧平铺键缺席回退新式登录态键（issue #391）
+    /* 旧平铺键缺席回退新式登录态键（issue #391）；额度链已把旧键判死时按实例偏好新式键优先——与个人额度链
+     * resolveCred 同款（j.altPreferredFams 由 03 适配器 fetchOne failover 写入）。2026-12-13 现场：宿主 4.x 只
+     * 刷新新式键，旧键在 bigmodel.cn 被判「登录状态已过期」而 zcode.z.ai 的 reset/status 仍放行——重置卡链
+     * 若照旧取旧键，自动核销第一步复核（额度端点）必得业务 401 → A 类冻结、核销请求发不出去，明细列表端点
+     * 也静默失败。指纹跟随实际命中的信封：偏好翻转即视为凭据变化，syncResetCredential 作废在途结果并按新键
+     * 重查。额度查询关闭时无人替本链判死旧键（照旧旧键优先，明细列表维持降级）。 */
+    const altFirst = !!(j.altPreferredFams && j.altPreferredFams.has(famConf.fam));
+    const hit = hostCredDecrypt(raw, famConf.fam, famConf.credKey, j.env, undefined, altFirst);
     if (!hit) return null;
     const oauthEnc = hit.enc;
     const oauth = hit.token;
@@ -3944,7 +4227,7 @@ function createQuotaClient(opts) {
             (force || t - st.listFetchedAt >= RESET_LIST_TTL_MS)) {
           /* 网页控制台列表端点：补充近 7 天过期卡与上次重置时间（status 无过期历史）。
            * 与 subscription 同款可选并行——失败/形状变化静默降级，不影响 status 主链。
-           * 列表与 status 同节奏（RESET_LIST_TTL_MS = RESET_TTL_MS，specs/reset-card-refresh.md）：
+           * 列表与 status 同节奏（RESET_LIST_TTL_MS = RESET_TTL_MS）：
            * 徽标张数读 status、tooltip 明细读 list，status 到期重查的同一轮必打列表，两边同轮落库；
            * TTL 内的 poke 轮只刷 status，force 仍必打；团队分支不走这里（团队 list 就是主链）。 */
           listAttempted = true;
@@ -3982,6 +4265,7 @@ function createQuotaClient(opts) {
         st.backoffIdx = 0;
         st.nextAt = doneAt + RESET_TTL_MS;
         if (listAttempted) st.listFetchedAt = doneAt;
+        if (famConf.fam === "bigmodel") maybeAutoReset("reset_settle");   // 自动核销评估
       }).catch((e) => {
         if (!resetGateOpen() || resetStates.get(famConf.fam) !== st || ep !== st.epoch) return;
         if (syncResetCredential(st, resolveResetCred(famConf))) { if (onUpdate) onUpdate(); return; }
@@ -4003,7 +4287,7 @@ function createQuotaClient(opts) {
       st.inFlight = p;
     }
   }
-  /* v361 事件触发的软强刷：渲染端在窗口恢复可见/悬停重置卡徽标时发 quota-poke。
+  /* v361 事件触发的软强刷：渲染端在窗口恢复可见时发 quota-poke（v616 起新渲染端悬停走下方 pokeHover，旧端降级仍落入本链）。
    * 与 force（chip 点击 refresh()）不同——只唤醒处于 ok 态且数据已旧于 RESET_POKE_GAP_MS
    * 的族（置 nextAt=0 借 tickReset 既有守卫拉新）：失败态（网络退避/rate retry-after/
    * parse 15min）与 auth 冻结族一律不唤醒，退避与冻结语义完全不被事件越过；未首发族
@@ -4022,6 +4306,370 @@ function createQuotaClient(opts) {
     if (poked) tickReset(false);
     return poked;
   }
+  /* v616 悬停查看即拉新（用户规格：额度 chip 或重置卡徽标的 tooltip 弹出时立即更新一次，1 分钟防抖）。
+   * 渲染端两处 tooltip 入口发 quota-poke 带 reason:"hover"，主桥分流到本函数。与 pokeReset 的差异：
+   * ①60 秒「事件」节流（HOVER_POKE_GAP_MS，与数据龄无关）——节流先行：门关早退不消耗窗口，
+   *   无可唤醒源（门开）消耗窗口；悬停重复触发（tooltip 开着时泵推送反复走到 show 入口）
+   *   与两 chip 交替悬停共用同一窗口；
+   * ②同时唤醒额度适配器源（activeSet 内 ok 态）与重置卡族，置 nextAt=0 后立即 tick(false) 拉新。
+   * 唤醒纪律与 pokeReset 完全一致：失败态（网络退避/rate retry-after/parse）、auth 冻结、在途、
+   * disabled 一律不唤醒——事件不越过退避与冻结；点击 chip 的 force 语义不变。
+   * lastHoverPokeAt 是 createQuotaClient 闭包级状态：热换重建归零（首个悬停可立即拉新，无害）。返回实际唤醒数（节流内=0）。 */
+  let lastHoverPokeAt = 0;
+  function pokeHover() {
+    const qOn = quotaOn(), rOn = resetGateOpen();
+    if (!qOn && !rOn) return 0;
+    const t = now();
+    if (t - lastHoverPokeAt < HOVER_POKE_GAP_MS) return 0;
+    lastHoverPokeAt = t;
+    let poked = 0;
+    if (qOn) for (const { st } of activeSet().values()) {
+      if (st.status !== "ok" || !st.fingerprint || st.inFlight) continue;   // 与 pokeReset 同款纵深防御
+      st.nextAt = 0;
+      poked += 1;
+    }
+    if (rOn) for (const st of resetStates.values()) {
+      if (st.status !== "ok" || !st.fingerprint || st.inFlight) continue;
+      st.nextAt = 0;
+      poked += 1;
+    }
+    if (poked) tick(false);
+    return poked;
+  }
+
+  /* ---------- 自动使用 5 小时重置卡（auto-reset-card.md（git 历史），显式 opt-in，默认关） ----------
+   * 决策纯函数与配置规范化在 05-auto-reset.cjs；本节持状态与执行器。端点为宿主同族
+   * POST /api/v1/coding-plan/reset/use（body 只有 idempotency_key + reset_type，服务端
+   * 自选卡），鉴权与 reset/status 完全同款（resolveResetCred 产物）。配置自读
+   * runtimeDir/config.json 的 auto_reset_card 键（只读 + mtime/size 缓存，损坏 fail-closed）；
+   * 两段复核：命中后实时重查额度与 status，
+   * 复跑 evaluateAutoReset 仍命中才 POST——绝不拿缓存烧卡。 */
+  const autoCfgRead = createAutoResetConfigReader(() => (o.runtimeDir || ""), readFile);   // 直接读 o：j 上无 runtimeDir（切片沙箱/旧装配缺省禁用，fail-closed）
+  const autoSt = { inFlight: 0, inFlightSeq: 0, ctl: null, disposed: false, cooldownUntil: 0,
+    frozen: false, frozenReason: "", consecFails: 0, nextRetryAt: 0, idemKey: "",
+    lastDecision: null, lastResult: null, log: [], pendingOk: null,
+    seenResetsAt: 0, seenUsedAt: 0,   // 外部重置同步的观察锚（只前进；热换随实例清零，首见重学）
+    cfgEnabled: false, reopenArmed: false };   // v623：开关翻转解冻的边沿状态（cfgEnabled=上一拍是否开启；reopenArmed=关过待解冻）
+  const ARC_LOG_CAP = 100;
+  /* v613 记录日志（设置弹框排查用）：本地环 100 条，仅事件种类/当时 percent/短说明——无凭据、无幂等键、
+   * 无服务端 id（同 view 隐私边界）；v619 降噪：只记使用前后与异常（命中/成功/复核凭据否决/失败/冻结解冻），
+   * 三条件未达的节拍跳过不记（每拍都跳会刷屏，用户实拍 30 条全是「已用未达阈值」）。
+   * 返回条目引用：核销成功行随后就地补 bf（重置前剩余），首次新鲜结算再补 af（重置后剩余）。
+   * 落盘：环存 runtimeDir/arc-log.json（与 config.json 同目录），重启/热换后记录延续——每次记事件同步
+   * 整环写回（tmp+rename 原子换、0600；调用点全是小时级事件，同步写免去丢尾与异步测试不确定性），
+   * 任何失败静默吞掉：持久化只是排查增强，绝不影响核销主链；装配时读回播种（形状不对的条目剔除、
+   * 截尾到上限，fail-open）；无 runtimeDir（切片沙箱/旧装配）退化为纯内存，缺目录只是少历史不碍功能。 */
+  const arcLogPath = o.runtimeDir ? o.runtimeDir + "/arc-log.json" : "";
+  function arcLogLoadEntry(e) {   // 读回逐条过滤：文件可能被手改/截断，形状越界直接丢弃
+    if (!e || typeof e !== "object" || !Number.isFinite(e.at) || typeof e.k !== "string") return null;
+    const out = { at: e.at, k: e.k.slice(0, 24), p: Number.isFinite(e.p) ? e.p : null,
+      x: typeof e.x === "string" ? e.x.slice(0, 80) : "" };
+    let n = 0;
+    for (const ek of Object.keys(e)) {   // 附加键（via/ce/w/bf/af…）照写入侧回灌：字符串截 80、数字须有限，其余丢弃
+      if (ek in out || n >= 8) continue;
+      const v = e[ek];
+      if (typeof v === "string") { out[ek] = v.slice(0, 80); n += 1; }
+      else if (typeof v === "number" && Number.isFinite(v)) { out[ek] = v; n += 1; }
+    }
+    return out;
+  }
+  function arcPersist() {
+    if (!arcLogPath) return;
+    try {
+      const tmp = arcLogPath + ".tmp";
+      fs.writeFileSync(tmp, JSON.stringify(autoSt.log), { mode: 0o600 });
+      fs.renameSync(tmp, arcLogPath);
+    } catch (e) { }
+  }
+  if (arcLogPath) {   // 启动读回：损坏/缺失按空环
+    try {
+      const raw = JSON.parse(fs.readFileSync(arcLogPath, "utf8"));
+      if (Array.isArray(raw)) autoSt.log = raw.map(arcLogLoadEntry).filter(Boolean).slice(-ARC_LOG_CAP);
+    } catch (e) { }
+  }
+  function arcLog(kind, percent, detail, extra) {
+    const e = { at: now(), k: String(kind).slice(0, 24), p: typeof percent === "number" && Number.isFinite(percent) ? percent : null,
+      x: String(detail || "").slice(0, 80) };
+    if (extra && typeof extra === "object") for (const ek of Object.keys(extra)) e[ek] = extra[ek];   // v633：目标卡到期时间 ce / 额度窗口 w
+    autoSt.log.push(e);
+    if (autoSt.log.length > ARC_LOG_CAP) autoSt.log.splice(0, autoSt.log.length - ARC_LOG_CAP);
+    arcPersist();
+    return e;
+  }
+  function autoRestoreFill(value) {   // v619：核销成功后首次新鲜 bigmodel 结算，把重置后剩余百分比补进成功行
+    const e = autoSt.pendingOk;
+    if (!e) return;
+    const pct = value && value.windows && value.windows.fiveHour && typeof value.windows.fiveHour.percent === "number" ? value.windows.fiveHour.percent : null;
+    if (pct === null) return;
+    e.af = 100 - pct;
+    autoSt.pendingOk = null;
+    arcPersist();   // af 同为 push 后就地补：补完再落盘，磁盘始终镜像内存环
+  }
+  function autoRawCfg() {   // v621：配置损坏时的回填用——5 个数值键的原始值白名单（无凭据无关字段）
+    const p = o.runtimeDir ? o.runtimeDir + "/config.json" : "";
+    if (!p) return null;
+    try {
+      let obj = readFile(p);
+      if (typeof obj === "string") obj = JSON.parse(obj);
+      const raw = obj && typeof obj === "object" ? obj.auto_reset_card : null;
+      if (!raw || typeof raw !== "object") return null;
+      const out = {};
+      for (const k of ["min_used_percent", "max_card_expire_min", "expire_gate_mode", "cooldown_min", "high_water_poll_sec"]) {   // min_reset_remain_min 随参数移除
+        if (raw[k] !== undefined) out[k] = raw[k];
+      }
+      return out;
+    } catch (e) { return null; }
+  }
+  function autoQuotaSnapshot(t) {
+    const st = states.get("bigmodel");
+    if (!st) return null;
+    return { status: st.status, stale: !!(st.fetchedAt && t - st.fetchedAt > TTL_MS),
+      credSource: st.cred ? st.cred.source : "", isTeam: !!(st.ctx && st.ctx.team),
+      fiveHour: st.value && st.value.windows ? st.value.windows.fiveHour || null : null };
+  }
+  function autoResetSnapshot(t) {
+    const famConf = RESET_FAMILIES[0];
+    const st = resetStates.get(famConf.fam);
+    const cred = resolveResetCred(famConf);
+    return {
+      status: st ? st.status : "idle",
+      stale: !!(st && st.fetchedAt && t - st.fetchedAt > RESET_TTL_MS),
+      isTeam: !!(cred && cred.team), hasOauthJwt: !!(cred && !cred.decryptFailed && cred.oauth && cred.jwt),
+      cards: st && st.value ? st.value.fiveHour || [] : [],
+      lastUsedAt: st && st.value && st.value.lastUsedAt ? st.value.lastUsedAt : 0,
+    };
+  }
+  /* 自动核销保活：auto_reset_card 开启、两开关都开、且本机有
+   * BigModel 个人 OAuth + zcodejwttoken 时，即使焦点 pane 已切到别的模型也继续轮询 bigmodel
+   * 额度源——否则「卡快到期就烧掉」在换模型时静默失效（2026-12-04 真机实证：切到 MiniMax 后
+   * bigmodel 源被 deactivateSource 撤销，判定恒 stale_data）。⚙ 显式禁用（enabled:false）与
+   * quota_enabled / reset_badge_enabled 关闭一律不保活；团队模式与无宿主 OAuth 不保活。 */
+  function autoKeepAliveBigmodel() {
+    if (autoSt.disposed) return false;
+    const cfg = autoCfgRead();
+    autoCfgEdge(cfg);   // v623：开关翻转的边沿处理（见该函数注释——必须挂这个不依赖结算成功的入口）
+    if (cfg.enabled !== true || !quotaOn() || !resetOn()) return false;
+    const cred = resolveResetCred(RESET_FAMILIES[0]);
+    return !!(cred && !cred.decryptFailed && cred.oauth && cred.jwt && !cred.team);
+  }
+  function autoThaw() {   // 凭据变化或开关重开时重置止损态（A 类解冻契约，spec §4）
+    if (autoSt.frozen || autoSt.consecFails || autoSt.nextRetryAt) arcLog("thaw");
+    autoSt.frozen = false; autoSt.frozenReason = ""; autoSt.consecFails = 0;
+    autoSt.nextRetryAt = 0; autoSt.idemKey = "";
+  }
+  /* v623：开关翻转的边沿处理——只做状态维护，不推帧、不触发执行。观察到「开启→关闭」只记一笔（reopenArmed），
+   * 下一次观察到「关闭→开启」才解冻：spec §4「开关重开解冻」的无条件版（关闭期间若有在途核销补写了冻结，也一并解掉）。
+   * 必须挂在 autoKeepAliveBigmodel：它在 activeSet() 里，tick() 与 view() 每拍必经，不依赖任何源结算成功。
+   * 只挂在 maybeAutoReset 上不够：那个函数只在结算成功后被调，开关关闭期间保活失效、bigmodel 源不再轮询时，
+   * 「关过」这个状态根本没机会被观察到，重开后边沿丢失，冻结就一直留着（R2 审查 MINOR）。幂等：重复调用无副作用。 */
+  function autoCfgEdge(cfg) {
+    if (autoSt.disposed) return;
+    if (autoSt.cfgEnabled && cfg.enabled !== true) autoSt.reopenArmed = true;   // 记下「关过」
+    if (autoSt.reopenArmed && cfg.enabled === true) { autoSt.reopenArmed = false; autoThaw(); }   // 开关重开：解冻（spec §4）
+    autoSt.cfgEnabled = cfg.enabled === true;
+  }
+  /* 外部重置同步（12-07 用户报告「自动使用 5 小时重置卡后两张 chip 不刷新」）：5 小时重置卡不止本引擎会
+   * 核销——宿主自己的 autoplay 也会（真机实证：宿主核销后弹「5 小时额度已重置」，本插件额度链靠高水位
+   * 快查 25 秒后碰巧自愈、reset 链按 2 分钟 TTL 滞后 150 秒，横幅出现时重置卡 chip 与套餐额度 chip 仍是
+   * 旧值）。我们自己核销成功本就有 nextAt=0 强刷两条链，外部核销缺同样的钩子。任一条链先观察到重置证据，
+   * 就把另一条按需唤醒：
+   *   额度源 resetsAt 前跳超 SLACK（翻窗：被核销或自然滚动）→ 唤醒 reset 链（其数据早于本次结算才唤）；
+   *   reset 链 lastUsedAt 出现新值（有人核销了卡）→ 唤醒 bigmodel 额度源（其数据早于核销时刻才唤）。
+   * 唤醒纪律对齐 pokeReset：只唤 ok 态（网络退避/rate/parse/auth 冻结的语义不被事件越过）；在途由既有
+   * inFlight 守卫拦下；seen 只前进，同一事件至多各唤一次，互唤必收敛（唤起的结算再进来时 seen 已更新、
+   * 数据已新鲜）。挂在 maybeAutoReset 顶部：它是两条链结算的唯一交汇点，且早退（configError/退避/冷却）
+   * 都不影响 chip 一致性。与是否启用自动核销无关——展示层一致性是通用行为，零稳态新增请求。 */
+  function autoSyncExternalReset(q, r) {
+    const qs = states.get("bigmodel");
+    const rs = resetStates.get(RESET_FAMILIES[0].fam);
+    if (q && q.status === "ok" && q.fiveHour && typeof q.fiveHour.resetsAt === "number" &&
+        Number.isFinite(q.fiveHour.resetsAt)) {
+      if (autoSt.seenResetsAt && q.fiveHour.resetsAt > autoSt.seenResetsAt + AUTO_RESTART_SLACK_MS &&
+          rs && rs.status === "ok" && rs.fetchedAt && qs && qs.fetchedAt && rs.fetchedAt < qs.fetchedAt) {
+        rs.nextAt = 0;
+        tickReset();
+      }
+      autoSt.seenResetsAt = q.fiveHour.resetsAt;
+    }
+    if (r && r.status === "ok" && r.lastUsedAt > 0 && r.lastUsedAt > autoSt.seenUsedAt) {
+      autoSt.seenUsedAt = r.lastUsedAt;   // 先记账再唤醒：同一 lastUsedAt 值至多唤一次（也挡服务端时钟略超前时的重复唤）
+      /* 新鲜度门两端都用本地时钟（与上面 resetsAt 分支对称）：额度数据不早于 reset 链这次观察才视为已新鲜，
+       * 服务端钟滞后不会漏唤（lastUsedAt 是服务端时间，跨钟直接比会漏）；代价是额度恰已新鲜时多一次幂等拉取。 */
+      if (qs && qs.status === "ok" && qs.fetchedAt && rs && rs.fetchedAt && qs.fetchedAt < rs.fetchedAt) {
+        qs.nextAt = 0;
+        tick();
+      }
+    }
+  }
+  function maybeAutoReset(trigger) {
+    if (autoSt.disposed || autoSt.inFlight) return;
+    const cfg = autoCfgRead();
+    const t = now();
+    const q = autoQuotaSnapshot(t), r = autoResetSnapshot(t);   // 上提快照：外部重置同步与判定共用同一份
+    autoSyncExternalReset(q, r);
+    /* 配置损坏（阈值越界/不可读）也是一次判定：照常落 lastDecision（reason=config_error）并停下——不落的话
+     * 视图里「最近决策」会停在上一拍的结果（存量 max=0 真机实证）。v623：排在退避早退之前，B/C 类退避窗
+     * （最长 10 分钟）内配置变坏时这段也走得到。帧不在这里另推：两个调用点结算后各有一次常规推帧
+     * （settleOk / tickReset 的 finally），视图字段都是现算的。 */
+    if (cfg.configError) {
+      autoSt.lastDecision = { at: t, trigger: trigger || "", ok: false, reason: "config_error",
+        percent: null, resetRemainMs: null, cardRemainMs: null };
+      return;
+    }
+    if (now() < autoSt.nextRetryAt) return;
+    const input = { cfg, nowMs: t, quotaOn: quotaOn(), resetOn: resetOn(),
+      quota: q, reset: r,
+      guard: { cooldownUntil: autoSt.cooldownUntil, frozen: autoSt.frozen, inFlight: !!autoSt.inFlight } };
+    const d = evaluateAutoReset(input);
+    if (d.ok) arcLog("hit", d.decision.percent, "", { ce: t + (d.decision.cardRemainMs || 0), w: "5h", via: d.decision.via });   // v619 降噪：只记使用前后与异常，节拍跳过（三条件未达）不记；v633：附目标卡到期与窗口；via=命中的那条规则
+    autoSt.lastDecision = { at: t, trigger: trigger || "", ok: d.ok === true, reason: d.reason || "",
+      percent: d.decision ? d.decision.percent : null,
+      resetRemainMs: d.decision ? d.decision.resetRemainMs : null,
+      cardRemainMs: d.decision ? d.decision.cardRemainMs : null };
+    if (!d.ok) return;
+    const cred = resolveResetCred(RESET_FAMILIES[0]);
+    if (!cred || cred.decryptFailed || cred.team || !cred.oauth || !cred.jwt) {   // 评估已过，执行前再验一次；缺失可观测（不计数）
+      autoSt.lastResult = { ok: false, at: t, veto: "cred_unavailable" };
+        arcLog("veto", null, "cred_unavailable");
+      if (onUpdate) onUpdate();
+      return;
+    }
+    const exp = jwtExpMs(cred.jwt);
+    if (exp && exp - t < EXP_SOON_MS) return;   // JWT 临期不发（同 reset 主链纪律）
+    fireAutoReset(d.decision, cfg, cred);
+  }
+  async function fireAutoReset(decision, cfg, cred) {
+    const ep = ++autoSt.inFlightSeq;
+    autoSt.inFlight = ep;
+    if (!autoSt.idemKey) autoSt.idemKey = crypto.randomUUID();   // C 类不确定失败保留同键重试（宿主 autoplay 同款）
+    const idemKey = autoSt.idemKey;
+    const ctl = new AbortController();
+    autoSt.ctl = ctl;
+    const kill = setTimeout(() => { try { ctl.abort(); } catch (e) { } }, AUTO_USE_TIMEOUT_MS);
+    if (kill && typeof kill.unref === "function") kill.unref();
+    try {
+      const qBody = await j.http.getJson(AUTO_QUOTA_ORIGIN + QUOTA_PATH, { authorization: cred.oauth }, ctl);
+      const qv = normalizeQuotaBody(qBody);
+      const rBody = await j.http.getJson(RESET_ORIGIN + RESET_PATH, {
+        authorization: /^Bearer\s/i.test(cred.jwt) ? cred.jwt : "Bearer " + cred.jwt,
+        "X-Bigmodel-Authorization": cred.oauth,   // 宿主契约：裸 token，不套 Bearer
+        "Bigmodel-Target-Type": "PERSONAL",
+      }, ctl);
+      const rv = normalizeResetStatus(rBody, now());
+      const cfg2 = autoCfgRead();
+      const d2 = evaluateAutoReset({
+        cfg: cfg2, nowMs: now(), quotaOn: quotaOn(), resetOn: resetOn(),
+        quota: { status: "ok", stale: false, credSource: "host", isTeam: false,
+          fiveHour: qv && qv.windows ? qv.windows.fiveHour || null : null },
+        reset: { status: "ok", stale: false, isTeam: false, hasOauthJwt: true,
+          cards: rv.fiveHour || [], lastUsedAt: rv.lastUsedAt || 0 },
+        guard: { cooldownUntil: autoSt.cooldownUntil, frozen: autoSt.frozen, inFlight: false },
+      });
+      if (!d2.ok) {   // 复核否决（数据已不满足）：本地否决不是上游错误，弃键不计失败；数据自愈清失败计数
+        autoSt.lastResult = { ok: false, at: now(), veto: d2.reason };
+        arcLog("veto", d2.decision ? d2.decision.percent : null, d2.reason);
+        autoSt.idemKey = "";
+        autoSt.consecFails = 0;
+        if (onUpdate) onUpdate();
+        return;
+      }
+      const cred2 = resolveResetCred(RESET_FAMILIES[0]);   // POST 前重解析：凭据已变化按本地否决处理（弃键不计失败，spec §4）
+      if (!cred2 || cred2.decryptFailed || cred2.team || !cred2.oauth || !cred2.jwt || cred2.fingerprint !== cred.fingerprint) {
+        autoSt.lastResult = { ok: false, at: now(), veto: "cred_changed" };
+        arcLog("veto", null, "cred_changed");
+        autoSt.idemKey = "";
+        if (onUpdate) onUpdate();
+        return;
+      }
+      const useRes = await j.http.post(RESET_ORIGIN + RESET_USE_PATH, {
+        authorization: /^Bearer\s/i.test(cred2.jwt) ? cred2.jwt : "Bearer " + cred2.jwt,
+        "X-Bigmodel-Authorization": cred2.oauth,   // 用复验后的 cred2：指纹算法未来变化也不会静默带上旧 jwt
+        "Bigmodel-Target-Type": "PERSONAL",
+        "content-type": "application/json",
+      }, ctl, JSON.stringify({ idempotency_key: idemKey, reset_type: "FIVE_HOUR" }));
+      if (!useRes || typeof useRes !== "object" || (useRes.code !== 0 && useRes.code !== 200) || useRes.success === false ||
+          !useRes.data || typeof useRes.data !== "object" || useRes.data.used !== true) {
+        throw qErr("use_rejected", String(useRes && useRes.msg || "invalid use envelope").slice(0, 80), { envelope: useRes || null });
+      }
+      /* 成功：冷却 + 摘要（无凭据/无服务端 id）+ 立即强刷两条链（冷却已设，随后评估只会 skip） */
+      autoSt.cooldownUntil = now() + Math.max(1, cfg2.cooldownMin) * 60000;
+      autoSt.consecFails = 0;
+      autoSt.nextRetryAt = 0;
+      autoSt.idemKey = "";
+      autoSt.lastResult = { ok: true, at: now(), resetType: "FIVE_HOUR" };
+      const qs = states.get("bigmodel");
+      if (qs) qs.nextAt = 0;
+      const rs = resetStates.get(RESET_FAMILIES[0].fam);
+      if (rs) rs.nextAt = 0;
+      tick();
+      log("quota auto-reset: 5h reset card used");
+        autoSt.pendingOk = arcLog("ok", decision && decision.percent, "", { ce: now() + ((decision && decision.cardRemainMs) || 0), w: "5h", via: decision && decision.via });
+        if (autoSt.pendingOk && decision && typeof decision.percent === "number") { autoSt.pendingOk.bf = 100 - decision.percent; arcPersist(); }   // 重置前剩余（push 后就地补，补完再落盘）
+    } catch (e) {
+      if (autoSt.disposed) return;
+      const cls = classifyAutoUseFailure(e);
+      const t = now();
+      if (cls === "A") {
+        autoSt.frozen = true;
+        autoSt.frozenReason = String(e && e.message || "auth").slice(0, 80);
+        autoSt.idemKey = "";
+        autoSt.nextRetryAt = 0;
+        autoSt.lastResult = { ok: false, at: t, frozen: true, reason: autoSt.frozenReason };
+        arcLog("freeze", null, autoSt.frozenReason);
+      } else if (cls === "B") {
+        autoSt.idemKey = "";
+        autoSt.consecFails = 0;
+        autoSt.nextRetryAt = t + AUTO_RETRY_BASE_MS;
+        autoSt.lastResult = { ok: false, at: t, reason: "card_unavailable" };
+        arcLog("fail", decision && decision.percent, "B:card_unavailable");
+        const qs = states.get("bigmodel");
+        if (qs) qs.nextAt = 0;
+        const rs = resetStates.get(RESET_FAMILIES[0].fam);
+        if (rs) rs.nextAt = 0;   // 卡状态已变：立即刷 status 重判
+        tick();
+      } else {   // C：同幂等键退避重试；连续失败计数 → 10min → 3 次冻结止损
+        autoSt.consecFails += 1;
+        if (autoSt.consecFails >= AUTO_CONSEC_FAILS_FREEZE) {
+          autoSt.frozen = true;
+          autoSt.frozenReason = "consecutive failures";
+          autoSt.idemKey = "";
+          autoSt.nextRetryAt = 0;
+        } else {
+          autoSt.nextRetryAt = t + (autoSt.consecFails >= 2 ? AUTO_GIVEUP_MS : AUTO_RETRY_BASE_MS);
+        }
+        autoSt.lastResult = { ok: false, at: t, reason: "network_or_unknown" };
+        arcLog("fail", null, "C:" + (e && e.code || "unknown"));
+      }
+      log("quota auto-reset: use failed", cls, autoSt.lastResult.reason);
+    } finally {
+      clearTimeout(kill);
+      if (autoSt.inFlight === ep) { autoSt.inFlight = 0; autoSt.ctl = null; }
+    }
+  }
+  function autoHighWaterCall() {
+    const cfg = autoCfgRead();
+    const t = now();
+    const q = autoQuotaSnapshot(t);
+    const rs = autoResetSnapshot(t);
+    const cooldownActive = t < autoSt.cooldownUntil ||
+      (rs.lastUsedAt > 0 && t - rs.lastUsedAt < Math.max(1, cfg.cooldownMin) * 60000);
+    return autoHighWaterPollMs(cfg, t, q && q.fiveHour ? q.fiveHour.percent : null, rs.cards,
+      autoSt.frozen || !!autoSt.inFlight || t < autoSt.nextRetryAt || !rs.hasOauthJwt || rs.isTeam, cooldownActive,
+      q && q.fiveHour ? q.fiveHour.resetsAt : null);
+  }
+  function autoResetView() {
+    const cfg = autoCfgRead();
+    return { enabled: cfg.enabled === true, frozen: autoSt.frozen,
+      frozenReason: autoSt.frozenReason || "", configError: cfg.configError || "",
+      cooldownSec: Math.max(0, Math.ceil((autoSt.cooldownUntil - now()) / 1000)),
+      /* v613 设置 UI 回填用数值摘要（加法；clamped 归一值，无凭据）。
+       * v621：配置损坏时改为下发**原始**配置值（autoRawCfg）——钳位后的值（如存量 max=0 被钳成 1）
+       * 会让面板显示一个「看起来合法」的数、掩盖真实配置；原值（那个 0）配 configError 提示，
+       * 用户一眼知道错在哪、改成合法值保存即可。 */
+      cfg: cfg.configError ? autoRawCfg() : { min_used_percent: cfg.minUsedPercent,
+        max_card_expire_min: cfg.maxCardExpireMin, expire_gate_mode: cfg.expireGateMode, cooldown_min: cfg.cooldownMin, high_water_poll_sec: cfg.highWaterPollSec },
+      lastDecision: autoSt.lastDecision, lastResult: autoSt.lastResult, log: autoSt.log.slice() };
+  }
 
   const client = {
     tick,
@@ -4035,6 +4683,7 @@ function createQuotaClient(opts) {
     detailRequest(req, io) { return qd.detailRequest(req, io); },
     detailEpoch() { return qd.epochValue(); },   // 本机查询（主桥起 Python）回包用的账号代际
     pokeReset,
+    pokeHover,   // v616 悬停 tooltip 查看即拉新（60s 事件防抖；主桥 quota-poke reason:"hover" 分流到这里）
     /* 千问设备码登录（issue #399）：saveSecrets 由注入侧传入（writeQuotaSecrets），
      * 登录完成持久化并触发 credentialsChanged 解冻；未传（旧装配/测试）时 start 报不可用。 */
     qianwenSignInStart: () => Promise.resolve({ ok: false, error: "sign-in unavailable" }),
@@ -4114,6 +4763,7 @@ function createQuotaClient(opts) {
         if (isCircuitOpen(st, now())) st.nextAt = 0;   // 熔断中：凭据/配置可能已换，交 tickSource 指纹分支判定（指纹未变仍被熔断门拦回）
       }
       qd.credentialsChanged();
+      autoThaw();   // 凭据可能已换：自动核销的冻结/退避/幂等键一并重置（A 类解冻契约）
       if (resetGateOpen()) for (const famConf of RESET_FAMILIES) {
         const st = resetStates.get(famConf.fam);
         if (!st) continue;
@@ -4164,6 +4814,7 @@ function createQuotaClient(opts) {
         }
         out.resets = resets;
       }
+      out.autoReset = autoResetView();   // 自动核销摘要（spec §6：无凭据无 id；旧渲染端判空忽略）
       return out;
     },
     sourcesConfig() {   // ⚙ 面板数据源列表（不回显凭据值）
@@ -4209,6 +4860,8 @@ function createQuotaClient(opts) {
     },
     secretsPath,
     dispose() {
+      autoSt.disposed = true;
+      if (autoSt.ctl) { try { autoSt.ctl.abort(); } catch (e) { } }
       qd.dispose();
       client.disposeQianwenFlow();   // 千问登录流随实例销毁（在途轮询按 gen 自弃）
       for (const st of states.values()) {
@@ -4236,6 +4889,10 @@ module.exports = {
   decryptValue,
   deriveCipherKey,
   hostCredDecrypt,   // issue #393：model-puller 套餐 token 目录同走键名代际回退单一实现
+  evaluateAutoReset,       // 自动核销纯函数（auto-reset-card.md（git 历史），测试直接驱动）
+  normalizeAutoResetCfg,
+  classifyAutoUseFailure,
+  autoHighWaterPollMs,
   makeHostDecryptor,
   setDefaultDecryptCtx,
   ensureDefaultV2Key,
@@ -4243,7 +4900,7 @@ module.exports = {
   v2KeyRetryNow,
   jwtExpMs,
   normalizeQuotaBody,
-  normalizeMcpUsageBody,       // 套餐额度消耗明细（specs/quota-usage-details.md）
+  normalizeMcpUsageBody,       // 套餐额度消耗明细
   normalizeCreditUsageDetail,
   qdSelectToolLimit,
   qdToolSummary,
@@ -4274,9 +4931,11 @@ module.exports = {
     return null;
   },
   TTL_MS,
+  TTL_BALANCE_MS,
   CIRCUIT_THRESHOLD,
   CIRCUIT_MS,
   RESET_TTL_MS,
   RESET_LIST_TTL_MS,
   RESET_POKE_GAP_MS,
+  HOVER_POKE_GAP_MS,
 };

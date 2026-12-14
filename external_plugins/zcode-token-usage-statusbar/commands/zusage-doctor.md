@@ -5,9 +5,9 @@ description: 只读体检 ZCode 用量状态条插件：安装登记、注入状
 
 执行：用 Bash 运行体检脚本（插件根目录 = 本命令文件所在目录的上一级）：
 
-    python3 "<插件根目录>/overlay_install.py" doctor
+    zcode-python "<插件根目录>/overlay_install.py" doctor
 
-解释器依次尝试 `zcode-python`、`python3`、`python`、`py -3`：`zcode-python` 是 ZCode 桌面 3.19.0+ 自带的托管解释器，机器没有独立安装 Python 时（Windows 的 `python3`/`python` 是 Microsoft Store 存根：能启动、退出码 9009、零输出，也没有 `py` 启动器）只有它能跑通；macOS/Linux 用 `python3`。
+解释器依次尝试 `zcode-python`、`python3`、`python`、`py -3`：`zcode-python` 是 ZCode 桌面 3.19.0+ 自带的托管解释器，机器没有独立安装 Python 时（Windows 的 `python3`/`python` 是 Microsoft Store 存根：能启动、退出码 9009、零输出，也没有 `py` 启动器）只有它能跑通；没有 `zcode-python` 时（旧宿主或未装预装工具）macOS/Linux 用 `python3`。装了宿主托管 Python 的机器上，体检的「托管入口」一行只有经 `zcode-python` 运行才是 `OK`：用系统解释器运行会如实提示入口在位但本次体检未经它（MANAGED_UNVERIFIED），不代表托管 Python 有问题，照原样转述即可。
 
 结果处理：
 
@@ -19,6 +19,8 @@ description: 只读体检 ZCode 用量状态条插件：安装登记、注入状
 补充说明（用户问起时再展开，不必每次输出）：
 
 - 体检只读取插件登记、归档入口、运行目录与诊断文件，不读取也不输出任何凭据。唯一的落盘动作是在客户端安装目录做一次「建后即删」的可写性探针，与安装器用的是同一个。
+- 「主进程业务域」一行读的是运行目录 `.main-gen/evidence.json`（主进程监督核自己落盘的证据）：监督核在运行且有业务域停用或降级时是 `[WARN]`，按建议动作完全重启即可按规范路径重新装配；「上次运行留下的证据」「还没有落盘的证据」是 `[OK]`，不用处理。
+- 「后台自愈与性能」分组：只读检查系统级零驻留 `app.asar` 更新自愈监听注册状态、`asar-watch-state.json` 最近一次自愈结果（正常 / `pending` 待退出收尾 / `failed` 失败，退避后会自动重试或已停止重试），以及界面卡顿时的状态条 ⚙「通用 → 武装 10s 性能体检」脱敏采样指引。
 - 状态条未注入时 `/install-overlay` 可手动安装；自动安装始终开启，新建或恢复会话也会自动修复。运行目录里有卸载豁免标记 `.plugin-overlay-optout` 时不自动安装，这是 Zero-Patch 纯原生模式：上下文洞察扩展、`/usage`、MCP 工具照常可用，需要状态条时运行 `/install-overlay`。
 
 用户附加要求：$ARGUMENTS

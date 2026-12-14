@@ -143,10 +143,42 @@ setTimeout(function () {
 """ % (json.dumps(list(ALL_METRICS)), json.dumps(list(ALL_SCOPES)), SAMPLE_MS)
 
 
+def _node_candidates():
+    """有界解释器候选：
+    1) 显式环境变量 ZUSAGE_RESMON_NODE（测试/高级用户覆盖）；
+    2) 独立 Node（shutil.which，既有行为不变）；
+    3) 宿主 Electron（ELECTRON_RUN_AS_NODE=1，plugin_auto_update.py 同款已验证路径）——
+       只经 overlay_install 既有 asar 发现 + zcode_exe_for 布局推导，不遍历磁盘、不猜版本目录；
+       运行时验证即有界 spawn 本身（失败干净降级，不重试风暴）。返回 [(exe, as_electron)]。"""
+    out = []
+    explicit = os.environ.get("ZUSAGE_RESMON_NODE")
+    if explicit:
+        out.append((explicit, False))
+        return out
+    node = shutil.which("node")
+    if node:
+        out.append((node, False))
+        return out
+    # ZUSAGE_PLUGIN_ASAR 是测试/开发钩子（set_target 跳过 is_zcode_asar 身份校验）：
+    # 本分支把它接成了执行汇点，故钩子在场时停用第三级，不给伪 asar 定位留执行面（A8-F8）。
+    if os.environ.get("ZUSAGE_PLUGIN_ASAR"):
+        return out
+    try:
+        from overlay_install import resolve_paths
+        _runtime, pi = resolve_paths()
+        if pi is not None and getattr(pi, "ASAR", None):
+            exe = pi.zcode_exe_for(pi.ASAR)
+            if exe and Path(exe).is_file():
+                out.append((str(exe), True))
+    except Exception:   # noqa: BLE001 — 发现失败按「无宿主」降级，体检照常输出 unavailable
+        pass
+    return out
+
+
 def run_sampling(target):
     """起 node 子进程跑一次真实采样；返回 (payload, 错误说明)。"""
-    node = shutil.which("node")
-    if not node:
+    candidates = _node_candidates()
+    if not candidates:
         return None, "unavailable(node-not-found)"
     env = dict(os.environ)
     env["ZU_RC_SYSMON_PATH"] = str(target)
@@ -155,13 +187,24 @@ def run_sampling(target):
     popen_kwargs = {}
     if sys.platform == "win32" and hasattr(subprocess, "CREATE_NO_WINDOW"):
         popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
-    try:
-        proc = subprocess.run([node, "-e", NODE_SCRIPT], capture_output=True,
-                              timeout=NODE_TIMEOUT_S, env=env, **popen_kwargs)
-    except subprocess.TimeoutExpired:
-        return None, "unavailable(sampling-timeout)"
-    except OSError as exc:
-        return None, "unavailable(node-spawn-failed)"
+    proc = None
+    last_err = "unavailable(node-spawn-failed)"
+    for exe, as_electron in candidates:
+        run_env = env
+        if as_electron:
+            run_env = dict(env)
+            run_env["ELECTRON_RUN_AS_NODE"] = "1"   # 宿主可执行文件按纯 Node 运行，不起 UI
+        try:
+            proc = subprocess.run([exe, "-e", NODE_SCRIPT], capture_output=True,
+                                  timeout=NODE_TIMEOUT_S, env=run_env, **popen_kwargs)
+        except subprocess.TimeoutExpired:
+            return None, "unavailable(sampling-timeout)"
+        except OSError:
+            last_err = "unavailable(node-spawn-failed)"
+            continue
+        break
+    if proc is None:
+        return None, last_err
     text = (proc.stdout or b"").decode("utf-8", "replace").strip()
     if not text:
         return None, "unavailable(empty-node-output)"
@@ -228,7 +271,11 @@ def log_summary(runtime):
 
 
 def log_category_counts(runtime):
-    """最近 N 行按类别计数；只回显类别名与计数，不回显原始行。"""
+    """最近 N 行按类别计数；只回显类别名与计数，不回显原始行。
+
+    持久日志是文本行（2026-12-04 前 JSON 解析恒落 not-json）：`evt <kind> at=HH:MM:SS …` 类别取
+    kind（mask 后回显），`patch <id> <state>` 记为 patch；JSON 行（旧格式）兼容读 k/cat/category；
+    两者都不是记 other。"""
     log_dir = runtime / "resmon-log"
     try:
         files = sorted((p for p in log_dir.iterdir() if p.is_file()),
@@ -249,16 +296,25 @@ def log_category_counts(runtime):
             if total >= LOG_TAIL_LINES:
                 break
             total += 1
-            category = "unknown"
-            try:
-                record = json.loads(line)
-                if isinstance(record, dict):
-                    for key in ("k", "cat", "category"):
-                        if isinstance(record.get(key), str) and record[key]:
-                            category = mask(record[key])
-                            break
-            except ValueError:
-                category = "not-json"
+            category = None
+            stripped = line.strip()
+            if stripped.startswith("evt "):
+                kind = stripped[4:].split(" ")[0]
+                category = mask(kind) if kind else "unknown"
+            elif stripped.startswith("patch "):
+                category = "patch"
+            else:
+                try:
+                    record = json.loads(line)
+                    if isinstance(record, dict):
+                        for key in ("k", "cat", "category"):
+                            if isinstance(record.get(key), str) and record[key]:
+                                category = mask(record[key])
+                                break
+                except ValueError:
+                    category = None
+                if category is None:
+                    category = "other"
             counts[category] = counts.get(category, 0) + 1
     return total, counts
 

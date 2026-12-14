@@ -31,6 +31,11 @@ _BRIDGE_END_RE = re.compile(re.escape(BRIDGE_ID) + rb":v\d+ end \*/")
 # 表内版本的资产哈希漂移仍拒绝（fail-closed）；表外版本走 derive_target 的
 # 严格结构推导——任何一项不唯一/不符即拒绝，绝不对没验证过的 bundle 做字节手术。
 HOST_TARGETS = [
+    {"version": "4.2.0", "asset": "/out/renderer/assets/styles-Cwfo78n0.js",
+     "sha256": "051142ee7df0f7f2e5755df86a01b87229a13ee50687bd819c8afdc244272f81",
+     "names": {"key": "Bhe", "topic": "Cte", "registry": "_h"},
+     "pane": {"anchor": b'"data-testid":XS(fWe,e),"data-session-id":t??`draft`,',
+              "workspacePath": "l", "workspaceIdentity": "u", "remoteSessionId": "d", "paneId": "e"}},
     {"version": "3.19.0", "asset": "/out/renderer/assets/styles-BpXEJYlR.js",
      "sha256": "7ef109d5df2b1d730371a43c0d5b5705d0a90a5073b62b39605d3c1e034a8f09",
      "names": {"key": "LEe", "topic": "Dte", "registry": "Jy"},
@@ -940,9 +945,15 @@ def _sweep_stale_stages(directory):
             pass
 
 
-def _inspect_deploy(asar_path, source=None):
-    """只读检查目标 asar 的桥状态：返回 ("result", dict) 或 ("patch", tuple)。"""
-    before = source if source is not None else asar.source_fingerprint(asar_path)
+def _inspect_deploy(asar_path, source=None, *, fingerprint=True):
+    """只读检查目标 asar 的桥状态：返回 ("result", dict) 或 ("patch", tuple)。
+
+    source 是调用方已算好的整包指纹；fingerprint=False 时不算指纹，返回元组的首项
+    恒等于 source（通常为 None）——只供只读调用方（预判 bridge_applicable、体检读桥
+    状态）使用，写盘路径（plan_deploy / ensure_deployed）必须拿到真实指纹。"""
+    before = source
+    if before is None and fingerprint:
+        before = asar.source_fingerprint(asar_path)
     with asar_path.open("rb") as stream:
         header, base = asar.read_header(stream)
         nodes = dict(asar.iter_files(header))
@@ -1028,11 +1039,31 @@ def _inspect_deploy(asar_path, source=None):
                      asset_path, original, modified)
 
 
+def bridge_applicable(asar_path):
+    """只读预判渲染桥能否适配该归档的宿主（SessionStart 兼容性提示与体检共用）。判定与安装链打桥是同一套（_inspect_deploy），但不算
+    整包摘要、不写盘、不取锁。答案是关乎这份归档的，不是关乎版本号的：
+      True  = 桥可打（表内指纹或表外结构推导）或已带桥；
+      False = 结构推导被拒（skipped-unknown：表外版本推不出，或表内版本资产漂移且
+              推不出）——装上也带不动；
+      None  = 读档失败或状态不明（含非宿主包），无法判定（调用方按未适配处理）。
+    """
+    try:
+        kind, payload = _inspect_deploy(Path(asar_path), fingerprint=False)
+    except Exception:
+        return None
+    if kind == "patch":
+        return True
+    status = payload.get("status")
+    if status == "present":
+        return True
+    return False if status == "skipped-unknown" else None
+
+
 def plan_deploy(asar_path):
     """loader 安装事务的并入钩子（patch_install.install(extra_modify=...) 的数据来源）：
     只读判定目标 asar 是否缺桥，缺则给出改写后的渲染资产与判定时的整包指纹。返回 None =
     不并入（已带桥、布局无法验证或任何读档失败）——桥是旁路增强，绝不影响 loader 安装。
-    调用方只有在本指纹与其重打包来源一致时才并入（specs/asar-single-transaction.md）。"""
+    调用方只有在本指纹与其重打包来源一致时才并入。"""
     try:
         asar_path = Path(asar_path)
         kind, payload = _inspect_deploy(asar_path)
@@ -1042,6 +1073,24 @@ def plan_deploy(asar_path):
         if not isinstance(asset_path, str) or not isinstance(modified, bytes) or not modified:
             return None
         return {"source": before, "modify": {asset_path: modified}}
+    except Exception:
+        return None
+
+
+def plan_remove(asar_path):
+    """loader 卸载事务的并入钩子（patch_install.remove(extra_modify=...) 的数据来源，与
+    plan_deploy 对称）：只读判定目标 asar 是否带桥，带则给出剥桥后的渲染资产与判定时的
+    整包指纹。返回 None = 不并入（没有桥、布局无法验证或任何读档失败）——桥是旁路增强，
+    绝不影响 loader 卸载。并入后监控收尾的卸载与当场成功一样不留桥（issue #860）。"""
+    try:
+        asar_path = Path(asar_path)
+        kind, payload = _inspect_remove(asar_path)
+        if kind != "remove":
+            return None
+        before, _base, _nodes, _header, _version, _auto, asset_path, _original, restored = payload
+        if not isinstance(asset_path, str) or not isinstance(restored, bytes) or not restored:
+            return None
+        return {"source": before, "modify": {asset_path: restored}}
     except Exception:
         return None
 

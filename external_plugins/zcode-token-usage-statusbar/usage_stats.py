@@ -20,9 +20,44 @@ def _number(value):
             and math.isfinite(value))
 
 
+class FirstTokenCoverRules:
+    """三态「首块即落章」规则（v540）：
+    - by_model: {(provider_id, model_id): bool}（样本 ≥5 且方差 >0 的模型级判定，支持负覆写 False）
+    - by_provider: frozenset[str]（非异构 provider 中汇总斜率 <2.0 的 provider 集合）
+    - heterogeneous: frozenset[str]（同一 provider 同时含模型级 True 与 False 时标记为异构，
+      样本 <5 的新模型 fail-closed 走 started_at，不被同中转站多数派误判）
+    """
+    __slots__ = ("by_model", "by_provider", "heterogeneous")
+
+    def __init__(self, by_model=None, by_provider=frozenset(), heterogeneous=frozenset()):
+        self.by_model = dict(by_model) if by_model else {}
+        self.by_provider = frozenset(by_provider)
+        self.heterogeneous = frozenset(heterogeneous)
+
+    def covers(self, provider_id, model_id=None):
+        if not provider_id:
+            return False
+        if model_id is not None:
+            key = (provider_id, model_id)
+            if key in self.by_model:
+                return self.by_model[key]
+        if provider_id in self.heterogeneous:
+            return False
+        return provider_id in self.by_provider
+
+    def __contains__(self, provider_id):
+        return provider_id in self.by_provider and provider_id not in self.heterogeneous
+
+    def __eq__(self, other):
+        if isinstance(other, FirstTokenCoverRules):
+            return (self.by_model == other.by_model
+                    and self.by_provider == other.by_provider
+                    and self.heterogeneous == other.heterogeneous)
+        return NotImplemented
+
+
 def query_first_token_covers(con):
-    """「首块即落章」provider 集合（zusage._provider_first_token_covers 与
-    token_rate.first_token_covers 共用单一事实源）：对该 provider 的
+    """「首块即落章」provider 集合（公开签名与 frozenset[str] 返回形状冻结）：对该 provider 已完成请求的
     (reasoning_tokens, time_to_first_token_ms) 做最小二乘斜率，<2.0 ms/token 说明
     首字时间不随推理量增长——思考在首字后随输出流出，首字窗口已含思考；样本 <5
     或推理量无变化不判（走 started_at 推理前置默认）。"""
@@ -35,8 +70,10 @@ def query_first_token_covers(con):
                       sum(reasoning_tokens * time_to_first_token_ms) sxy,
                       sum(reasoning_tokens * reasoning_tokens) sxx
                from model_usage
-               where reasoning_tokens > 0 and time_to_first_token_ms is not null
-                 and provider_id is not null
+               where status = 'completed'
+                 and reasoning_tokens > 0 and time_to_first_token_ms is not null
+                 and time_to_first_token_ms >= 0
+                 and provider_id is not null and provider_id != ''
                group by provider_id""").fetchall()
     except Exception:
         return frozenset()
@@ -53,31 +90,97 @@ def query_first_token_covers(con):
     return frozenset(out)
 
 
+def query_first_token_cover_rules(con):
+    """三态「首块即落章」规则查询（v540）：单条 SQL 按 (provider_id, model_id)
+    汇总充分统计量，在 Python 侧同时算出模型级判定（含负覆写 False）与非异构
+    provider 级兜底集合；任一异常静默降级为空规则（fail-closed 走 started_at）。"""
+    if con is None:
+        return FirstTokenCoverRules()
+    try:
+        rows = con.execute(
+            """select provider_id, model_id, count(*) n,
+                      sum(reasoning_tokens) sx, sum(time_to_first_token_ms) sy,
+                      sum(reasoning_tokens * time_to_first_token_ms) sxy,
+                      sum(reasoning_tokens * reasoning_tokens) sxx
+               from model_usage
+               where status = 'completed'
+                 and reasoning_tokens > 0 and time_to_first_token_ms is not null
+                 and time_to_first_token_ms >= 0
+                 and provider_id is not null and provider_id != ''
+               group by provider_id, model_id""").fetchall()
+    except Exception:
+        return FirstTokenCoverRules()
+    by_model = {}
+    verdicts = {}
+    prov_agg = {}
+    for r in rows:
+        pid = r[0]
+        mid = r[1]
+        n = r[2] or 0
+        sx = r[3] or 0
+        sy = r[4] or 0
+        sxy = r[5] or 0
+        sxx = r[6] or 0
+        agg = prov_agg.get(pid)
+        if agg is None:
+            prov_agg[pid] = [n, sx, sy, sxy, sxx]
+        else:
+            agg[0] += n
+            agg[1] += sx
+            agg[2] += sy
+            agg[3] += sxy
+            agg[4] += sxx
+        denom = n * sxx - sx * sx
+        if mid is not None and mid != "" and n >= 5 and denom > 0:
+            slope = (n * sxy - sx * sy) / denom
+            v = slope < 2.0
+            by_model[(pid, mid)] = v
+            verdicts.setdefault(pid, set()).add(v)
+    heterogeneous = frozenset(pid for pid, vs in verdicts.items() if True in vs and False in vs)
+    by_provider = set()
+    for pid, agg in prov_agg.items():
+        if pid in heterogeneous:
+            continue
+        pn, psx, psy, psxy, psxx = agg
+        pdenom = pn * psxx - psx * psx
+        if pn >= 5 and pdenom > 0:
+            if (pn * psxy - psx * psy) / pdenom < 2.0:
+                by_provider.add(pid)
+    return FirstTokenCoverRules(by_model, by_provider, heterogeneous)
+
+
 def _uses_started_window(row, covers=frozenset(), hides_reasoning_fn=hides_reasoning):
     """含思考段（reasoning>0）或隐藏思考的模型（Claude）默认将生成窗口前移到 started_at；
-    provider 在 covers（首块即落章）时思考已在首字窗口内，保持从 first_token_at 起算。"""
+    provider/model 在 covers（首块即落章）时思考已在首字窗口内，保持从 first_token_at 起算。
+    兼容旧 frozenset[str] 与新 FirstTokenCoverRules 两种入参。"""
     reasoning = row["reasoning_tokens"] or 0
-    if not (reasoning > 0 or hides_reasoning_fn(row["model_id"])):
+    has_reasoning = _number(reasoning) and reasoning > 0
+    mid = row["model_id"]
+    if not (has_reasoning or hides_reasoning_fn(mid)):
         return False
     try:
         pid = row["provider_id"]
     except (KeyError, IndexError):
         pid = None
+    if isinstance(covers, FirstTokenCoverRules):
+        return not covers.covers(pid, mid)
     return pid not in covers
 
 
 def row_gen_ms(row, covers=frozenset(), hides_reasoning_fn=hides_reasoning):
     """按快照侧（zusage._row_gen_ms）口径计算一行 model_usage 的生成窗口毫秒数：
-    first_token_at 缺失或窗口非正则不可信（返回 None）；含思考段（reasoning>0）或
-    Claude 系列默认从 started_at 起算，provider 在 covers（首块即落章）时保持从
-    first_token_at 起算。"""
+    first_token_at 缺失、非正或窗口非正则不可信（返回 None，保留 AGENTS.md §5 场景 4）；
+    含思考段（reasoning>0）或 Claude 系列且非 covers 时从 started_at 起算，缺少有效
+    started_at 或 ct <= st 时返回 None（v540 对齐 request_stats/scope_totals，不再静默
+    回退 ct - ft 虚高）。"""
     ft, ct, st = row["first_token_at"], row["completed_at"], row["started_at"]
-    if not ft or not ct or ct <= ft:
+    if not (_number(ft) and _number(ct) and ft > 0 and ct > ft):
         return None
-    gen_ms = ct - ft
-    if _uses_started_window(row, covers, hides_reasoning_fn=hides_reasoning_fn) and st and ct > st:
-        gen_ms = ct - st
-    return gen_ms
+    if _uses_started_window(row, covers, hides_reasoning_fn=hides_reasoning_fn):
+        if not (_number(st) and st >= 0 and ct > st):
+            return None
+        return ct - st
+    return ct - ft
 
 
 def request_stats(row, covers=frozenset()):
@@ -115,7 +218,7 @@ def request_stats(row, covers=frozenset()):
 
 def aggregate_requests(items):
     """Weighted rate uses only rated output/windows, never all output as numerator.
-    单趟累计（WP5，specs/perf-token-rate-aggregation.md）：不把 items 物化成列表，
+    单趟累计（WP5）：不把 items 物化成列表，
     rated 分量在同一循环内累加，2 万行长会话不再整帧驻留字典；求和顺序与逐行
     列表版一致，整数/浮点结果逐位相同，返回键与形状不变。"""
     requests = 0
@@ -153,7 +256,7 @@ def aggregate_requests(items):
 
 
 def scope_totals(rows, covers=frozenset(), hides_reasoning_fn=hides_reasoning):
-    """单趟累计一个 scope 的会话级总量与可评分分量（WP5，specs/perf-token-rate-aggregation.md；
+    """单趟累计一个 scope 的会话级总量与可评分分量（WP5；
     token_rate.session_aggregate 消费，公式仍单源在本模块）：一次遍历同时给出原独立
     SUM 查询的五组总量（count/output/reasoning/input/cache_read，与 SQL
     count(*)/coalesce(sum(…),0) 在整数域逐值相等）与加权会话均的分子分母

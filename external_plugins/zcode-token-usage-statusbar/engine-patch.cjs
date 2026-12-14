@@ -28,8 +28,8 @@ const anchorFor = (fn, dflt) => "n=" + fn + "(e.bufferTokens)??" + dflt + ";retu
 const replacementFor = (fn, dflt) => "n=" + fn + "(e.bufferTokens)??" + dflt +
   ";return (globalThis." + MARK + "&&globalThis." + MARK + "(t,n))??Math.max(0,t-n)";
 /* 最新登记版本的锚点对；旧版本符号轮换见 ENGINE_TARGETS 各条目。 */
-const ANCHOR = anchorFor("Xue", "XYo");
-const REPLACEMENT = replacementFor("Xue", "XYo");
+const ANCHOR = anchorFor("Mde", "zni");
+const REPLACEMENT = replacementFor("Mde", "zni");
 
 /* 阈值 hook 本体（PROLOGUE_BASE）：插入引擎文件头。优先级 enabled:false > thresholdPercent(30-99，
  * v194 起总窗口口径：引擎判定只认扣除输出预留后的有效窗口 eff，按 eff+21K 近似
@@ -198,10 +198,17 @@ const PROLOGUE_V2 = (() => {
  * 不在/多处仍拒绝并明示，等登记跟上。 */
 const ENGINE_TARGETS = [
   {
-    build: "4.1.2",
-    engineSha256: "4d21a0e0fce9d961c80de5f11045cf56d7ccc890aae76f513f3437901e284b1d",
+    build: "4.2.0",
+    engineSha256: "cef22d5b7c8fd5dcc068a6638fe1c588b07c65a1e84b75565d5b221569357c9b",
     anchor: ANCHOR,
     replacement: REPLACEMENT,
+    prologue: PROLOGUE,
+  },
+  {
+    build: "4.1.2",
+    engineSha256: "4d21a0e0fce9d961c80de5f11045cf56d7ccc890aae76f513f3437901e284b1d",
+    anchor: anchorFor("Xue", "XYo"),
+    replacement: replacementFor("Xue", "XYo"),
     prologue: PROLOGUE,
   },
   {

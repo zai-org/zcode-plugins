@@ -10,7 +10,7 @@ const PLUGIN_ID = "zcode-token-usage-statusbar@zusage-marketplace";
 const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const MAX_ASSET = 16 * 1024 * 1024;
 const MAX_JSON = 256 * 1024;
-// 官方 GitCode 镜像仓库（specs/github-mirror-fallback.md）：更新日志回退、GitHub 渠道
+// 官方 GitCode 镜像仓库：更新日志回退、GitHub 渠道
 // 镜像检查/安装回退与 release_tool --gitcode-repo 的发布目标都是这一个仓库。
 const GITCODE_MIRROR_REPOSITORY = "tanranran/zcode-token-usage-statusbar";
 // 镜像回退的官方上游仓库：只有注册到这一仓库的 GitHub Release 渠道才允许自动镜像——
@@ -405,7 +405,7 @@ function validateGitcodeRelease(release) {
       page.pathname !== `/${release.repository}/releases/tag/${encodeURIComponent(release.tag)}`) return null;
   return { ...release, version: release.version };
 }
-/* ---------- GitHub 渠道的官方 GitCode 镜像回退（specs/github-mirror-fallback.md）----------
+/* ---------- GitHub 渠道的官方 GitCode 镜像回退----------
  * 触发方（plugin-updater.cjs）已限定：GitHub flavor、检查双路径失败且属网络/限流类。
  * 这里只负责「从镜像取到可信的最新版本行」：版本号来自 GitCode v5 API（notes 同款
  * 只读域），资产身份来自该 tag 的 release-manifest.json（发布链与 GitHub Release 同产物，

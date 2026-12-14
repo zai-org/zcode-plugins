@@ -14,12 +14,15 @@ const STATE_FILE = "ui-state.json";
 const RUNTIME_DIR = process.env.ZUSAGE_PLUGIN_RUNTIME || path.join(os.homedir(), ".zcode", "zcode-token-usage-statusbar");
 const OPEN_REQ_DIR = RUNTIME_DIR;
 const OPEN_REQ_FILE = "ext-open-request.json";
+const OPEN_ACK_FILE = "ext-open-ack.json";
+const EXT_STATUS_FILE = "ext-status.json";
 const CAPTURE_FILE = "req-capture.json";
 const CONFIG_FILE = "config.json";
 const INSIGHTS_STATE_URI = "ui://zcode-token-usage-statusbar/insights/state";
 const CONTEXT_STATE_URI = "ui://zcode-token-usage-statusbar/context/state";
+const PERF_STATE_URI = "ui://zcode-token-usage-statusbar/perf/state";
 const STALE_OPEN_REQ_MS = 15000;
-/* 唤起请求轮询兜底的周期（specs/zero-patch-mode.md §3）：fs.watch 之外的兜底，10 秒一拍，
+/* 唤起请求轮询兜底的周期：fs.watch 之外的兜底，10 秒一拍，
  * 激活时读一次；watcher 报 error 时另立即补一拍。 */
 const OPEN_REQ_POLL_MS = 10000;
 /* 会话 id 的形状：ext-open-request.json 文件链与 zusage_open_context 工具入参同一道门
@@ -89,7 +92,7 @@ function writeCaptureConfig(configPath, enabled) {
   return readCaptureConfig(configPath);
 }
 
-/* 侧边栏「上下文洞察」入口开关（specs/context-insights-extension.md §12）：运行目录 config.json 的
+/* 侧边栏「上下文洞察」入口开关：运行目录 config.json 的
  * insights_entry_enabled 只有布尔 false 才隐藏左侧主导航的条目；缺字段与其它值（"false" 字符串、0、null）、
  * 缺失或损坏的配置一律显示。 */
 function insightsEntryHidden(cfg) {
@@ -110,6 +113,26 @@ function browserOptions(input) {
     opts.before = { s: Number(s), t: Number(b.t) || 0, id: String(b.id || "").slice(0, 128) };
   }
   return opts;
+}
+
+/* performance_trace 入参钳位（与 browserOptions 同款纪律：越界或畸形值不透传）。
+ * limit 钳成 1..200 的小页——runZusageCli 是 15s 超时的一次性 execFile，trace 必须小页
+ * （P3 冻结 §5）；游标是不透明串，只限长度、不解析；turn_id 与 zusage.py 同界（≤160）。 */
+function perfTraceOptions(input) {
+  const opts = { limit: 200 };
+  const n = Number(input && input.limit);
+  if (Number.isFinite(n)) opts.limit = Math.max(1, Math.min(200, n));
+  const cur = input && typeof input.cursor === "string" ? input.cursor.trim() : "";
+  if (cur && cur.length <= 1024) opts.cursor = cur;
+  const sid = input && typeof input.sessionId === "string" ? input.sessionId.trim() : "";
+  if (sid && !SESSION_ID_RE.test(sid)) return { ok: false, error: "invalid sessionId" };
+  if (sid) opts.sessionId = sid;
+  const tid = input && typeof input.turnId === "string" ? input.turnId.trim() : "";
+  if (tid) {
+    if (tid.length > 160) return { ok: false, error: "invalid turnId" };
+    opts.turnId = tid;
+  }
+  return { ok: true, opts };
 }
 
 function expandHome(p, homeDir) {
@@ -446,6 +469,19 @@ function pythonCandidates(runtimeDir, platform = process.platform) {
   const cfg = readJsonSafe(path.join(runtimeDir, "config.json"));
   const configured = cfg && typeof cfg.python_path === "string" ? cfg.python_path.trim() : "";
   if (configured) candidates.push([configured]);
+  // 宿主托管稳定入口：运行目录锚点派生绝对路径，
+  // 扩展宿主没被注入 preinstalled bin PATH 时也能用（bin 由宿主维护、跨资源版本存活）。
+  // 只在入口真实存在时列入：机器没有托管资源时不给每次 CLI 调用加两次注定 ENOENT 的尝试。
+  if (runtimeDir) {
+    const exeName = platform === "win32" ? "zcode-python.exe" : "zcode-python";
+    for (const release of ["production", "preview"]) {
+      const entry = path.join(path.dirname(path.resolve(runtimeDir)), "preinstalled-tools", release, "bin", exeName);
+      try {
+        if (!fs.statSync(entry).isFile()) continue;
+      } catch (e) { continue; }
+      if (!candidates.some((x) => x[0] === entry)) candidates.push([entry]);
+    }
+  }
   const chain = platform === "win32" ? [["zcode-python"], ["python"], ["python3"], ["py", "-3"]] : [["zcode-python"], ["python3"], ["python"], ["py", "-3"]];
   for (const c of chain) {
     if (!candidates.some((x) => x.join(" ") === c.join(" "))) candidates.push(c);
@@ -506,15 +542,18 @@ function runZusageCli(pluginPath, args, hooks) {
   });
 }
 
-async function activate(ctx) {
+/* deps 是可选的测试注入面（如 { marketEngine }），透传给市场挂载模块；生产路径不传。 */
+async function activate(ctx, deps = {}) {
   const disposables = [];
   const contextViews = new Map();
   const insightsViews = new Set();
+  const perfViews = new Set();
   const insightsCache = new Map(); // days -> { data, ts }
   const insightsInflight = new Map(); // days -> Promise
   const INSIGHTS_TTL_MS = 30000;
   const bootAt = Date.now();
   let lastHandledReqId = "";
+  let wroteExtStatus = false;
   let currentLocale = "zh-CN";
   let currentSessions = [];
   let watcher = null;
@@ -528,6 +567,9 @@ async function activate(ctx) {
   const uiStatePath = path.join(ctx.extension.dataPath, STATE_FILE);
   const captureConfigPath = path.join(OPEN_REQ_DIR, CAPTURE_FILE);
   let uiState = readJsonSafe(uiStatePath) || {};
+  /* 会话跳转授权是宿主 granted 列表的投影：宿主没有只读查询接口，request() 会弹框，不能冷启动调用。
+   * 授权成功后把结果持久到 ui-state.json，扩展重启（ZCode 重启）后读回，避免状态回退成未授权。 */
+  let sessionsGranted = typeof uiState.sessionsGranted === "boolean" ? uiState.sessionsGranted : null;
 
   try {
     const env = await ctx.env.get();
@@ -539,7 +581,7 @@ async function activate(ctx) {
     if (Array.isArray(list)) currentSessions = list;
   } catch { /* host-unavailable */ }
 
-  /* 侧边栏「上下文洞察」入口的可见性（specs/context-insights-extension.md §12）。宿主的插槽动态值只在内存里
+  /* 侧边栏「上下文洞察」入口的可见性。宿主的插槽动态值只在内存里
    * （停用与进程重启即清空），所以每次激活都按当前配置重打；运行中由 watcher 与轮询盯 config.json（见
    * scheduleInsightsEntry），改了就再打，不用重启 ZCode。只藏这一个条目：视图、命令与唤起链都照常注册。
    * 激活时读不出配置（缺失、损坏）按显示处理；之后某一次读不出则保持现状——配置正写到一半时，不因一次
@@ -645,6 +687,107 @@ async function activate(ctx) {
     return runZusageCli(ctx.extension.path, ["session-browser", target.sessionId, JSON.stringify(browserOptions(input))]);
   }
 
+  /* 性能追踪页的一页跨度：入参钳位 → `perf trace`（单个 JSON 位置参数，无 shell）。
+   * 不带 sessionId 时跟随焦点会话（与 context_snapshot 同口径）；显式给的 sessionId
+   * 形状不对是入参错误而不是静默回退。KPI 由 zusage.py 按窗口全量算（include_kpi
+   * 服务端默认 true），这里不传也不算，页面只对筛选/选区做本地镜像重算。 */
+  async function buildPerformanceTrace(view, input) {
+    const parsed = perfTraceOptions(input);
+    if (!parsed.ok) return parsed;
+    const opts = parsed.opts;
+    const sid = opts.sessionId || pickTargetSession(view).sessionId;
+    if (!sid) return { ok: false, error: "no-session" };
+    const req = {
+      scope: opts.turnId
+        ? { kind: "turn", session_id: sid, turn_id: opts.turnId }
+        : { kind: "session", session_id: sid },
+      limit: opts.limit,
+    };
+    if (opts.cursor) req.cursor = opts.cursor;
+    const data = await runZusageCli(ctx.extension.path, ["perf", "trace", JSON.stringify(req)]);
+    // locale 跟快照走（P0 审计坑 11）：成功与失败信封都带，页面按它选 zh/en
+    return { ...data, locale: currentLocale };
+  }
+
+  /* P4 overview 路由页（specs/01-product-ui.md §Extension overview 行）的数据工具：
+   * 概览＝perf overview（范围/粒度钳位）＋perf models（可比组排行）＋perf diagnostics
+   * （P5 规则摘要）＋perf recent（会话 KPI/近期执行）。全部一次性只读 CLI，15s 超时同款。
+   * G12 查询减负：四路工具的 CLI 结果按 (op+请求体) 做 TTL 缓存＋在途合并——同一份请求
+   * 在 TTL 内重复到达（页面多卡同时拉、资源事件连发）只跑一次 CLI。TTL 与主进程域的
+   * 查询缓存同源（overview 5s、models/diagnostics 60s、recent 2s）；只缓存 ok 信封，
+   * 失败不占位（下次照常重试）；条目上限 64（Map 序即 LRU 序）。 */
+  const perfToolCache = new Map();
+  const perfToolInflight = new Map();
+  const PERF_TOOL_CACHE_MAX = 64;
+  function perfToolTtlMs(op) {
+    return op === "overview" ? 5000 : op === "recent" ? 2000 : 60000;
+  }
+  async function runPerfToolCached(op, makeReq) {
+    const req = makeReq();
+    const key = op + "\u001f" + JSON.stringify(req);
+    const hit = perfToolCache.get(key);
+    if (hit && Date.now() - hit.at < perfToolTtlMs(op)) {
+      perfToolCache.delete(key); perfToolCache.set(key, hit);   // R1-P3：命中重插＝真 LRU（Map 序即逐出序）
+      return { ...JSON.parse(hit.text), locale: currentLocale };
+    }
+    let p = perfToolInflight.get(key);
+    if (!p) {
+      p = runZusageCli(ctx.extension.path, ["perf", op, JSON.stringify(req)]).then((data) => {
+        if (data && data.ok === true) {
+          perfToolCache.set(key, { at: Date.now(), text: JSON.stringify(data) });
+          while (perfToolCache.size > PERF_TOOL_CACHE_MAX) {
+            perfToolCache.delete(perfToolCache.keys().next().value);
+          }
+        }
+        return data;
+      }).finally(() => { perfToolInflight.delete(key); });
+      perfToolInflight.set(key, p);
+    }
+    const data = await p;
+    return { ...data, locale: currentLocale };
+  }
+  function perfOverviewOptions(input) {
+    const out = { ok: true, opts: {} };
+    const days = Number(input && input.days);
+    out.opts.days = Number.isFinite(days) ? Math.max(1, Math.min(30, Math.round(days))) : 7;
+    const g = input && input.granularity;
+    out.opts.granularity = g === "hour" ? "hour" : "day";
+    if (input && input.sessionId !== undefined && input.sessionId !== null && input.sessionId !== "") {
+      if (typeof input.sessionId !== "string" || !/^sess_[A-Za-z0-9_-]{1,120}$/.test(input.sessionId)) {
+        return { ok: false, error: "invalid sessionId" };
+      }
+      out.opts.sessionId = input.sessionId;
+    }
+    return out;
+  }
+  async function buildPerformanceOverview(view, input) {
+    const parsed = perfOverviewOptions(input);
+    if (!parsed.ok) return parsed;
+    const opts = parsed.opts;
+    return runPerfToolCached("overview", () => (opts.sessionId
+      ? { schema_version: 1, scope: { kind: "project", session_id: opts.sessionId }, granularity: opts.granularity, days: opts.days, tz_offset_min: -new Date().getTimezoneOffset() }
+      : { schema_version: 1, scope: { kind: "all" }, granularity: opts.granularity, days: opts.days, tz_offset_min: -new Date().getTimezoneOffset() }));
+  }
+  async function buildPerformanceModels(view, input) {
+    void input;
+    return runPerfToolCached("models", () => ({ schema_version: 1, scope: { kind: "all" } }));
+  }
+  async function buildPerformanceDiagnostics(view, input) {
+    const parsed = perfOverviewOptions(input);
+    if (!parsed.ok) return parsed;
+    const sid = parsed.opts.sessionId || pickTargetSession(view).sessionId;
+    return runPerfToolCached("diagnostics", () => (sid
+      ? { schema_version: 1, scope: { kind: "session", session_id: sid }, tz_offset_min: -new Date().getTimezoneOffset() }
+      : { schema_version: 1, scope: { kind: "all" }, tz_offset_min: -new Date().getTimezoneOffset() }));
+  }
+  async function buildPerformanceRecent(view, input) {
+    const parsed = perfOverviewOptions(input);
+    if (!parsed.ok) return parsed;
+    const sid = parsed.opts.sessionId || pickTargetSession(view).sessionId;
+    if (!sid) return { ok: false, error: "no-session" };
+    return runPerfToolCached("recent", () => ({ session_id: sid, tz_offset_min: -new Date().getTimezoneOffset() }));
+  }
+
   function notifyAllContextViews() {
     for (const view of contextViews.values()) {
       try { view.notify(CONTEXT_STATE_URI); } catch { /* ignore */ }
@@ -654,6 +797,12 @@ async function activate(ctx) {
   function notifyAllInsightsViews() {
     for (const view of insightsViews) {
       try { view.notify(INSIGHTS_STATE_URI); } catch { /* ignore */ }
+    }
+  }
+
+  function notifyAllPerfViews() {
+    for (const view of perfViews) {
+      try { view.notify(PERF_STATE_URI); } catch { /* ignore */ }
     }
   }
 
@@ -836,6 +985,141 @@ async function activate(ctx) {
     }),
   );
 
+  /* 性能中心（specs/raxbox-performance.md §9）的追踪路由页：数据全走 performance_trace
+   * 工具（小页＋游标），页面内不做第二次定时器——实时跟随靠资源更新推送（浏览中暂停是
+   * 页面自己的状态），不新增 setInterval/fs.watch（宿主单定时器不变量）。 */
+  disposables.push(
+    ctx.views.register("performance", {
+      entry: "./extension-view-perf.js",
+      onDidOpen(view) {
+        perfViews.add(view);
+        view.onDidClose(() => perfViews.delete(view));
+      },
+      tools: {
+        performance_open_models: {
+          description: "Open the performance models lab page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance-models", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+        performance_open_overview: {
+          description: "Open the performance overview page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance-overview", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+        performance_trace: {
+          description: "Read one page of performance trace spans for the focused or given session",
+          inputSchema: {
+            type: "object",
+            properties: {
+              sessionId: { type: "string", description: "Trace this session; defaults to the focused session" },
+              turnId: { type: "string", description: "Only this turn's spans" },
+              limit: { type: "number", description: "Page size, clamped to 1..200" },
+              cursor: { type: "string", description: "Opaque next_cursor from the previous page" },
+            },
+          },
+          run: async (input, call) => buildPerformanceTrace(call.view, input),
+        },
+      },
+      resources: {
+        [PERF_STATE_URI]: {
+          mimeType: "application/json",
+          read: async () => JSON.stringify({ ts: Date.now(), locale: currentLocale }),
+        },
+      },
+    }),
+  );
+
+  /* P4 overview 路由页：与 trace 同构沙箱页（数据工具见上）。perfViews 共享 PERF_STATE_URI
+   * 的资源推送（页面不做第二次定时器，宿主单定时器不变量不变）。 */
+  disposables.push(
+    ctx.views.register("performance-overview", {
+      entry: "./extension-view-perf-overview.js",
+      onDidOpen(view) {
+        perfViews.add(view);
+        view.onDidClose(() => perfViews.delete(view));
+      },
+      tools: {
+        performance_overview: {
+          description: "Aggregated performance overview buckets (scope/session or all)",
+          inputSchema: {
+            type: "object",
+            properties: {
+              sessionId: { type: "string", description: "Default to project scope via this session; omit for all" },
+              days: { type: "number", description: "1..30, default 7" },
+              granularity: { type: "string", description: "hour | day, default day" },
+            },
+          },
+          run: async (input, call) => buildPerformanceOverview(call.view, input),
+        },
+        performance_models: {
+          description: "Comparable model groups with percentile gates (paged bounds apply)",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input, call) => buildPerformanceModels(call.view, input),
+        },
+        performance_diagnostics: {
+          description: "Local diagnostics rules D01-D13 (no LLM, no network, pull-only)",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input, call) => buildPerformanceDiagnostics(call.view, input),
+        },
+        performance_recent: {
+          description: "Lean recent projection for the focused or given session",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input, call) => buildPerformanceRecent(call.view, input),
+        },
+        performance_open_trace: {
+          description: "Open the performance trace page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+        performance_open_models: {
+          description: "Open the performance models lab page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance-models", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+      },
+      resources: {
+        [PERF_STATE_URI]: {
+          mimeType: "application/json",
+          read: async () => JSON.stringify({ ts: Date.now(), locale: currentLocale }),
+        },
+      },
+    }),
+  );
+
+  /* P4 models 路由页：气泡图＋分位明细（数据 perf models）。perfViews 共享资源推送。 */
+  disposables.push(
+    ctx.views.register("performance-models", {
+      entry: "./extension-view-perf-models.js",
+      onDidOpen(view) {
+        perfViews.add(view);
+        view.onDidClose(() => perfViews.delete(view));
+      },
+      tools: {
+        performance_models: {
+          description: "Comparable model groups with percentile gates",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input, call) => buildPerformanceModels(call.view, input),
+        },
+        performance_open_overview: {
+          description: "Open the performance overview page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance-overview", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+        performance_open_trace: {
+          description: "Open the performance trace page",
+          inputSchema: { type: "object", properties: { sessionId: { type: "string" } } },
+          run: async (input) => { await ctx.views.open("performance", input && input.sessionId ? { sessionId: input.sessionId } : undefined); return { ok: true }; },
+        },
+      },
+      resources: {
+        [PERF_STATE_URI]: {
+          mimeType: "application/json",
+          read: async () => JSON.stringify({ ts: Date.now(), locale: currentLocale }),
+        },
+      },
+    }),
+  );
+
   disposables.push(
     ctx.commands.register("open-insights", async () => {
       await ctx.views.open("insights", "app");
@@ -857,6 +1141,7 @@ async function activate(ctx) {
         currentLocale = e.locale;
         notifyAllContextViews();
         notifyAllInsightsViews();
+        notifyAllPerfViews();
       }
     }),
   );
@@ -866,6 +1151,7 @@ async function activate(ctx) {
       if (e && Array.isArray(e.sessions)) {
         currentSessions = e.sessions;
         notifyAllContextViews();
+        notifyAllPerfViews();   // 焦点会话切换：追踪页的跟随目标可能变了（浏览中由页面自行暂停）
       }
     }),
   );
@@ -879,8 +1165,116 @@ async function activate(ctx) {
           try { view.notify(CONTEXT_STATE_URI); } catch { /* ignore */ }
         }
       }
+      for (const view of perfViews) {
+        if (pickTargetSession(view).sessionId === e.sessionId) {
+          try { view.notify(PERF_STATE_URI); } catch { /* ignore */ }
+        }
+      }
     }),
   );
+
+  /* 运行目录共享事件源：把既有 ext-open-request.json 的目录
+   * 监听与 10 秒轮询转发给行情设置监听，扩展宿主全程只有一个周期定时器与一个 fs.watch 句柄。
+   * watcher 事件带 filename 原样转发（可能是 null），每轮询拍以空 filename 调用一次；
+   * 订阅者（行情挂载模块）在自身 deactivate 时退订。 */
+  const runtimeDirListeners = new Set();
+  const onRuntimeDirEvent = (listener) => {
+    if (typeof listener !== "function") return () => {};
+    runtimeDirListeners.add(listener);
+    return () => { runtimeDirListeners.delete(listener); };
+  };
+  const emitRuntimeDirEvent = (filename) => {
+    for (const l of runtimeDirListeners) { try { l(filename); } catch { /* ignore */ } }
+  };
+
+  /* 市场行情中心挂载模块：同一激活事务内惰性 require 并激活，
+   * 失败吞掉只记日志——市场模块任何异常都不得影响 insights / context / usage 的注册与停用。
+   * market-engine.cjs 由挂载模块在首次需要时自己加载；这里不触碰引擎。 */
+  let marketMount = null;
+  let marketMountError = null;   /* v661 三态自诊断：挂载失败原因随 ext-status.json 下发（面板区分「文件缺失/启动失败/未运行」） */
+  try {
+    const { createMarketMount } = require("./extension-market.cjs");
+    marketMount = createMarketMount(ctx, { ...deps, onRuntimeDirEvent });
+    await marketMount.activate();
+  } catch (e) {
+    try { ctx.log.error("market mount disabled:", e && e.message ? e.message : String(e)); } catch { /* ignore */ }
+    marketMountError = { missing: !!(e && e.code === "MODULE_NOT_FOUND"), message: String((e && e.message) || e || "market mount failed").slice(0, 300) };
+    marketMount = null;
+  }
+
+  /* 会话资源中心挂载模块（specs/session-assets-invoke.md §5.1）：与行情挂载同款——同一激活事务内惰性 require
+   * 并激活，失败吞掉只记原因；该模块任何异常都不得影响 insights / context / usage 与行情模块的注册与停用。
+   * 开关 session_assets_enabled 缺省关：关闭时它不注册视图、不读请求文件、不写任何文件（只把启动器条目藏起来）。
+   * 解释器候选链与本文件的 CLI 调用同一条（worker 由它启动）。 */
+  function assetsStatusChanged() {
+    /* 模块状态在激活之后又变了（开关在运行期切换等）：重写 ext-status.json，主桥才读得到新的 sessionAssets。
+     * writeExtStatus 自己在运行目录没有主桥（零补丁）时拒绝落盘，这里的纪律与激活时一致。模块回调里的异常不得外溢。 */
+    try { writeExtStatus(); } catch { /* ignore */ }
+  }
+  let assetsMount = null;
+  try {
+    const { createAssetsMount } = require("./extension-assets.cjs");
+    assetsMount = createAssetsMount(ctx, { ...deps, onRuntimeDirEvent, onStatusChange: assetsStatusChanged,
+      runtimeDir: RUNTIME_DIR, pythonCandidates });   // 候选链是函数：模块每次启动 worker 时调用
+    await assetsMount.activate();
+  } catch (e) {
+    try { ctx.log.error("assets mount disabled:", e && e.message ? e.message : String(e)); } catch { /* ignore */ }
+    assetsMount = null;
+  }
+  function assetsMountReady() {
+    try {
+      const status = assetsMount && typeof assetsMount.status === "function" ? assetsMount.status() : null;
+      return !!(status && status.state === "active");
+    } catch { return false; }
+  }
+
+  function writeRuntimeJsonAtomic(fileName, data) {
+    try {
+      const dst = path.join(OPEN_REQ_DIR, fileName);
+      const tmp = path.join(OPEN_REQ_DIR, `.${fileName}.tmp.${process.pid}.${Date.now()}`);
+      fs.writeFileSync(tmp, JSON.stringify(data), "utf8");
+      renameWithRetry(tmp, dst);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function writeOpenAck(id, ok, error, extra) {
+    if (!id) return;
+    const payload = Object.assign({ id, ok: !!ok, ts: Date.now() }, extra || null);
+    if (error) payload.error = String(error);
+    writeRuntimeJsonAtomic(OPEN_ACK_FILE, payload);
+  }
+  function writeExtStatus() {
+    if (!fs.existsSync(path.join(OPEN_REQ_DIR, "inject-main.cjs"))) return false;
+    return writeRuntimeJsonAtomic(EXT_STATUS_FILE, {
+      v: 1,
+      openSession: !!(ctx.sessions && typeof ctx.sessions.openSession === "function"),
+      grantRequest: !!(ctx.grants && typeof ctx.grants.request === "function"),
+      sessionsGranted,
+      /* 会话资源中心：挂载模块处于启用态（视图已注册）才为 true——主桥据此决定要不要给浮层下发入口能力
+       *（specs/session-assets-invoke.md §2.3）；模块缺席、停用或宿主不支持一律 false。 */
+      sessionAssets: assetsMountReady(),
+      /* 行情挂载失败原因（v661 三态自诊断）：挂载成功为 null；missing=依赖文件缺失（部署不完整），
+       * 否则为启动失败。旧主桥不认识该键会忽略，向后兼容。 */
+      marketMountError: marketMountError,
+      ts: Date.now(),
+    });
+  }
+  function updateSessionsGranted(val) {
+    if (typeof val !== "boolean") return;
+    sessionsGranted = val;
+    if (!val && assetsMount && typeof assetsMount.revokeGrant === "function") {
+      try { assetsMount.revokeGrant(); } catch { /* ignore */ }   // 授权被拒：已绑定的实例立即进入 permission-denied（specs/session-assets-invoke.md §5.7）
+    }
+    uiState = { ...uiState, sessionsGranted: val };
+    try { writeJsonAtomic(uiStatePath, uiState); } catch { /* 持久化失败不影响本会话状态 */ }
+    if (wroteExtStatus) writeExtStatus();
+  }
+  /* 仅在运行目录已有主桥（inject-main.cjs）时登记扩展就绪状态，遵守 zero-patch-mode 不在纯原生模式写入额外文件。 */
+  try {
+    wroteExtStatus = writeExtStatus();
+  } catch { /* ignore */ }
 
   async function processOpenRequestFile() {
     const reqPath = path.join(OPEN_REQ_DIR, OPEN_REQ_FILE);
@@ -891,17 +1285,56 @@ async function activate(ctx) {
     if (!reqId || reqId === lastHandledReqId) return;
     if (ts < bootAt - STALE_OPEN_REQ_MS) return;
     lastHandledReqId = reqId;
-    const viewId = req.viewId === "insights" ? "insights" : req.viewId === "context" ? "context" : "";
+    const viewId = req.viewId === "insights" ? "insights"
+      : req.viewId === "context" ? "context"
+        : req.viewId === "session" ? "session"
+          : req.viewId === "grant" ? "grant"
+            : req.viewId === "market" ? "market"
+              : req.viewId === "performance" ? "performance" : "";
     if (!viewId) return;
     try {
       if (viewId === "insights") {
         await ctx.views.open("insights", "app");
+      } else if (viewId === "market") {
+        await ctx.views.open("market", "app");   // v661 行情芯片点击：与 open-market 命令/sidePane 入口同效
+      } else if (viewId === "performance") {
+        await ctx.views.open("performance", "app");   // 固定面板「在扩展中打开」：追踪路由（P3 冻结 §4/§5）
+      } else if (viewId === "grant") {
+        if (!(ctx.grants && typeof ctx.grants.request === "function")) {
+          writeOpenAck(reqId, false, "grant_unsupported");
+        } else {
+          const gRes = await ctx.grants.request();
+          const list = Array.isArray(gRes && gRes.granted) ? gRes.granted : [];
+          const granted = list.includes("sessions.write") || list.includes("sessions.fullAccess");
+          updateSessionsGranted(granted);
+          writeOpenAck(reqId, true, undefined, { granted });
+        }
+      } else if (viewId === "session") {
+        const rawSid = typeof req.sessionId === "string" ? req.sessionId.trim() : "";
+        const sid = SESSION_ID_RE.test(rawSid) ? rawSid : "";
+        if (!sid) {
+          writeOpenAck(reqId, false, "invalid_session_id");
+        } else if (ctx.sessions && typeof ctx.sessions.openSession === "function") {
+          /* 跳转成功不代表已授权：宿主可能用其它方式放行（旧授权、内部白名单），这里不据此改写授信状态。
+           * 状态只由 grant 回复的 granted 列表与 not-granted 失败决定，避免把一次成功跳转误记成已授权。 */
+          await ctx.sessions.openSession({ sessionId: sid });
+          writeOpenAck(reqId, true);
+        } else {
+          writeOpenAck(reqId, false, "no_verified_navigation");
+        }
       } else {
         const rawSid = typeof req.sessionId === "string" ? req.sessionId.trim() : "";
         const sid = SESSION_ID_RE.test(rawSid) ? rawSid : "";
         await ctx.views.open("context", sid ? { sessionId: sid } : undefined);
       }
     } catch (err) {
+      if (viewId === "session") {
+        const code = err && err.code ? err.code : "open_failed";
+        if (code === "not-granted") updateSessionsGranted(false);
+        writeOpenAck(reqId, false, code);
+      } else if (viewId === "grant") {
+        writeOpenAck(reqId, false, err && err.code ? err.code : "grant_failed");
+      }
       ctx.log.warn("open view from overlay failed:", err && err.message ? err.message : String(err));
     }
   }
@@ -932,6 +1365,7 @@ async function activate(ctx) {
    * processOpenRequestFile 只拒绝 15 秒前的请求，lastHandledReqId 只在内存里）：轮询这条路上它的
    * mtime 只作种子；真正的门是 seedOpenRequest 记下的 id，watcher 路径同样被它去重。 */
   function pollOpenRequest() {
+    if (runtimeDirListeners.size) emitRuntimeDirEvent("");   // 轮询拍：空 filename 通知订阅者（漏事件兜底）
     applyInsightsEntry();   // 入口开关每拍直接重读一次配置：轮询是兜底，不走防抖（密集事件可能把防抖一直往后推）
     fs.stat(path.join(OPEN_REQ_DIR, OPEN_REQ_FILE), (err, st) => {
       if (disposed) return;
@@ -951,6 +1385,7 @@ async function activate(ctx) {
         // 有的平台 filename 给 null：两个文件都查一遍
         if (!filename || filename === CONFIG_FILE) scheduleInsightsEntry();
         if (!filename || filename === OPEN_REQ_FILE) scheduleOpenRequest();
+        emitRuntimeDirEvent(filename);   // 转发给行情设置监听（订阅者自己按 filename 过滤）
       });
       watcher = w;
       w.on("error", () => {
@@ -983,7 +1418,21 @@ async function activate(ctx) {
 
   return {
     dispose() {
+      /* 停用路径先收会话资源中心挂载模块（终止它的 worker、退订运行目录事件），再收市场挂载模块
+       *（同步、≤300ms、自身吞错），再走原有清理。两个模块都自身吞错。 */
+      if (assetsMount) {
+        try { assetsMount.deactivate(); } catch { /* ignore */ }
+        assetsMount = null;
+      }
+      if (marketMount) {
+        try { marketMount.deactivate(); } catch { /* ignore */ }
+        marketMount = null;
+      }
       disposed = true;
+      if (wroteExtStatus) {
+        try { fs.unlinkSync(path.join(OPEN_REQ_DIR, EXT_STATUS_FILE)); } catch { /* ignore */ }
+        wroteExtStatus = false;
+      }
       for (const t of warmTimers) clearTimeout(t);
       warmTimers.clear();
       if (watchTimer) {
@@ -1013,5 +1462,5 @@ function deactivate() {
   /* resources are disposed via returned Disposable */
 }
 
-module.exports = { activate, deactivate, enrichContextPaths, revealOrOpenFolder, readCaptureConfig, writeCaptureConfig, browserOptions,
+module.exports = { activate, deactivate, enrichContextPaths, revealOrOpenFolder, readCaptureConfig, writeCaptureConfig, browserOptions, perfTraceOptions,
   pythonCandidates, interpreterUnusable, runZusageCli, renameWithRetry, readJsonSafe, runtimeDir: RUNTIME_DIR };

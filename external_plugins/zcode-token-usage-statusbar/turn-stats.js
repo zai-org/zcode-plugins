@@ -21,7 +21,7 @@
     return n;
   }
 
-  /* 重挂后的稳窗（issue #483，specs/live-rate-estimate-robustness.md）。重挂时 tracker 的首个快照是订阅那一刻的
+  /* 重挂后的稳窗（issue #483）。重挂时 tracker 的首个快照是订阅那一刻的
    * 整份快照，被压住的增量帧随后涌入，两者之间的输出会被算成瞬间生成（真机 71ms 内 43 个 seq）。tracker
    * 建立后 SETTLE_MS 内，每一帧字符增长的入库都改作新基线——按帧间隔判会漏掉来得稀一点的帧，所以不看间隔；
    * 只管 tracker 刚建立这一小段，之后的积压是真实生成的迟到投递，仍按窗口平均。昂贵会话里通知被下方预算
@@ -30,8 +30,10 @@
   const SETTLE_MS = 300, MERGE_SETTLE_MS = 1200;
 
   /* 缩水保持窗沿用的下降前速率，只在末样本还很新时取（issue #483）：输出已经停了一阵再缩水，沿用旧速率
-   * 等于把一条早就该消失的读数再延长 2 秒。 */
+   * 等于把一条早就该消失的读数再延长 2 秒。v540：同一段保持的累计续期封顶 HOLD_MAX_SPAN_MS（自首次触发
+   * originAt 起算），防止周期性缩水让陈旧速率无限续命。 */
   const HOLD_FRESH_MS = 500;
+  const HOLD_MAX_SPAN_MS = 4500;
 
   /* 滑动窗速率：窗口首样本到采样时刻的字符增量 ÷ 跨度。跨度不足 200ms、或末样本已停更 2 秒 → null。 */
   function windowRate(samples, sampledAt) {
@@ -74,7 +76,7 @@
         let turn = turns.get(key);
         if (!turn) {
           turn = { sessionId: snapshot.sessionId, turnId: key, rows: new Map(), samples: [], observedAt: at, counts: new Map(),
-            hist: new Map(), maxRowId: null, allCharacters: 0, hold: null, prevChars: null, mergeSettled: false };
+            hist: new Map(), evictedIds: new Set(), maxRowId: null, allCharacters: 0, hold: null, prevChars: null, mergeSettled: false };
           turns.set(key, turn);
         }
         // 历史回填（issue #483）：此前没见过、行号又小于本轮已知最大行号的行，是宿主往前补拉的旧行（loadOlder、
@@ -83,6 +85,7 @@
         // hist 记的是「这一行不算新生成的字符数」：此前没见过的旧行按出现时的长度不算；出窗后回来的行，回来时
         // 行号仍小于最大行号的按回来时的长度不算（会盖掉出窗时记的长度，更保守），否则按出窗时记的长度不算。
         if (turn.maxRowId !== null && row.rowId < turn.maxRowId && !turn.rows.has(row.rowId)) turn.hist.set(row.rowId, -1);
+        turn.evictedIds.delete(row.rowId);   // 出窗后经 loadOlder 等回填回来：不再算作仍在窗外的驱逐行
         turn.rows.set(row.rowId, row);
         if (turn.maxRowId === null || row.rowId > turn.maxRowId) turn.maxRowId = row.rowId;
       }
@@ -90,8 +93,12 @@
         let characters = 0, allCharacters = 0;
         for (const id of turn.rows.keys()) {
           if (currentIds.has(id)) continue;
+          const goneRow = turn.rows.get(id);
           const gone = turn.counts.get(id);
           turn.rows.delete(id); turn.counts.delete(id);
+          if (goneRow && (goneRow.kind === 'assistantText' || goneRow.kind === 'reasoning' || goneRow.kind === 'toolCall') && gone && gone.n > 0) {
+            turn.evictedIds.add(id);
+          }
           if (gone) turn.hist.set(id, Math.max(turn.hist.get(id) || 0, gone.n));   // 出窗时记住长度：回来时这么多不算新生成
           if (id === turn.maxRowId) turn.maxRowId = null;
         }
@@ -125,13 +132,22 @@
         const cur = turn.samples[turn.samples.length - 1];
         if (turn.prevChars !== null && characters < turn.prevChars) {
           // 字符数比上一条快照少（行文本被替换得更短、行被移除、快照整体替换）：清样本，保持窗从这一条重新
-          // 计时，窗内不采样——窗内再次下降照样续期，它随后的回填也不会被采样。沿用的下降前速率取到末样本
-          // 时刻，末样本停更超过 HOLD_FRESH_MS 就不沿用；新基线还不满 200ms 时取不到，就沿用上一段保持的
-          // 速率。此前立即从新的低基线起算，文本随即回填时回填量被算成 200ms 内新生成（issue #483）。
-          let held = cur && at - cur.at <= HOLD_FRESH_MS ? windowRate(turn.samples, cur.at) : null;
-          if (held === null && turn.hold && at - turn.hold.until < 400) held = turn.hold.rate;
-          turn.samples.length = 0;
-          turn.hold = { rate: held, until: at + 2000 };
+          // 计时，窗内不采样——窗内再次下降在累计时长未超 HOLD_MAX_SPAN_MS 时续期，超上限不再续期（v540）。
+          // 沿用的下降前速率取到末样本时刻，末样本停更超过 HOLD_FRESH_MS 就不沿用；新基线还不满 200ms 时
+          // 取不到，就沿用上一段保持的速率。此前立即从新的低基线起算，文本随即回填时回填量被算成 200ms 内新生成（issue #483）。
+          if (turn.hold && at < turn.hold.originAt) {
+            // 时钟回拨早于当前保持窗起点：保留既有 hold（不抹掉沿用速率，也不倒推 originAt 或延长保持窗）
+            turn.samples.length = 0;
+          } else {
+            const prevHold = turn.hold && at - turn.hold.until < 400 ? turn.hold : null;
+            let held = cur && at - cur.at <= HOLD_FRESH_MS ? windowRate(turn.samples, cur.at) : null;
+            const renewed = held === null && prevHold !== null;
+            if (renewed) held = prevHold.rate;
+            turn.samples.length = 0;
+            const originAt = renewed ? prevHold.originAt : at;
+            const until = renewed ? Math.min(at + 2000, originAt + HOLD_MAX_SPAN_MS) : at + 2000;
+            turn.hold = { rate: held, until, originAt };
+          }
         } else if (cur && characters > cur.characters &&
                    (at - bornAt < SETTLE_MS || (merged && !turn.mergeSettled && at - bornAt < MERGE_SETTLE_MS))) {
           // 重挂后的补齐突发：tracker 建立后 SETTLE_MS 内的每一帧增长都改作新基线，逐条入库与合并入库都一样；
@@ -181,6 +197,7 @@
       const runningTool = act && act.kind === 'toolCall' && typeof act.status === 'string' &&
         (act.status === 'inputStreaming' || act.status === 'pendingApproval' || act.status === 'running')
         ? { name: typeof act.toolName === 'string' ? act.toolName : '',
+            status: act.status,
             startedAt: Number.isFinite(act.startedAt) ? act.startedAt : null,
             // v7：Skill 工具透出截断的输入串——调用方（overlay）从中提取技能名显示
             // 「技能名·执行中」；仅内存投影，不落日志。160 字上限防超长输入。
@@ -233,6 +250,7 @@
         runningSubagents,   // 全部 running subagent 行的 childSessionId（v97 多槽位）；完成态恒 []
         phase,   // 'thinking' | 'tool' | 'writing' | null（完成态恒 null）
         totalCharacters: turn.allCharacters,   // 当前累计字符数（含回填的旧行）：供调用方做 c2t（字符→token）自校准
+        windowTruncated: turn.evictedIds.size > 0,   // v540：是否存在已滑出窗口且截至当前仍未回填的非 header 行（loadOlder 回填行不算截断）
         observedLive: !!turn.seenIncomplete,   // 是否亲历过"未完成→完成"：false=刚绑定/重绑时
           // 一步到位捞到的历史存量已完成轮次，而非这次订阅期间实时追踪到的完成
         tokenRate: complete && outputTokens !== null && modelMs >= 200 && modelMs < 3600000 ? outputTokens * 1000 / modelMs : null,
@@ -307,7 +325,7 @@
     return run && run.len >= 2 ? { kind: run.kind, startedAt: run.firstAt } : null;
   }
 
-  /* 通知处理预算（issue #309，specs/perf-lag-reduction.md 规则 12）：桥 v2 的 getState() 是整窗深拷贝，
+  /* 通知处理预算（issue #309 规则 12）：桥 v2 的 getState() 是整窗深拷贝，
    * 长会话（数千行）里「读 store + ingest + 回调」一次就几十毫秒，流式期间每秒数次通知就把主线程占满。
    * 上一次处理实测 ≥ MIN_COST 时，下一次处理至少间隔 min(MAX_GAP, cost × GAP_RATIO)（插件占比 ≤ ~10%）；
    * 间隔内的通知只置 pending，由唯一的尾部定时器在间隔届满时处理**最新**状态（中间快照不读不 ingest，
@@ -343,15 +361,15 @@
       timer = null;
       if (closed || !pending) return;
       pending = false;
-      // 资源中心任务插桩（specs/perf-observe.md）：合并批尾部的墙钟耗时经全局入口上报（独立脚本看不到 overlay 内的 zuPerfMark）
+      // 资源中心任务插桩：合并批尾部的墙钟耗时经全局入口上报（独立脚本看不到 overlay 内的 zuPerfMark）
       const perfFlush = typeof window === 'object' && window && typeof window.__zuPerfFlush === 'function' ? now() : null;
       run(true);   // 合并入库：间隔内的中间帧被跳过
       if (perfFlush !== null) { try { window.__zuPerfFlush(Math.max(0, now() - perfFlush)); } catch (e) { } }
     };
-    flush.__zuOwnTask = 'turnstats.flush';   // 资源中心 T1 定时器归因的自有任务标记（specs/perf-patches.md）：不与插件自身插桩重复归因
+    flush.__zuOwnTask = 'turnstats.flush';   // 资源中心 T1 定时器归因的自有任务标记：不与插件自身插桩重复归因
     const update = () => {
       if (closed) return;
-      // 资源中心只读观测（specs/perf-observe.md）：每次 store 通知计数，微秒级；注入缝由 overlay 观测分片设置，热更新后新代重设
+      // 资源中心只读观测：每次 store 通知计数，微秒级；注入缝由 overlay 观测分片设置，热更新后新代重设
       if (typeof window === 'object' && window && typeof window.__zuPerfNotify === 'function') { try { window.__zuPerfNotify(); } catch (e) { } }
       if (lastCost >= BUDGET_MIN_COST_MS) {
         const wait = Math.min(BUDGET_MAX_GAP_MS, lastCost * BUDGET_GAP_RATIO) - (now() - lastEnd);
@@ -363,7 +381,7 @@
             if (t !== null && t !== undefined) {
               timer = t;
               if (typeof timer.unref === 'function') timer.unref();   // 不挂住 Node 测试进程
-              // 资源中心合成统一下限（specs/perf-patches.md §C）：把成本预算刚排定的合并间隔告知补丁登记表，
+              // 资源中心合成统一下限：把成本预算刚排定的合并间隔告知补丁登记表，
               // 宿主通知合并类补丁的有效间隔取 max(预算间隔, 场景下限)——只在昂贵路径（≥8ms）到达，廉价会话零影响
               if (typeof window === 'object' && window && window.__zuPatchRegistry && typeof window.__zuPatchRegistry.budgetFloor === 'function') { try { window.__zuPatchRegistry.budgetFloor(wait); } catch (e) { } }
               return;
@@ -377,7 +395,7 @@
       // 同步处理（廉价会话 / 间隔已过 / 无法排定时器）：先作废待冲刷的尾部定时器——它被后台节流而迟到时，
       // 新通知已处理了最新状态，再让它读一次整窗只是白拷贝。定时器迟到期间的通知确实被跳过了，这一条按
       // 合并入库告知 tracker（issue #483）；无法排定时器的回退没有跳过任何通知，仍是逐条入库。
-      // 资源中心合成统一下限（specs/perf-patches.md §C）：廉价路径把预算窗归零，上一次昂贵排定的
+      // 资源中心合成统一下限：廉价路径把预算窗归零，上一次昂贵排定的
       // 预算间隔不再持续抬高宿主通知合并窗口
       if (typeof window === 'object' && window && window.__zuPatchRegistry && typeof window.__zuPatchRegistry.budgetFloor === 'function') { try { window.__zuPatchRegistry.budgetFloor(0); } catch (e) { } }
       const skipped = pending;
@@ -385,7 +403,7 @@
       pending = false;
       run(skipped);
     };
-    update.__zuOwnListener = true;   // 资源中心补丁标记（specs/perf-patches.md）：宿主通知合并类补丁对插件自有订阅直通
+    update.__zuOwnListener = true;   // 资源中心补丁标记：宿主通知合并类补丁对插件自有订阅直通
     const off = store.subscribe(update);
     if (typeof off !== 'function') { closed = true; return null; }
     update();
@@ -413,16 +431,25 @@
   }
   function trimFixed(x) { return x.toFixed(2).replace(/\.?0+$/, ''); }
 
-  function format(stats, cn, forceKmb) {
+  // lang='en' 时界面文案取英文（issue #607：统计行跟随 ⚙ 语言 语言节）；
+  // 缺省与其余取值保持中文。token 数格式不受 lang 影响，仍只由 cn / forceKmb 决定。
+  function format(stats, cn, forceKmb, lang) {
     if (!stats) return '';
+    const en = lang === 'en';
     if (!stats.complete) {
-      const speed = stats.characterRate === null ? '' : ` · ${stats.characterRate.toFixed(1)} 字符/s`;
-      return `⚡ 生成中 · 已观察 ${(stats.observedMs / 1000).toFixed(1)}s${speed}`;
+      const speed = stats.characterRate === null ? '' : ` · ${stats.characterRate.toFixed(1)} ${en ? 'chars/s' : '字符/s'}`;
+      return `⚡ ${en ? 'Generating' : '生成中'} · ${en ? 'observed' : '已观察'} ${(stats.observedMs / 1000).toFixed(1)}s${speed}`;
     }
-    const speed = stats.tokenRate == null || !Number.isFinite(stats.tokenRate) ? '生成时长缺失，暂不显示速率' : `${stats.tokenRate.toFixed(1)} token/s`;
-    const output = stats.outputTokens === null ? '输出未知' : `输出 ${formatTokens(stats.outputTokens, cn, forceKmb)} token`;
-    const duration = stats.durationMs === null ? '' : ` · 耗时 ${(stats.durationMs / 1000).toFixed(1)}s`;
-    const status = stats.state === 'failed' ? ' · 失败' : stats.state === 'completedInterrupted' ? ' · 已中断' : '';
+    const speed = stats.tokenRate == null || !Number.isFinite(stats.tokenRate)
+      ? (en ? 'Generation time missing, rate hidden' : '生成时长缺失，暂不显示速率')
+      : `${stats.tokenRate.toFixed(1)} token/s`;
+    const output = stats.outputTokens === null
+      ? (en ? 'Output unknown' : '输出未知')
+      : `${en ? 'Output' : '输出'} ${formatTokens(stats.outputTokens, cn, forceKmb)} token`;
+    // 英文省略「耗时」词干，同浮层词典 L(" · 耗时 ", " · ")
+    const duration = stats.durationMs === null ? '' : ` · ${en ? '' : '耗时 '}${(stats.durationMs / 1000).toFixed(1)}s`;
+    const status = stats.state === 'failed' ? ` · ${en ? 'failed' : '失败'}`
+      : stats.state === 'completedInterrupted' ? ` · ${en ? 'interrupted' : '已中断'}` : '';
     return `⚡ ${speed} · ${output}${duration}${status}`;
   }
 

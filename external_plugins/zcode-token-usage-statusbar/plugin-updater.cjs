@@ -12,7 +12,7 @@ const PLUGIN_ID = "zcode-token-usage-statusbar@zusage-marketplace";
 const INTERVAL_MS = 60 * 60 * 1000;
 // issue #548：待同步意图里记录的安装进程只在意图足够新鲜时才算「安装仍在进行」。同一个 pid 在机器
 // 重启后可能被无关进程复用、孤儿安装也可能挂死，无条件采信会让「重启 ZCode」永久禁用
-// （specs/relaunch-after-pending-asar.md）。
+// 。
 const INSTALL_ACTIVE_MAX_AGE_MS = 15 * 60 * 1000;
 // 仓库改名只会表现为这两类来源校验失败（plugin-release.cjs 的 validateRelease / githubReleaseFromCatalog），
 // 文案变动须同步；tests/plugin-release-updater.test.cjs 的改名用例走真实校验函数，失配会变红。
@@ -104,8 +104,14 @@ function runFile(command, args, options, input, onSpawn) {
 
 // merge applies direct child replacements under Python's config lock, after defaults/changes.
 // Example: updateConfig(HERE, {}, py, undefined, { mobile_relay: { enabled } }).
+// python 兼容两种形态：旧字符串（兼容旧主桥调用方），或 {exe, pre} —— 主桥统一解析器在
+// py -3 这类带前缀 argv 的候选上必须能展开前缀。
 async function updateConfig(runtime, changes, python, defaults, merge) {
-  const result = await runFile(python, [path.join(__dirname, "runtime_lock.py"), "--update-config", runtime], {
+  const argv = python && typeof python === "object" && python !== null
+    ? [].concat(Array.isArray(python.pre) ? python.pre : [], [path.join(__dirname, "runtime_lock.py"), "--update-config", runtime])
+    : [path.join(__dirname, "runtime_lock.py"), "--update-config", runtime];
+  const command = python && typeof python === "object" && python !== null ? python.exe : python;
+  const result = await runFile(command, argv, {
     windowsHide: true, timeout: 15000, maxBuffer: 1024 * 1024,
   }, JSON.stringify({ changes, defaults, merge }));
   if (result.ok !== true || typeof result.changed !== "boolean") throw new Error("配置更新没有返回有效确认");
@@ -247,7 +253,7 @@ function verifyCommittedRelease(record, expected, currentChannel, migration) {
   if (!sameChannel(currentChannel, expected.channel, registeredFlavor === "gitcode" ? null : migration)) throw new Error("Release 更新意图无效或市场来源已变化，停止运行时同步");
   // GitHub 意图有两个来源：API 行（archive.size 有效）与清单兜底（catalogSha256 标记），
   // 各用同源形状门复核；GitCode 意图只来自渠道清单；镜像回退行只发生在 GitHub 渠道
-  // （specs/github-mirror-fallback.md），仓库钉死内置镜像常量，URL/版本/资产自洽经严格门复核，
+  // ，仓库钉死内置镜像常量，URL/版本/资产自洽经严格门复核，
   // 本地伪造 mirror 标志至多把安装指向官方镜像的已校验资产，无提权面。
   const mirrorRow = release.mirror === true && registeredFlavor !== "gitcode";
   const validated = mirrorRow
@@ -483,7 +489,7 @@ function createUpdater(options) {
     }
     throw new Error("市场清单刷新连续 3 次失败: " + String((lastError && lastError.message) || lastError));
   }
-  /* 渠道落后察觉（specs/channel-lag-detection.md，issue #497）：market 渠道与 GitCode Release 渠道的
+  /* 渠道落后察觉（channel-lag-detection.md（git 历史），issue #497）：market 渠道与 GitCode Release 渠道的
    * 版本源只有宿主手里的渠道清单，清单没跟上最新发布（分支断链、清单没推、宿主刷新静默失败）时
    * 用户只会看到「已是最新」。结论为「已是最新」时用不依赖用户克隆的 Release 列表交叉核对一次；
    * 只提示，不换源、不替宿主修克隆。它是诊断：任何失败都静默返回，不改变检查结论。 */
@@ -513,7 +519,7 @@ function createUpdater(options) {
   async function checkGithubRelease(source, repo) {
     // GitHub Release 渠道检查：repo 为迁移后新名时，API 响应体按新名规范化、资产比对自洽；
     // 失败（限流/不可达/迁移窗口校验挂）退回注册 ref 渠道清单，清单也按同名查；健康信号不兜底。
-    // 两条 GitHub 路径都失败且属网络/限流类时，第三跳官方 GitCode 镜像（specs/github-mirror-fallback.md）：
+    // 两条 GitHub 路径都失败且属网络/限流类时，第三跳官方 GitCode 镜像：
     // 镜像把检查/下载/安装整体挪出 GitHub 域，GitHub 完全不可达的用户也能更新（issue #310）。
     const target = repo || migrationRepoFor(source) || source.repository;
     let apiError;
@@ -526,7 +532,7 @@ function createUpdater(options) {
       return { release: await catalogFallback(source, apiError, target), checkedVia: "release-catalog" };
     } catch (error) { fallbackError = error; }
     if (!GITHUB_UNREACHABLE.test(String((apiError && apiError.message) || apiError))) throw fallbackError;
-    // 注册仓库门控（specs/github-mirror-fallback.md）：只有官方上游仓库的 GitHub Release 渠道
+    // 注册仓库门控：只有官方上游仓库的 GitHub Release 渠道
     // 才自动镜像——fork/第三方副本注册的渠道内容可能与官方不同，静默换装官方字节会无提示
     // 覆盖 fork 改动；改名迁移生效时注册名对不上上游，同样不镜像（如实报错即可）。
     if (typeof releaseChannel.GITHUB_UPSTREAM_REPOSITORY !== "string" ||
@@ -542,7 +548,7 @@ function createUpdater(options) {
     }
   }
   function patchReleaseCatalogForMirror(release, manifest) {
-    // 镜像回退安装的缓存清单补丁（specs/github-mirror-fallback.md）：读原字节 → 把本插件
+    // 镜像回退安装的缓存清单补丁：读原字节 → 把本插件
     // entry 的 version/source.url/source.sha256 指向官方镜像同版本资产（url 即镜像行
     // archive URL，sha256 为已下载校验过的 manifest.asset.sha256）→ 原子写入并读回校验。
     // restore() 以保存的原字节原子写回，幂等；恢复失败静默容忍（宿主 marketplace update 收敛）。
@@ -674,7 +680,7 @@ function createUpdater(options) {
         maybeClearFailure();
         const newer = compareVersions(state.latestVersion, record.version) > 0;
         state.lastError = null;   // 检查成功：上次失败记录随之清除
-        if (!newer && catalogOnly) await noteChannelLag(source);   // 渠道落后察觉（specs/channel-lag-detection.md）
+        if (!newer && catalogOnly) await noteChannelLag(source);   // 渠道落后察觉
         state.phase = newer ? "available" : "current"; state.checkedAt = now(); save(); publish();
         if ((auto || install) && newer) {
           const overview = listOverview(await cli(["list"])); diagnostics(overview);
@@ -785,7 +791,7 @@ function createUpdater(options) {
         const currentChannel = channel();
         // 仓库改名迁移生效时 selectedRelease/selectedChannel 已按新名选定（check 阶段）；
         // 非迁移路径保持原比较（大小写不敏感的仓库一致），迁移路径额外允许经 repoMigration 豁免。
-        // 镜像回退行（specs/github-mirror-fallback.md）仓库是官方 GitCode 镜像而非注册仓库，
+        // 镜像回退行仓库是官方 GitCode 镜像而非注册仓库，
         // 按内置镜像常量豁免 repository 比对，渠道注册身份守卫不变。
         if (!channelMatchesRegistration(selectedChannel, currentChannel) || currentChannel.kind !== "release" ||
             !(releaseChannel.sameRepository(currentChannel.repository, selectedRelease.repository) ||
@@ -803,7 +809,7 @@ function createUpdater(options) {
           downloaded = await prepareRelease(selectedRelease, downloadProgress);
         } catch (downloadError) {
           // 半通网络（api.github.com 可达、github.com 下载域不可达）下检查走 API 成功、
-          // 下载必然失败：同版本转官方镜像行重试一次（specs/github-mirror-fallback.md）。
+          // 下载必然失败：同版本转官方镜像行重试一次。
           // 仅 GitHub 渠道（GitCode 渠道下载的就是镜像域资产，超时重试同源即可，转镜像行
           // 反而过不了提交复核）且注册仓库为官方上游（fork 渠道不静默换装官方字节）；
           // 镜像缺该版本或非网络类失败则如实报原错。后续安装分支按 mirror 标记走镜像链。
@@ -831,7 +837,7 @@ function createUpdater(options) {
         if (selectedRelease.catalogSha256 !== undefined && downloaded.manifest.asset.sha256 !== selectedRelease.catalogSha256) throw new Error("发布 manifest 与渠道清单的 SHA256 不一致");
         state.progress = { stage: "verify" }; publish();
         if (selectedRelease.mirror === true) {
-          // 镜像回退安装（specs/github-mirror-fallback.md）：宿主 plugins install 在缓存清单
+          // 镜像回退安装：宿主 plugins install 在缓存清单
           // 存在时不联网拉取、按 entry.source.url 下载并 sha256 校验（引擎 install 链实证）。
           // 把本插件 entry 指向官方镜像同版本资产（与 GitHub Release 同产物同 sha256），
           // 安装结束原子恢复原清单；版本源是刚下载校验过的 manifest，不走 GitHub 清单
@@ -913,11 +919,12 @@ function createUpdater(options) {
   async function recordRestart(report) {
     if (report.restartRecorded === true) return;
     const changed = Array.isArray(report.changed) ? report.changed : [];
-    // 与 overlay_install.py 的 cold_files 保持同款（两处清单不许漂移）：
-    // 常冷 8 项 + hot_reload:false 时追加 overlay.js/zusage.py/mobile-relay.cjs。
-    const cold = changed.filter((f) => f === "inject-main.cjs" || f === "plugin-updater.cjs" || f === "plugin-release.cjs" || f === "plugin-storage.cjs" || f === "quota-client.cjs"
-      || f === "model-puller.cjs" || f === "engine-patch.cjs" || f === "sysmon-client.cjs"
-      || ((readConfig(configFile) || {}).hot_reload === false && (f === "overlay.js" || f === "zusage.py" || f === "mobile-relay.cjs")));
+    // 与 overlay_install.py 的 cold_files 保持同款（两处清单不许漂移，sync_plugin.check_manifests 分别核对两个集合）：
+    // 冷文件（含热主模块：旧 loader 上只能重启）+ hot_reload:false 时追加 overlay.js/zusage.py/mobile-relay.cjs/fastfetch-manager.cjs。
+    // main-supervisor.cjs 真冷；domain-*.cjs 与热主模块同款：同步时照记，热换确认加载后才销账。
+    const cold = changed.filter((f) => f === "inject-main.cjs" || f === "main-supervisor.cjs" || f === "domain-git.cjs" || f === "domain-turn-text.cjs" || f === "domain-release-notes.cjs" || f === "domain-usage-detail.cjs" || f === "domain-project-icons.cjs" || f === "domain-market-settings.cjs" || f === "domain-resmon.cjs" || f === "domain-enhance.cjs" || f === "domain-quota-detail.cjs" || f === "domain-settings.cjs" || f === "domain-sysmon.cjs" || f === "domain-supporters.cjs" || f === "domain-stats-pump.cjs" || f === "domain-performance.cjs" || f === "account-core.cjs" || f === "account-quota.cjs" || f === "account-remote.cjs" || f === "plugin-updater.cjs" || f === "plugin-release.cjs" || f === "plugin-storage.cjs" || f === "quota-client.cjs"
+      || f === "model-puller.cjs" || f === "engine-patch.cjs" || f === "sysmon-client.cjs" || f === "python-runtime.cjs" || f === "pet-library.cjs"
+      || ((readConfig(configFile) || {}).hot_reload === false && (f === "overlay.js" || f === "zusage.py" || f === "mobile-relay.cjs" || f === "fastfetch-manager.cjs")));
     if (!cold.length) return;
     const hashes = {};
     for (const name of cold) {
