@@ -92,12 +92,12 @@
       "name": "video-agent-kit",
       "source": "./plugins/video-agent-kit",
       "requiresPaidPlan": true,
-      "description": "自动化视频剪辑工具包: 标准云端语音转录与合成、完整视频抽帧理解、局部复看、时间线、预览渲染、QC 和 TTS。",
+      "description": "一体化视频插件：视频理解与检索研究、剪辑、字幕、口播精简、电影解说与足球/篮球/英雄联盟赛事解说、单集与连续剧视频创作、人物替换，以及从录屏复刻网站/游戏/全栈应用；语音识别、配音与生成服务均通过已登录的 ZCode 账号调用 ZCode ToolHub，全部能力共享一套媒体工具与证据。",
       "description_i18n": {
-        "en": "Automated video editing toolkit: standard cloud speech transcription and synthesis, full video frame extraction and understanding, local re-inspection, timeline, preview rendering, QC, and TTS.",
-        "zh-CN": "自动化视频剪辑工具包: 标准云端语音转录与合成、完整视频抽帧理解、局部复看、时间线、预览渲染、QC 和 TTS。"
+        "en": "Unified video plugin: understanding and research, editing, subtitles, talking-head condensing, narrated movie and soccer/basketball/LoL match recaps, standalone and serial video creation, person replacement, and replicating websites/games/full-stack apps from screen recordings; speech recognition, voiceover and generation run through ZCode ToolHub on the signed-in ZCode account, and every capability shares one set of media tools and evidence.",
+        "zh-CN": "一体化视频插件：视频理解与检索研究、剪辑、字幕、口播精简、电影解说与足球/篮球/英雄联盟赛事解说、单集与连续剧视频创作、人物替换，以及从录屏复刻网站/游戏/全栈应用；语音识别、配音与生成服务均通过已登录的 ZCode 账号调用 ZCode ToolHub，全部能力共享一套媒体工具与证据。"
       },
-      "version": "0.4.3",
+      "version": "0.5.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -107,31 +107,14 @@
       "keywords": [
         "video-editing",
         "video-agent",
-        "visual-inspection",
+        "video-understanding",
+        "subtitles",
+        "tts",
+        "movie-recap",
+        "video-creation",
+        "video2code",
         "timeline",
         "ffmpeg"
-      ]
-    },
-    {
-      "name": "video2code",
-      "source": "./plugins/video2code",
-      "description": "基于 ZCode 内置 Browser Use WebView 录制 WebM 并用 ffmpeg 转成 MP4/URL 复刻；无需 Playwright 或外部 Chromium",
-      "description_i18n": {
-        "en": "Records WebM through ZCode's built-in Browser Use WebView and converts it to MP4 with ffmpeg for video/URL replication; no Playwright or external Chromium required.",
-        "zh-CN": "基于 ZCode 内置 Browser Use WebView 录制 WebM 并用 ffmpeg 转成 MP4/URL 复刻；无需 Playwright 或外部 Chromium"
-      },
-      "version": "0.6.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/video2code/icon.png",
-      "category": "productivity",
-      "keywords": [
-        "video2code",
-        "replication",
-        "webapp",
-        "motion"
       ]
     },
     {
@@ -167,295 +150,6 @@
           "到目前为止试过哪些方向？被丢弃的那些为什么被丢弃？"
         ]
       }
-    },
-    {
-      "name": "accounting-and-reporting",
-      "source": "./plugins/accounting-and-reporting",
-      "displayName": "核算与报告",
-      "displayName_i18n": {
-        "en": "Accounting & Reporting",
-        "zh-CN": "核算与报告"
-      },
-      "description": "Accounting close and statutory reporting off the company's own ledger: month-end close checks, ledger reconciliation to transaction-level root cause, account mapping for consolidation, and statutory statements delivered as review-ready drafts",
-      "description_i18n": {
-        "en": "Accounting close and statutory reporting off the company's own ledger: month-end close checks, ledger reconciliation to transaction-level root cause, account mapping for consolidation, and statutory statements delivered as review-ready drafts",
-        "zh-CN": "【企业财务】核算与报告:月结关账检查与阻断项、总账与明细账勾稽及交易级差异归因、科目映射与重分类、内部管理报表编制、三表勾稽复核"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/accounting-reporting/icon.png",
-      "category": "finance",
-      "keywords": [
-        "accounting",
-        "month-end-close",
-        "reconciliation",
-        "statutory-reporting",
-        "consolidation"
-      ]
-    },
-    {
-      "name": "assess-credit",
-      "source": "./plugins/assess-credit",
-      "displayName": "固收研究",
-      "displayName_i18n": {
-        "en": "Fixed Income & Credit",
-        "zh-CN": "固收研究"
-      },
-      "requiresPaidPlan": true,
-      "description": "Fixed-income and credit research: bond profiles with valuation and duration/convexity/spread, issuer credit assessment, yield-curve and credit-spread analysis, and credit-risk watchlists for onshore bonds",
-      "description_i18n": {
-        "en": "Fixed-income and credit research: bond profiles with valuation and duration/convexity/spread, issuer credit assessment, yield-curve and credit-spread analysis, and credit-risk watchlists for onshore bonds",
-        "zh-CN": "【二级市场】固收研究:债券档案与估值、发行主体信用、收益率曲线与信用利差、信用风险跟踪"
-      },
-      "version": "0.1.2",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/fixed-income-research/icon.png",
-      "category": "finance",
-      "keywords": [
-        "fixed-income",
-        "credit-research",
-        "bonds",
-        "yield-curve",
-        "credit-spread"
-      ]
-    },
-    {
-      "name": "find-clients",
-      "source": "./plugins/find-clients",
-      "displayName": "对公获客",
-      "displayName_i18n": {
-        "en": "Corporate Client Acquisition",
-        "zh-CN": "对公获客"
-      },
-      "requiresPaidPlan": true,
-      "description": "Corporate-banking client acquisition: prospect screening by region, industry chain, park and cluster, business-opportunity scanning, and full client portraits combining registry, relationships, opportunity signals and risk",
-      "description_i18n": {
-        "en": "Corporate-banking client acquisition: prospect screening by region, industry chain, park and cluster, business-opportunity scanning, and full client portraits combining registry, relationships, opportunity signals and risk",
-        "zh-CN": "【一级市场与银行】对公营销:按区域/产业链/园区筛选目标客户、园区与集群扫描、商机线索、客户全景画像"
-      },
-      "version": "0.1.2",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/corporate-client-acquisition/icon.png",
-      "category": "finance",
-      "keywords": [
-        "corporate-banking",
-        "prospecting",
-        "client-acquisition",
-        "industry-chain",
-        "kyc"
-      ]
-    },
-    {
-      "name": "model-deals",
-      "source": "./plugins/model-deals",
-      "displayName": "交易测算",
-      "displayName_i18n": {
-        "en": "Deal Modeling",
-        "zh-CN": "交易测算"
-      },
-      "requiresPaidPlan": true,
-      "description": "Transaction structuring and modeling: accretion/dilution analysis, sources and uses with pro-forma capital structure, precedent-transaction comps, and capital-raise dilution modeling for M&A, IPO, placements, and rights issues",
-      "description_i18n": {
-        "en": "Transaction structuring and modeling: accretion/dilution analysis, sources and uses with pro-forma capital structure, precedent-transaction comps, and capital-raise dilution modeling for M&A, IPO, placements, and rights issues",
-        "zh-CN": "【一级市场与银行】交易测算:并购增厚/摊薄、资金来源与用途及形式资本结构、可比交易、募投与摊薄"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/trade-calculator/icon.png",
-      "category": "finance",
-      "keywords": [
-        "m-and-a",
-        "deal-modeling",
-        "accretion-dilution",
-        "ipo",
-        "capital-structure"
-      ]
-    },
-    {
-      "name": "pick-funds",
-      "source": "./plugins/pick-funds",
-      "displayName": "基金研究",
-      "displayName_i18n": {
-        "en": "Fund Research",
-        "zh-CN": "基金研究"
-      },
-      "requiresPaidPlan": true,
-      "description": "Fund and fund-manager research: multi-criteria fund screening, fund and manager profiles, holdings and style analysis, and shortlist comparisons for funds, ETFs, and LOFs",
-      "description_i18n": {
-        "en": "Fund and fund-manager research: multi-criteria fund screening, fund and manager profiles, holdings and style analysis, and shortlist comparisons for funds, ETFs, and LOFs",
-        "zh-CN": "【二级市场】基金选品:多条件筛选、基金与经理画像、持仓风格与重合度分析"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/fund-research/icon.png",
-      "category": "finance",
-      "keywords": [
-        "funds",
-        "etf",
-        "fund-screening",
-        "manager-research",
-        "holdings-analysis"
-      ]
-    },
-    {
-      "name": "read-macro",
-      "source": "./plugins/read-macro",
-      "displayName": "宏观策略",
-      "displayName_i18n": {
-        "en": "Macro & Strategy",
-        "zh-CN": "宏观策略"
-      },
-      "requiresPaidPlan": true,
-      "description": "Top-down macro and strategy work: macro dashboards across growth/inflation/liquidity/credit, index valuation percentiles and earnings attribution, cross-asset allocation views, and policy and industrial-plan tracking",
-      "description_i18n": {
-        "en": "Top-down macro and strategy work: macro dashboards across growth/inflation/liquidity/credit, index valuation percentiles and earnings attribution, cross-asset allocation views, and policy and industrial-plan tracking",
-        "zh-CN": "【二级市场】自上而下:宏观仪表盘、指数估值分位与盈利归因、大类资产配置观点、政策与产业规划跟踪"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/macro-strategy/icon.png",
-      "category": "finance",
-      "keywords": [
-        "macro",
-        "strategy",
-        "asset-allocation",
-        "index-valuation",
-        "policy-tracking"
-      ]
-    },
-    {
-      "name": "run-fpa",
-      "source": "./plugins/run-fpa",
-      "displayName": "经营分析",
-      "displayName_i18n": {
-        "en": "Corporate FP&A",
-        "zh-CN": "经营分析"
-      },
-      "requiresPaidPlan": true,
-      "description": "Corporate finance and FP&A: management reporting off a closed ledger, rolling cash-flow forecasts, budget-versus-actual variance analysis, scenario and break-even analysis, and peer benchmarking against listed comparables",
-      "description_i18n": {
-        "en": "Corporate finance and FP&A: management reporting off a closed ledger, rolling cash-flow forecasts, budget-versus-actual variance analysis, scenario and break-even analysis, and peer benchmarking against listed comparables",
-        "zh-CN": "【企业财务】财务部与FP&A:管理报表、13周滚动现金流预测、预算差异分析、情景与盈亏平衡、投入决策测算、上市同业对标"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/business-analysis/icon.png",
-      "category": "finance",
-      "keywords": [
-        "fpa",
-        "corporate-finance",
-        "budgeting",
-        "cash-forecast",
-        "management-reporting"
-      ]
-    },
-    {
-      "name": "vet-companies",
-      "source": "./plugins/vet-companies",
-      "displayName": "企业尽调",
-      "displayName_i18n": {
-        "en": "Company Due Diligence",
-        "zh-CN": "企业尽调"
-      },
-      "requiresPaidPlan": true,
-      "description": "Counterparty and company due diligence: structured DD reports, related-party and supply-chain mapping, and risk scans (litigation, dishonesty records, pledges, penalties) for Chinese enterprises",
-      "description_i18n": {
-        "en": "Counterparty and company due diligence: structured DD reports, related-party and supply-chain mapping, and risk scans (litigation, dishonesty records, pledges, penalties) for Chinese enterprises",
-        "zh-CN": "【一级市场与银行】企业排查:尽调报告、关联方与供应链图谱、失信涉诉质押风险快扫"
-      },
-      "version": "0.1.2",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/corporate-due-diligence/icon.png",
-      "category": "finance",
-      "keywords": [
-        "due-diligence",
-        "kyc",
-        "risk-screening",
-        "related-parties",
-        "counterparty"
-      ]
-    },
-    {
-      "name": "watch-positions",
-      "source": "./plugins/watch-positions",
-      "displayName": "持仓跟踪",
-      "displayName_i18n": {
-        "en": "Position Monitoring",
-        "zh-CN": "持仓跟踪"
-      },
-      "requiresPaidPlan": true,
-      "description": "Watchlist and portfolio monitoring: after-close recaps, position event alerts (announcements, pledges, lockup expiries), and intraday move attribution for A/H/US names",
-      "description_i18n": {
-        "en": "Watchlist and portfolio monitoring: after-close recaps, position event alerts (announcements, pledges, lockup expiries), and intraday move attribution for A/H/US names",
-        "zh-CN": "【二级市场】持仓跟踪:自选股清单、带异动归因的盘后复盘、持仓事件分级提醒"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/portfolio-tracking/icon.png",
-      "category": "finance",
-      "keywords": [
-        "portfolio-monitoring",
-        "watchlist",
-        "market-recap",
-        "event-alerts",
-        "attribution"
-      ]
-    },
-    {
-      "name": "write-research",
-      "source": "./plugins/write-research",
-      "displayName": "权益研究",
-      "displayName_i18n": {
-        "en": "Equity Research",
-        "zh-CN": "权益研究"
-      },
-      "requiresPaidPlan": true,
-      "description": "End-to-end investment research reports, sector analysis, earnings updates, and valuation models",
-      "description_i18n": {
-        "en": "End-to-end investment research reports, sector analysis, earnings updates, and valuation models",
-        "zh-CN": "【二级市场】研究产出:深度研报、行业分析、财报点评、DCF/LBO/三表估值模型"
-      },
-      "version": "0.1.1",
-      "author": {
-        "name": "Z.ai",
-        "url": "https://z.ai"
-      },
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/equity-research/icon.png",
-      "category": "finance",
-      "keywords": [
-        "equity-research",
-        "valuation",
-        "dcf",
-        "lbo",
-        "earnings"
-      ]
     },
     {
       "name": "gitlab",
@@ -644,7 +338,7 @@
         "en": "MCP services for RoyalFlush iFinD stock, global stock, index, fund, and bond data.",
         "zh-CN": "同花顺股票、海外股票、指数、基金与债券数据 MCP 服务。"
       },
-      "version": "0.1.0",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -660,18 +354,19 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/hexin",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hexin/icon.png"
     },
     {
       "name": "wind",
-      "description": "MCP services for Wind stock, global stock, index, fund, bond, economic, and document data.",
+      "description": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
       "description_i18n": {
-        "en": "MCP services for Wind stock, global stock, index, fund, bond, economic, and document data.",
-        "zh-CN": "万得股票、海外股票、指数、基金、债券、宏观经济与公告研报数据 MCP 服务。"
+        "en": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
+        "zh-CN": "万得股票、指数、基金、债券、宏观经济、公告研报与分析指标 MCP 服务。"
       },
-      "version": "0.1.0",
+      "version": "0.2.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -687,6 +382,7 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/wind",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wind/icon.png"
@@ -698,7 +394,7 @@
         "en": "MCP service for Tianyancha company information queries.",
         "zh-CN": "天眼查企业信息查询 MCP 服务。"
       },
-      "version": "0.1.0",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -714,18 +410,85 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tianyancha/icon.png"
     },
     {
-      "name": "finance-search",
-      "description": "MCP services for SEC EDGAR filing search and financial web and news search.",
+      "name": "sec-search",
+      "description": "MCP service for SEC EDGAR filing search and public-company disclosures.",
       "description_i18n": {
-        "en": "MCP services for SEC EDGAR filing search and financial web and news search.",
-        "zh-CN": "SEC EDGAR 文件检索与财经网页、新闻搜索 MCP 服务。"
+        "en": "MCP service for SEC EDGAR filing search and public-company disclosures.",
+        "zh-CN": "SEC EDGAR 美股申报文件与上市公司披露检索 MCP 服务。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "sec-search",
+        "sec",
+        "edgar",
+        "finance",
+        "mcp"
+      ],
+      "displayName": "SEC",
+      "displayName_i18n": {
+        "en": "SEC",
+        "zh-CN": "SEC"
+      },
+      "requiresPaidPlan": true,
+      "regions": ["cn"],
+      "source": "./plugins/sec-search",
+      "category": "finance",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
+    },
+    {
+      "name": "finance",
+      "source": "./plugins/finance",
+      "displayName": "Finance",
+      "displayName_i18n": {
+        "en": "Finance",
+        "zh-CN": "金融分析"
+      },
+      "description": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
+      "description_i18n": {
+        "en": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
+        "zh-CN": "金融研究与建模：11 个 Skill、五类独立数据源，以及查询来源的本地保存与回读。"
+      },
+      "version": "0.4.3",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "finance",
+        "research",
+        "modeling",
+        "sources"
+      ],
+      "dependencies": [
+        "hexin",
+        "wind",
+        "tianyancha",
+        "sec-search",
+        "finance-search"
+      ],
+      "category": "finance",
+      "requiresPaidPlan": true,
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance/icon.png"
+    },
+    {
+      "name": "finance-search",
+      "description": "MCP service for financial web, news, and research-material search.",
+      "description_i18n": {
+        "en": "MCP service for financial web, news, and research-material search.",
+        "zh-CN": "金融网页、新闻与研究材料的垂直搜索 MCP 服务。"
+      },
+      "version": "0.2.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -733,14 +496,16 @@
       "keywords": [
         "finance-search",
         "finance",
+        "search",
         "mcp"
       ],
-      "displayName": "金融聚合搜索",
+      "displayName": "金融垂搜",
       "displayName_i18n": {
-        "en": "Financial Aggregated Search",
-        "zh-CN": "金融聚合搜索"
+        "en": "Financial Search",
+        "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
+      "regions": ["cn"],
       "source": "./plugins/finance-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance-search/icon.png"
@@ -1402,7 +1167,7 @@
     },
     {
       "name": "unity",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/unity/icon.png",
       "description": "Build game scenes in Unity, edit objects and assets, write C# scripts, and run and debug gameplay prototypes.",
       "description_i18n": {
@@ -1459,7 +1224,7 @@
         "en": "Official ZCode image generation: create an image from text, or edit one reference image, and save it to the workspace.",
         "zh-CN": "ZCode 官方生图：用文字生成图片，或按一张参考图改图，结果保存到工作区。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1487,7 +1252,7 @@
         "en": "Official ZCode video generation: create a short video from text, reference media, or first/last frames, and save it to the workspace.",
         "zh-CN": "ZCode 官方视频生成：用文字生成短视频，或按参考素材、首尾帧生成，结果保存到工作区。"
       },
-      "version": "0.2.0",
+      "version": "0.3.0",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1499,6 +1264,435 @@
         "image-to-video",
         "mcp"
       ]
+    },
+    {
+      "name": "happyhorse-video",
+      "source": "./plugins/happyhorse-video",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/happyhorse-video/icon.png",
+      "requiresPaidPlan": true,
+      "displayName": "HappyHorse",
+      "displayName_i18n": {
+        "en": "HappyHorse",
+        "zh-CN": "HappyHorse"
+      },
+      "description": "根据文字或参考图片生成视频，适合制作广告、社媒短片和创意视频。",
+      "description_i18n": {
+        "en": "Generate videos from text or reference images. Create ads, social clips, and creative videos.",
+        "zh-CN": "根据文字或参考图片生成视频，适合制作广告、社媒短片和创意视频。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "category": "utilities",
+      "keywords": [
+        "happyhorse",
+        "video-generation",
+        "text-to-video",
+        "image-to-video",
+        "mcp"
+      ]
+    },
+    {
+      "name": "rfauto",
+      "source": "./external_plugins/rfauto",
+      "displayName": "RFAuto",
+      "description": "把 RFAuto 射频/微波 EDA 框架接入 ZCode 会话：提供 208 个 MCP 工具（器件综合、仿真作业、质量门、结果判读），另附一个判读裁判 agent 和 7 张器件技能卡。所有物理数字都出自 RFAuto 确定性内核与求解器，不由模型生成。",
+      "description_i18n": {
+        "en": "Drive the RFAuto RF/microwave EDA framework from any ZCode session: 208 deterministic MCP tools covering device synthesis, simulation jobs, quality gates, and result verdicts, plus a judge agent and device skill cards. Every physical number comes from the RFAuto deterministic kernel and solvers, never from the model.",
+        "zh-CN": "把 RFAuto 射频/微波 EDA 框架接入 ZCode 会话：提供 208 个 MCP 工具（器件综合、仿真作业、质量门、结果判读），另附一个判读裁判 agent 和 7 张器件技能卡。所有物理数字都出自 RFAuto 确定性内核与求解器，不由模型生成。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "geer1895",
+        "url": "https://github.com/geer1895"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "rf",
+        "microwave",
+        "eda",
+        "hfss",
+        "openems",
+        "simulation",
+        "mcp",
+        "s-parameters",
+        "touchstone",
+        "RFAuto"
+      ],
+      "homepage": "https://github.com/geer1895/rfauto",
+      "repository": "https://github.com/geer1895/rfauto",
+      "license": "GPL-3.0-only",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/rfauto/icon.png"
+    },
+    {
+      "name": "hyper3d-3d",
+      "source": "./plugins/hyper3d-3d",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-3d/icon.png",
+      "requiresPaidPlan": true,
+      "displayName": "Hyper3D",
+      "displayName_i18n": {
+        "en": "Hyper3D",
+        "zh-CN": "Hyper3D"
+      },
+      "description": "根据文字或参考图片生成 3D 模型，支持低模（Smart Low Poly）、重新贴图、骨骼绑定和预设动画，适合制作角色、道具和 3D 展示素材。",
+      "description_i18n": {
+        "en": "Generate 3D models from text or reference images, create Smart Low Poly models, retexture existing models, and add rigs and preset animations for characters, props, and 3D presentations.",
+        "zh-CN": "根据文字或参考图片生成 3D 模型，支持低模（Smart Low Poly）、重新贴图、骨骼绑定和预设动画，适合制作角色、道具和 3D 展示素材。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "category": "游戏/3D",
+      "keywords": [
+        "hyper3d",
+        "3d",
+        "text-to-3d",
+        "image-to-3d",
+        "texturing",
+        "rigging",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Generate a 3D model of a small wooden treasure chest and save it as GLB",
+        "Turn assets/hero.png into a 3D character in T-pose, then rig it with a walking animation",
+        "Retexture https://example.com/knight.glb with silver armor using assets/armor-ref.png"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "生成一个小木头宝箱的 3D 模型，保存成 GLB",
+          "把 assets/hero.png 做成 T 姿势的 3D 角色，再绑骨并加一个走路动画",
+          "用 assets/armor-ref.png 给 https://example.com/knight.glb 重新贴一套银色盔甲"
+        ]
+      }
+    },
+    {
+      "name": "meshy-3d",
+      "source": "./plugins/meshy-3d",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/meshy-3d/icon.png",
+      "requiresPaidPlan": true,
+      "displayName": "Meshy",
+      "displayName_i18n": {
+        "en": "Meshy",
+        "zh-CN": "Meshy"
+      },
+      "description": "根据文字或图片生成 3D 模型，支持贴图、减面、格式转换、人形角色绑骨与预设动画，适合制作游戏资产和 3D 展示素材。",
+      "description_i18n": {
+        "en": "Generate 3D models from text or images, with texturing, mesh simplification, format conversion, humanoid rigging, and preset animations.",
+        "zh-CN": "根据文字或图片生成 3D 模型，支持贴图、减面、格式转换、人形角色绑骨与预设动画，适合制作游戏资产和 3D 展示素材。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "category": "游戏/3D",
+      "keywords": [
+        "meshy",
+        "3d",
+        "text-to-3d",
+        "image-to-3d",
+        "retexture",
+        "remesh",
+        "rigging",
+        "animation",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Generate a 3D cartoon knight in A-pose and texture it with silver armor and a red cape",
+        "Turn assets/robot.png into a 3D model and export it as FBX",
+        "Remesh the knight, rig it, and make it wave and walk"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "生成一个 A-pose 的卡通骑士 3D 模型，再贴上银色盔甲和红披风",
+          "把 assets/robot.png 做成 3D 模型，导出 FBX",
+          "给骑士减面后绑骨，让它挥手和走路"
+        ]
+      }
+    },
+    {
+      "name": "hi3d-3d",
+      "source": "./plugins/hi3d-3d",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hi3d-3d/icon.png",
+      "requiresPaidPlan": true,
+      "displayName": "Hi3D",
+      "displayName_i18n": {
+        "en": "Hi3D",
+        "zh-CN": "Hi3D"
+      },
+      "description": "将单张或多视角图片转换为 3D 模型，支持贴图和模型拆件，便于继续编辑或制作 3D 资产。",
+      "description_i18n": {
+        "en": "Turn single or multi-view images into 3D models, add textures, and split models into parts for further editing and asset creation.",
+        "zh-CN": "将单张或多视角图片转换为 3D 模型，支持贴图和模型拆件，便于继续编辑或制作 3D 资产。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "category": "游戏/3D",
+      "keywords": [
+        "hi3d",
+        "3d",
+        "image-to-3d",
+        "texturing",
+        "model-splitting",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Turn assets/robot.png into a 3D model in glb format",
+        "Generate a 3D model from these front and left views, geometry only",
+        "Split the model from the last Hi3D task into character parts"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "把 assets/robot.png 生成一个 glb 格式的 3D 模型",
+          "用这两张正面和左侧视角图生成一个白模",
+          "把上一个 Hi3D 任务生成的模型按角色拆分成部件"
+        ]
+      }
+    },
+    {
+      "name": "jianwei",
+      "description": "Search company and bond announcements and IPO review records in Jianwei Data.",
+      "description_i18n": {
+        "en": "Search company and bond announcements and IPO review records in Jianwei Data.",
+        "zh-CN": "检索见微数据的上市公司与债券公告，以及 IPO 审核记录。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "finance",
+        "disclosures",
+        "mcp"
+      ],
+      "displayName": "见微数据",
+      "displayName_i18n": {
+        "en": "Jianwei Data",
+        "zh-CN": "见微数据"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/jianwei",
+      "category": "finance",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/jianwei/icon.png"
+    },
+    {
+      "name": "pkulaw",
+      "description": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+      "description_i18n": {
+        "en": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+        "zh-CN": "使用北大法宝检索法规、条文与案例，核对法律引用。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "laws",
+        "cases",
+        "mcp"
+      ],
+      "displayName": "北大法宝",
+      "displayName_i18n": {
+        "en": "PKULaw",
+        "zh-CN": "北大法宝"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/pkulaw",
+      "category": "legal",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pkulaw/icon.png"
+    },
+    {
+      "name": "fatianshi",
+      "description": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+      "description_i18n": {
+        "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+        "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "contracts",
+        "mcp"
+      ],
+      "displayName": "法天使",
+      "displayName_i18n": {
+        "en": "FaTianShi",
+        "zh-CN": "法天使"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/fatianshi",
+      "category": "legal",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/fatianshi/icon.png"
+    },
+    {
+      "name": "yuandian",
+      "description": "Search Chinese laws and case documents in YuanDian.",
+      "description_i18n": {
+        "en": "Search Chinese laws and case documents in YuanDian.",
+        "zh-CN": "使用法律元典检索法律法规与案例文书。"
+      },
+      "version": "0.1.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "keywords": [
+        "legal",
+        "laws",
+        "cases",
+        "mcp"
+      ],
+      "displayName": "法律元典",
+      "displayName_i18n": {
+        "en": "YuanDian",
+        "zh-CN": "法律元典"
+      },
+      "requiresPaidPlan": true,
+      "source": "./plugins/yuandian",
+      "category": "legal",
+      "regions": [
+        "cn"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/yuandian/icon.png"
+    },
+    {
+      "name": "legal",
+      "source": "./plugins/legal",
+      "displayName": "Legal",
+      "displayName_i18n": {
+        "en": "Legal",
+        "zh-CN": "法律"
+      },
+      "description": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+      "description_i18n": {
+        "en": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+        "zh-CN": "统一法律工作流：23 个法律技能、7 个国内商业法律数据库插件、美/欧/日/港 4 个官方法源，以及检索原文自动本地保存。"
+      },
+      "version": "0.4.1",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "law",
+        "contract",
+        "global",
+        "legal research",
+        "法律",
+        "法务",
+        "合同审查"
+      ],
+      "dependencies": [
+        "yuandian",
+        "pkulaw",
+        "fatianshi",
+        "jianwei",
+        "tianyancha",
+        "zhihuiya",
+        "mozlen"
+      ],
+      "requiresPaidPlan": true,
+      "regions": [
+        "cn"
+      ],
+      "category": "legal",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/legal/icon.png"
+    },
+    {
+      "name": "mozlen",
+      "source": "./plugins/mozlen",
+      "description": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+      "description_i18n": {
+        "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+        "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "trademark",
+        "ip",
+        "mozlen",
+        "mcp",
+        "商标",
+        "摩知轮"
+      ],
+      "category": "legal",
+      "displayName": "摩知轮",
+      "displayName_i18n": {
+        "en": "Mozlen Trademark",
+        "zh-CN": "摩知轮"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/mozlen/icon.png",
+      "regions": [
+        "cn"
+      ],
+      "requiresPaidPlan": true
+    },
+    {
+      "name": "zhihuiya",
+      "source": "./plugins/zhihuiya",
+      "description": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+      "description_i18n": {
+        "en": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+        "zh-CN": "通过 ZCode ToolHub 接入智慧芽全球专利检索、专利价值与诉讼分析、技术全景及无形资产数据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "legal",
+        "patent",
+        "ip",
+        "zhihuiya",
+        "patsnap",
+        "mcp",
+        "专利",
+        "智慧芽"
+      ],
+      "category": "legal",
+      "displayName": "智慧芽",
+      "displayName_i18n": {
+        "en": "PatSnap (Zhihuiya)",
+        "zh-CN": "智慧芽"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zhihuiya/icon.png",
+      "regions": [
+        "cn"
+      ],
+      "requiresPaidPlan": true
     }
   ]
 }

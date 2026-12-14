@@ -1720,6 +1720,16 @@
     "sha256": "7666ace0b6a6432b821ff7969d3ba751e07e8ef82c16bcd577789fafd3b05eac"
   },
   {
+    "name": "sec-search",
+    "icon": "sec-search/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/sec-search/icon.svg: a white filing document with SEC lettering on a navy background; not the SEC agency seal.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "f68b6c9a3949dd5c95688eefbeb05085e004d3a81a72a3e9eb085f49f13a75a0",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
     "name": "semgrep",
     "icon": "semgrep/icon.png",
     "source": "https://github.com/semgrep.png?size=512",
@@ -2131,26 +2141,10 @@
     "sha256": "8613b1dc383a3b6090a8a81aefc13f4867667fbf1902dc35471f8d554e69a1cd"
   },
   {
-    "name": "accounting-reporting",
-    "icon": "accounting-reporting/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "69cc0bfcddbbe89f145c380a154df115746c756ac3249e63404d994b9dbfbe2c",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
     "name": "blender",
     "icon": "blender/icon.png",
     "source": "https://github.com/simple-icons/simple-icons/blob/develop/icons/blender.svg",
     "sha256": "b935582da3c2fc273637d32d9ca770d3ee3f8e10b1bf879b38412404e759ee66",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "business-analysis",
-    "icon": "business-analysis/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "9974d0240ab11625d3143996e3e1be92bceebb14375715943946c8d6b5b2abcf",
     "mimeType": "image/png",
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
@@ -2163,34 +2157,10 @@
     "transformation": "Solid background, 512x512 PNG; no baked corner radius; mark scaled to 78%"
   },
   {
-    "name": "corporate-client-acquisition",
-    "icon": "corporate-client-acquisition/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "f85803b32716af29ea4e26dc16479137d484bc3919139dd3162ba1f3745f5883",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "corporate-due-diligence",
-    "icon": "corporate-due-diligence/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "d78a3a12ef4b2ba9770959a75208e14bb6b32a6b60905da72f4952c84e7c1885",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
     "name": "documents",
     "icon": "documents/icon.png",
     "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
     "sha256": "f60ed2375ac3c91483c03f7cdba5af2841975e2772db13310bb0eae6d954788b",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "equity-research",
-    "icon": "equity-research/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "e0ea2767b44d6cb32fc94b0f13b6f335436255993ae8dfeea79bba8fc9a26a0d",
     "mimeType": "image/png",
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
@@ -2203,28 +2173,24 @@
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
+    "name": "finance",
+    "icon": "finance/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/finance/icon.svg: a white trend line over three pale blue columns on an indigo background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a500075bff52c45a48ecc1400f0e0638c52d7dd38e5ebc49ef1f89465c303cb9",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
     "name": "finance-search",
     "icon": "finance-search/icon.png",
-    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/finance-search/icon.png",
-    "sha256": "4e7ed7ea4d203ff11795ed7ef6b4ccac1c3ea1df6776f64afdce8335813d587e",
+    "source": "Original artwork drawn for this plugin in assets/finance-search/icon.svg: white market bars inside a magnifying glass on a teal background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
     "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "fixed-income-research",
-    "icon": "fixed-income-research/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "ffa3da064a7a65405766a0ec49b79a68f3f439b5bab10f68ba76059ac5cc40d0",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "fund-research",
-    "icon": "fund-research/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "8554a5e06237ca00e696d54ebaf0689ffdbe417fa00933369d6d3863f34977f8",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+    "sha256": "f9ca72e3ba7f10c9346b8abf709e8266531f5de3cda62d4c9cb2712290dc0a23",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
   },
   {
     "name": "hexin",
@@ -2247,14 +2213,6 @@
     "icon": "image-search/icon.png",
     "source": "ZCode authored asset",
     "sha256": "dbc6a211b375ceba7b9f34319816d5c1bf69945cc0a6c1a06afa1b07e8c72bc4",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "macro-strategy",
-    "icon": "macro-strategy/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "0586456273eb349a3c90825d891231875e6793cf8a61ab1a5da639060c70bdc5",
     "mimeType": "image/png",
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
@@ -2291,14 +2249,6 @@
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
-    "name": "portfolio-tracking",
-    "icon": "portfolio-tracking/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "0a8669f33c8ecf9864efd77a4fd66525dc69d31df592e95bdab004bdfe30267d",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
     "name": "presentations",
     "icon": "presentations/icon.png",
     "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
@@ -2331,26 +2281,10 @@
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
-    "name": "trade-calculator",
-    "icon": "trade-calculator/icon.png",
-    "source": "ZCode authored asset",
-    "sha256": "fdb70af1ae2a414f1e8ab5a777b82fb1e80552f1cd5a49ef14eae34ea53efc3c",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
     "name": "video-agent",
     "icon": "video-agent/icon.png",
     "source": "ZCode authored asset",
     "sha256": "4e3e23ff67a95ed0a1a077c70762181949faae2c2baa9405911692600c4a51e8",
-    "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
-  },
-  {
-    "name": "video2code",
-    "icon": "video2code/icon.png",
-    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/video2code/icon.png",
-    "sha256": "696c2fbc2c504c6e92fb383c0067e6f5ad0a6f2eb7c6c6fe38fd7f9bb519e08b",
     "mimeType": "image/png",
     "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
@@ -2575,5 +2509,115 @@
     "mimeType": "image/png",
     "sha256": "4da1173e29c7e0d7428f50c00212d5093a1fb3c2fe90ae078ae33e4b7bc85505",
     "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "rfauto",
+    "icon": "rfauto/icon.png",
+    "source": "original artwork for the rfauto plugin, generated by devtests/make_rfauto_icon.py from a geometric description of an |S11| resonance dip on a VNA graticule (no third-party material); released with the plugin under GPL-3.0-only",
+    "mimeType": "image/png",
+    "sha256": "a8095016915887061ae5191c98a5396f8b9d09fd422868f6c4ffed7436351485"
+  },
+  {
+    "name": "hyper3d-3d",
+    "icon": "hyper3d-3d/icon.png",
+    "source": "Hyper3D official brand mark, supplied by product for the ZCode official Hyper3D plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://hyper3d.ai",
+    "mimeType": "image/png",
+    "sha256": "4702164e7a74afb4997f1f12584d65cead8069ef43a67b8b83b001d0c4a238c5",
+    "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "happyhorse-video",
+    "icon": "happyhorse-video/icon.png",
+    "source": "ZCode authored asset (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "mimeType": "image/png",
+    "sha256": "cdd1312d2c4581a0b78d4e2a425e1b40b8073e22a417c47c0b257587b0d5317a",
+    "transformation": "currentColor SVG rendered as #111111 glyph at 70% on a solid white 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "meshy-3d",
+    "icon": "meshy-3d/icon.png",
+    "source": "Meshy official brand mark, supplied by product for the ZCode official Meshy plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://www.meshy.ai",
+    "mimeType": "image/png",
+    "sha256": "d40b23ef5cc3fae843fce2e26fb38122e484ca0e5207e958ae75a25c8698eb63",
+    "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "hi3d-3d",
+    "icon": "hi3d-3d/icon.png",
+    "source": "Hi3D official brand mark, supplied by product for the ZCode official Hi3D plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://www.hitem3d.ai",
+    "mimeType": "image/png",
+    "sha256": "f33c29f46a1e4f8ad8afc8989f5850d3c24129cf61feb7a1ab6293bf9358c5ce",
+    "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "fatianshi",
+    "icon": "fatianshi/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/fatianshi/icon.svg: a white contract document with checkmark seal on a teal background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "5c2c145f227bb3605fb0a5d8b6afc9c0c6728d55e7dd3f40fec87cee3bf2af4f",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "jianwei",
+    "icon": "jianwei/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/jianwei/icon.svg: a white filing ledger and magnifying lens on a deep blue background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "5777381a780f28986a5820f734249f36cbe1a7221455b003bd1bb2010f65cc18",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "legal",
+    "icon": "legal/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/legal/icon.svg: a white balance scale emblem on a deep navy background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a13b23a5c057ae5ac5b1bdc61c2027d3990f6e2a70a479fbaadfcc5212e0bd08",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "pkulaw",
+    "icon": "pkulaw/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/pkulaw/icon.svg: a white statute pillar and magnifier emblem on a crimson-burgundy background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "32a91863a6c6010f2ae4f66f0cecd927115418ebf1e2e699302d3a2d379aef9b",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "yuandian",
+    "icon": "yuandian/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/yuandian/icon.svg: a white law book and bookmark emblem on a slate-indigo background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "d5f28142a60731a0c52d921453bf771d18ad059730558fac01715190de094b91",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "mozlen",
+    "icon": "mozlen/icon.png",
+    "source": "https://www.mozlen.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "d01aaf713cbd26b0477264b3f76b516529990e1e4fe236aa007fc9c3e506203f",
+    "transformation": "Normalized to a solid 512x512 PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "zhihuiya",
+    "icon": "zhihuiya/icon.png",
+    "source": "https://www.zhihuiya.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
+    "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
   }
 ]

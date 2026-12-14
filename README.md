@@ -26,7 +26,6 @@ Use this repository to browse available plugins, install the marketplace in comp
 | [**lark-cli**](./plugins/lark-cli) | `utilities` | Lark CLI workflows for docs, sheets, Base, calendar, messaging, and other SaaS resources with guided setup and OAuth login. |
 | [**dingtalk-cli**](./plugins/dingtalk-cli) | `productivity` | DingTalk Workspace CLI workflows with OAuth/device authorization, profile checks, and optional upstream Skills. |
 | [**wecom-cli**](./plugins/wecom-cli) | `productivity` | WeCom CLI workflows for messages, docs, sheets, mail, calendar, meetings, contacts, and todos with QR authentication. |
-| [**video2code**](./plugins/video2code) | `productivity` | Replicate a webpage from a screen recording or URL: record with the built-in WebView, observe frames, scaffold a React app, and verify against the source. |
 
 ### UI plugins
 
@@ -52,24 +51,18 @@ UI plugin runtimes (`plugins/<name>/dist/` / `external_plugins/<name>/dist/`) ar
 
 ### Finance plugins
 
-Ten `finance` plugins covering the sell side, the buy side, corporate banking, and the
-corporate finance function. Each pairs one routing agent with domain skills and, except
-`accounting-and-reporting`, remote market-data MCP servers that authenticate through the
-ZCode host — no data-vendor account to configure. All of them require a paid plan except
-`accounting-and-reporting`, which works off your own ledger.
+The finance category contains five independent data-source plugins and one `finance` domain plugin. Data sources expose remote MCP tools through ZCode's existing discovery and authentication and do not depend on each other. The domain plugin depends on all five and provides 11 financial Skills, a source-capture Hook and a read-only source tool. Existing gateway routes and account access apply; no data-vendor credentials need to be configured.
 
-| Plugin | Focus | What it does |
+| Plugin | Data source | MCP services |
 | --- | --- | --- |
-| [**write-research**](./plugins/write-research) | Equity research | Earnings work, sector and thematic reports, comps, DCF / LBO / three-statement models, morning notes, integrated reports. |
-| [**read-macro**](./plugins/read-macro) | Macro & strategy | Macro state dashboard, index valuation percentiles, cross-asset views, policy and industrial-plan tracking. |
-| [**assess-credit**](./plugins/assess-credit) | Fixed income & credit | Bond profiles with valuation and risk metrics, issuer credit assessment, curve and spread analysis, credit watchlists. |
-| [**pick-funds**](./plugins/pick-funds) | Fund research | Multi-criteria fund screening, fund and manager profiles, holdings and style analysis, shortlist monitoring. |
-| [**watch-positions**](./plugins/watch-positions) | Position monitoring | Persistent watchlists, after-close recaps with move attribution, event alerts, intraday view. |
-| [**model-deals**](./plugins/model-deals) | Deal modeling | Accretion/dilution, sources and uses with pro-forma capital structure, precedent transactions, capital-raise dilution. |
-| [**vet-companies**](./plugins/vet-companies) | Company due diligence | Structured DD reports, related-party and supply-chain mapping, risk-record screens. |
-| [**find-clients**](./plugins/find-clients) | Corporate client acquisition | Prospect screening, park and cluster maps, business-opportunity signals, client portraits. |
-| [**run-fpa**](./plugins/run-fpa) | Corporate FP&A | Management reporting, rolling cash and P&L forecasts, budget variance attribution, scenarios, peer benchmarking. |
-| [**accounting-and-reporting**](./plugins/accounting-and-reporting) | Accounting & reporting | Month-end close review, ledger reconciliation to root cause, account mapping, statutory statements, three-statement tie-out. |
+| [**hexin**](./plugins/hexin) | RoyalFlush iFinD | Stock, global stock, index, fund, bond (5 services). |
+| [**wind**](./plugins/wind) | Wind | Stock, index, fund, bond, economic data, documents, and analytics (7 services). |
+| [**tianyancha**](./plugins/tianyancha) | Tianyancha | Company information (1 service). |
+| [**sec-search**](./plugins/sec-search) | SEC | EDGAR filings and disclosures (1 service). |
+| [**finance**](./plugins/finance) | Financial analysis | 11 Skills with five data-source dependencies and local source capture/readback. |
+| [**finance-search**](./plugins/finance-search) | Financial search | Financial web, news, and research-material search (1 service). |
+
+The previous ten finance workflow/expert plugins have been retired from the marketplace. Already-installed copies are not automatically uninstalled: disable or uninstall them in the plugin manager to avoid duplicate MCP registrations. Starting with the 0.2 series, `finance-search` no longer includes SEC filing search. If you used it in the 0.1 series, install `sec-search` separately to keep access.
 
 ## Marketplace categories
 
@@ -78,9 +71,10 @@ The `category` field in [`marketplace.json`](./marketplace.json) keeps discovery
 | Category | Use it for | Current plugins |
 | --- | --- | --- |
 | `developer-tools` | Development, code quality, Git, CI, and engineering workflows | `cloudbase-skills`, `mimosa`, `github`, `gitlab`, `alibaba-cloud-cli` |
-| `productivity` | Planning, knowledge work, and personal workflow automation | `video2code` |
+| `productivity` | Planning, knowledge work, and personal workflow automation | `video-agent-kit` |
 | `utilities` | General-purpose helpers that do not fit another category | `lark-cli` |
-| `finance` | Finance-domain workflows: markets, accounting, risk, and fintech integrations | `write-research`, `read-macro`, `assess-credit`, `pick-funds`, `watch-positions`, `model-deals`, `vet-companies`, `find-clients`, `run-fpa`, `accounting-and-reporting` |
+| `finance` | Financial analysis and data sources | `finance`, `hexin`, `wind`, `tianyancha`, `jianwei`, `sec-search`, `finance-search` |
+| `legal` | Legal research, drafting, and legal data sources | `legal`, `yuandian`, `pkulaw`, `fatianshi`, `zhihuiya`, `mozlen` |
 | `guides` | Documentation, learning, and reference-only plugins | — |
 | `other` | A plugin that does not fit the categories above | — |
 

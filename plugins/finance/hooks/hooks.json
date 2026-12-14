@@ -1,0 +1,36 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": [
+              "${ZCODE_PLUGIN_ROOT}/hooks/session-start.mjs"
+            ],
+            "timeoutMs": 5000,
+            "onError": "allow",
+            "statusMessage": "加载金融 Skill 指引"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(?:mcp__plugin_hexin_hexin-stock__|mcp__plugin_hexin_hexin-global-stock__|mcp__plugin_hexin_hexin-index__|mcp__plugin_hexin_hexin-fund__|mcp__plugin_hexin_hexin-bond__|mcp__plugin_wind_wind-stock__|mcp__plugin_wind_wind-index__|mcp__plugin_wind_wind-fund__|mcp__plugin_wind_wind-bond__|mcp__plugin_wind_wind-economic__|mcp__plugin_wind_wind-docs__|mcp__plugin_wind_wind-analytics__|mcp__plugin_tianyancha_tianyancha__|mcp__plugin_sec-search_sec-search__|mcp__plugin_finance-search_finance-search__)[A-Za-z0-9_.-]+$",
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": [
+              "${ZCODE_PLUGIN_ROOT}/hooks/capture-source.mjs"
+            ],
+            "timeoutMs": 10000,
+            "statusMessage": "保存金融查询来源"
+          }
+        ]
+      }
+    ]
+  }
+}

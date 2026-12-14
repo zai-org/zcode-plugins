@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 88 88" fill="none">
+  <title>摩知轮图标</title>
+  <rect width="88" height="88" fill="#3387C7"/>
+  <defs>
+    <clipPath id="left-stem">
+      <rect x="20.8" y="28.8" width="8.4" height="29.4" rx="4.2"/>
+    </clipPath>
+    <clipPath id="rising-stroke">
+      <rect x="-4.2" y="-4.2" width="16.923" height="8.4" rx="4.2" transform="translate(43.6 43.9) rotate(-31.077)"/>
+    </clipPath>
+  </defs>
+  <g stroke="#D5E6F3" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 33V54"/>
+    <path d="M25 33L43.6 43.9L50.9 39.5"/>
+    <path d="M62.4 44V54"/>
+  </g>
+  <path d="M25 33L43.6 43.9" stroke="#FEFEFE" stroke-width="8.4" stroke-linecap="round" clip-path="url(#left-stem)"/>
+  <path d="M25 33L43.6 43.9" stroke="#FEFEFE" stroke-width="8.4" stroke-linecap="round" clip-path="url(#rising-stroke)"/>
+  <circle cx="62.4" cy="33" r="4.2" fill="#FEFEFE"/>
+</svg>
