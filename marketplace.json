@@ -1511,7 +1511,7 @@
       },
       "requiresPaidPlan": true,
       "source": "./plugins/pkulaw",
-      "category": "productivity",
+      "category": "legal",
       "regions": [
         "cn"
       ],
@@ -1541,7 +1541,7 @@
       },
       "requiresPaidPlan": true,
       "source": "./plugins/fatianshi",
-      "category": "productivity",
+      "category": "legal",
       "regions": [
         "cn"
       ],
@@ -1572,7 +1572,7 @@
       },
       "requiresPaidPlan": true,
       "source": "./plugins/yuandian",
-      "category": "productivity",
+      "category": "legal",
       "regions": [
         "cn"
       ],
@@ -1620,7 +1620,7 @@
       "regions": [
         "cn"
       ],
-      "category": "productivity",
+      "category": "legal",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/legal/icon.png"
     },
     {
@@ -1646,7 +1646,7 @@
         "商标",
         "摩知轮"
       ],
-      "category": "productivity",
+      "category": "legal",
       "displayName": "摩知轮",
       "displayName_i18n": {
         "en": "Mozlen Trademark",
@@ -1682,7 +1682,7 @@
         "专利",
         "智慧芽"
       ],
-      "category": "productivity",
+      "category": "legal",
       "displayName": "智慧芽",
       "displayName_i18n": {
         "en": "PatSnap (Zhihuiya)",

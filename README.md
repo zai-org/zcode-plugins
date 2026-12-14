@@ -73,7 +73,8 @@ The `category` field in [`marketplace.json`](./marketplace.json) keeps discovery
 | `developer-tools` | Development, code quality, Git, CI, and engineering workflows | `cloudbase-skills`, `mimosa`, `github`, `gitlab`, `alibaba-cloud-cli` |
 | `productivity` | Planning, knowledge work, and personal workflow automation | `video-agent-kit` |
 | `utilities` | General-purpose helpers that do not fit another category | `lark-cli` |
-| `finance` | Financial analysis and data sources | `finance`, `hexin`, `wind`, `tianyancha`, `sec-search`, `finance-search` |
+| `finance` | Financial analysis and data sources | `finance`, `hexin`, `wind`, `tianyancha`, `jianwei`, `sec-search`, `finance-search` |
+| `legal` | Legal research, drafting, and legal data sources | `legal`, `yuandian`, `pkulaw`, `fatianshi`, `zhihuiya`, `mozlen` |
 | `guides` | Documentation, learning, and reference-only plugins | — |
 | `other` | A plugin that does not fit the categories above | — |
 

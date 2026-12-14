@@ -81,6 +81,16 @@ class LegalPluginsTest(unittest.TestCase):
             for entry in load_json(ROOT / "marketplace.json")["plugins"]
         }
 
+    def test_legal_family_sits_in_its_own_store_category(self) -> None:
+        # 商店按 marketplace.json 的 category 分组；法律这一套独占「法律」页签，
+        # 与金融共用的 jianwei / tianyancha 仍留在金融（一个插件只有一个分类）。
+        for name in ("legal", "yuandian", "pkulaw", "fatianshi", "zhihuiya", "mozlen"):
+            with self.subTest(plugin=name):
+                self.assertEqual(self.entries[name]["category"], "legal")
+        for name in ("jianwei", "tianyancha"):
+            with self.subTest(plugin=name):
+                self.assertEqual(self.entries[name]["category"], "finance")
+
     def test_domestic_data_sources_use_standard_toolhub_paths_and_cn_metadata(self) -> None:
         for name, expected in DATA_SOURCES.items():
             with self.subTest(plugin=name):
