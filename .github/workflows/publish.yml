@@ -39,6 +39,8 @@ jobs:
             .craft-cache/tools
           key: craft-${{ runner.os }}-${{ hashFiles('ui-plugins/*/upstream.json', 'ui-plugins/*/patches/**', 'ui-plugins/craft-runtime/**') }}
           restore-keys: craft-${{ runner.os }}-
+      - name: Install uv for KiCad artifact verification
+        run: python -m pip install uv==0.12.18
       - name: Build and test MCP Apps
         env:
           CRAFT_TOOLCHAIN_INSTALL: "1"
