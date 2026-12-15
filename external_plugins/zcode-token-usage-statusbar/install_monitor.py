@@ -66,7 +66,7 @@ def L(zh, en):
 
 
 def zcode_pids():
-    """ZCode 主进程 PID 集合（Windows=tasklist，macOS/Linux=pgrep）；探测命令不可用时返回 None。"""
+    """ZCode 主进程 PID 集合（Windows=tasklist，macOS/Linux=patch_install.zcode_main_pids）；探测命令不可用时返回 None。"""
     if os.name == "nt":
         try:
             r = subprocess.run(
@@ -81,15 +81,11 @@ def zcode_pids():
             if len(row) >= 2 and row[0].strip().lower() == "zcode.exe":
                 pids.add(row[1].strip())
         return pids
-    try:
-        r = subprocess.run(["pgrep", "-x", "ZCode"], capture_output=True)
-    except OSError:
-        return None
-    if r.returncode == 1:
-        return set()   # pgrep：无匹配进程
-    if r.returncode != 0:
-        return None    # pgrep 自身出错
-    return {t.strip() for t in r.stdout.decode().split() if t.strip()}
+    # macOS/Linux：探测口径只有 patch_install.zcode_main_pids 一处（pgrep 没命中再用 ps 兜底——
+    # macOS 27.2 上 pgrep 的进程表里没有正在运行的 ZCode 主进程）。与收尾、拉起用的是同一份 patch_install。
+    import patch_install as pi
+    pids = pi.zcode_main_pids()
+    return None if pids is None else {str(pid) for pid in pids}
 
 
 def zcode_pid_starts(pids):

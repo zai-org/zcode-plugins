@@ -184,6 +184,45 @@ def set_target(asar_path):
     ZCODE_EXE = zcode_exe_for(asar_path)
 
 
+def zcode_main_pids():
+    """macOS/Linux 上 ZCode 主进程的 PID 列表：没有主进程返回 []，探测不可用或自身出错返回 None。
+
+    先 `pgrep -x ZCode`，没命中再问一遍 `ps -axo pid=,comm=`（按可执行文件名精确匹配，ZCode Helper 之类不算）。
+    2026-12-14 在 macOS 27.2 上实测：ZCode 正在运行、ps 与 lsappinfo 都看得到，pgrep 的进程表里却没有它
+    （那个主进程的 argv 只有「ZCode」一个词；原因没有查出来，pgrep 看得到别的 GUI 应用）。只信 pgrep 会把
+    「在跑」判成「没跑」——macOS 自愈被 v684 守卫挡掉，安装与升级把「客户端已退出」当成已成立。
+    这台机器根本没有 ps 时只信 pgrep（它是改动前的唯一依据，不因此翻成「在跑」去等一个并不存在的退出）；
+    ps 在却没跑成或超时算探测故障，返回 None。
+    Windows 走 tasklist，不在这里。"""
+    try:
+        r = subprocess.run(["pgrep", "-x", "ZCode"], capture_output=True)
+    except OSError:
+        return None
+    if r.returncode == 0:
+        try:
+            return [int(pid) for pid in r.stdout.split()]
+        except ValueError:
+            return None
+    if r.returncode != 1:
+        return None    # pgrep 自身出错
+    try:
+        probe = subprocess.run(
+            ["ps", "-axo", "pid=,comm="], capture_output=True, text=True, errors="replace", timeout=10,
+        )
+    except FileNotFoundError:
+        return []      # 没有 ps：只信 pgrep——它是改动前的唯一依据，不因此翻成「在跑」去等一个并不存在的退出
+    except (OSError, subprocess.SubprocessError):
+        return None    # ps 在却没跑成或超时：探测故障
+    if probe.returncode != 0:
+        return None    # ps 非零退出（不认这组参数、被中断只吐了半截）：输出不可信，同样是探测故障
+    pids = []
+    for line in (probe.stdout or "").splitlines():
+        parts = line.strip().split(None, 1)
+        if len(parts) == 2 and parts[0].isdigit() and os.path.basename(parts[1].strip()) == "ZCode":
+            pids.append(int(parts[0]))
+    return pids
+
+
 def client_running():
     try:
         if IS_WIN:
@@ -193,9 +232,10 @@ def client_running():
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # issue #221：无控制台宿主里探测会弹终端窗
             ).stdout
             return "ZCode.exe" in out
-        # macOS/Linux：pgrep 精确匹配主进程名；误判"未运行"在 POSIX 上也无害
-        # （运行中替换本就允许：rename 语义，旧进程继续读旧 inode）
-        return subprocess.run(["pgrep", "-x", "ZCode"], capture_output=True).returncode == 0
+        # macOS/Linux：探测口径只有 zcode_main_pids 一处（pgrep 没命中再用 ps 兜底）。
+        # 误判「未运行」在 POSIX 上不再无害：macOS 自愈守卫与「等客户端退出」都读它。
+        pids = zcode_main_pids()
+        return True if pids is None else bool(pids)   # 探测不可用：按在跑处理，走安全路径（与下面 except 同一口径）
     except Exception:
         return True  # 查不到时按在跑处理，走安全路径
 
@@ -227,44 +267,6 @@ def _win_asar_in_use(path):
         return False
     except Exception:
         return False
-
-
-def _macos_reseal_after_write():
-    """macOS：改写 asar 必然破坏 Developer ID 的资源封条；更新器刚换下的 bundle 带着隔
-    离/来源标记（provenance，系统保护属性清不掉），首次启动会被 Gatekeeper 判「已损坏，
-    应移到废纸篓」（2026-12-07 4.2.0 实测：用户被迫进系统设置手动豁免）。改写成功后
-    清隔离标记并 ad-hoc 重签让封条与改写后内容自洽——真实退出重启复验通过（provenance
-    在场也不再弹）。两步都失败只留提示不阻塞安装：asar 改写本身已成功，最坏退回用户
-    手动豁免的旧世界。已知窗口：更新器自动重启若抢在重签完成前发生，那一拍仍可能弹
-    一次（重签随即完成，下次启动干净）；彻底消窗口需把重签塞进替换与首启之间，暂无
-    更快的可靠手段。bundle 结构不对（asar 不在 .app 内，测试目录等）不做任何系统操作。"""
-    if not IS_MAC:
-        return
-    bundle = ASAR.parent.parent.parent   # <bundle>.app/Contents/Resources/app.asar
-    if bundle.suffix != ".app" or not (bundle / "Contents").is_dir():
-        return
-    try:
-        probe = subprocess.run(["xattr", str(bundle)], check=False, capture_output=True, timeout=15)
-        attrs = probe.stdout or b""
-        if b"com.apple.quarantine" not in attrs and b"com.apple.provenance" not in attrs:
-            # 无新下载标记：旧 bundle 破封条照常启动（4.1.2 全周期实证），不动厂商签名
-            # ＝不触发钥匙串再认证。带标记的才走清属性+重签（真实重启复验通过）。
-            return
-        subprocess.run(["xattr", "-cr", str(bundle)], check=False, capture_output=True, timeout=60)
-        verify = subprocess.run(["codesign", "--verify", str(bundle)], check=False,
-                                capture_output=True, timeout=120)
-        if verify.returncode == 0:
-            return   # 封条未破（如更新器原样包）：绝不动厂商签名
-        res = subprocess.run(["codesign", "--force", "--deep", "-s", "-", str(bundle)],
-                             check=False, capture_output=True, timeout=300)
-        if res.returncode != 0:
-            print(L(f"（macOS 重签失败（{res.stderr.decode('utf-8', 'replace').strip()[:160]}）；"
-                    f"若启动提示「已损坏」，在「系统设置 → 隐私与安全性」里点一次「仍要打开」即可。",
-                    f"(macOS re-sign failed ({res.stderr.decode('utf-8', 'replace').strip()[:160]}); "
-                    f"if launch reports damage, use System Settings → Privacy & Security → Open Anyway once.)"),
-                  file=sys.stderr)
-    except (OSError, subprocess.SubprocessError):
-        pass
 
 
 def _spawn_detached(cmd, flags, fallback=True, **kwargs):
@@ -1542,7 +1544,6 @@ def _commit_patch_stage(stage, source, validated, installation):
             _same_stamp(stage, stamp)
             try:
                 os.replace(stage, ASAR)
-                _macos_reseal_after_write()
             except OSError as error:
                 if not isinstance(error, PermissionError) and getattr(error, "winerror", None) not in (5, 32):
                     raise
@@ -1757,11 +1758,10 @@ def _replace_pending(operation, verified=None, client_closed=None, loader=None):
         loader_route = (IS_MAC and _try_loader_swap()) if loader is True else (
             False if loader is False else (IS_MAC and client_running() and _try_loader_swap()))
         if loader_route:
-            pass   # ZCode 自己完成改名：TMP 已被 rename 消费；胜利在先，不再重签（省一次钥匙串再认证）
+            pass   # ZCode 自己完成改名：TMP 已被 rename 消费
         else:
             try:
                 os.replace(TMP, ASAR)
-                _macos_reseal_after_write()
             except FileNotFoundError:
                 # loader 已换名但 ack 丢失的竞态（v684 审查）：注入在位即按成功收尾，否则原样上抛
                 if injected_state() is True:
@@ -1782,6 +1782,10 @@ def finalize_tmp(operation="install", client_closed=None, verified=None):
     closed = client_closed if client_closed is not None else lambda: not client_running()
     if not closed():
         return False
+    # 取锁前先只读核对目标仍是排定时那一份：目标锁会在客户端目录留下锁文件，更新器刚换上的
+    # 新 bundle 在首启前多一个文件就可能被 Gatekeeper 判「已损坏」（issue #928）；原先这道
+    # 核对在 _replace_pending 里，判出时锁文件已经落进新 bundle 了。
+    pending_tmp(operation, verify_hash=True, verified=verified)
     with _target_lock():
         if not closed():
             return False
@@ -1990,7 +1994,8 @@ def _install(finalize=False, before_publish=None, extra_modify=None):
     """返回 True=已安装/已指向当前目录，False=失败或待收尾。"""
     if finalize:
         try:
-            ok = finalize_tmp(operation="install")
+            # 共享缓存字典：取锁前预检与锁内 `_replace_pending` 各核一次身份，大包哈希只算一遍
+            ok = finalize_tmp(operation="install", verified={})
         except (OSError, PendingTmpError) as e:
             print(L(f"收尾未完成，保留 TMP，请确认退出客户端并重新安装：{e}",
                     f"Finalization not completed; TMP kept, quit the client and re-run install: {e}"))
@@ -2843,8 +2848,9 @@ def _zcode_main_pid_starts():
                 except ValueError:
                     return None
             return starts if starts else None
-        raw = subprocess.run(["pgrep", "-x", "ZCode"], capture_output=True, timeout=10).stdout
-        pids = [int(pid) for pid in raw.split()]
+        pids = zcode_main_pids()   # pgrep 没命中再用 ps 兜底：只信 pgrep 会把「在跑」判成「已退出」
+        if pids is None:
+            return None
         if not pids:
             return {}
         out = subprocess.run(

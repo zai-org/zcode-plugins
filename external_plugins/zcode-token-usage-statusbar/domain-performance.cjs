@@ -454,9 +454,10 @@ const perfResidentHooks = { rssOf: null, nowOf: null, enabled: null };
    token_pricing 等靠它才找得到）。脚本方式 `python zusage.py …` 对主脚本从不用字节码缓存——每次现场编译
    1.9 万行（实测加载峰值 102MB／一次性查询 292ms）；模块方式读部署时刷新的缓存（29MB／201ms）。
    这 8 处一律带 -B：不让解释器自己写缓存（它写的那种按时间戳＋大小校验，同秒同长的重新部署后会跑旧
-   字节码），缓存只由 scripts/deploy_hot.py 按内容哈希生成；没有缓存时模块方式与脚本方式成本相同（更新器
-   与安装脚本部署的不生成缓存，那里拿不到这次提速）。没动的两条链：宠物事件通知仍是脚本方式；MCP 服务进程
-   不带 -B，缓存缺失或过期时会按时间戳方式补写。
+   字节码），缓存只按内容哈希生成：scripts/deploy_hot.py 部署时生成，常驻查询泵（stats-pump 域）每次起常驻
+   进程时按内核 mtime 补一次（issue #926 T2）；没有缓存时模块方式与脚本方式成本相同（更新器与安装脚本
+   部署后的第一次常驻启动仍拿不到这次提速——预热进程与常驻进程同时起，缓存来不及写完）。
+   没动的两条链：宠物事件通知仍是脚本方式；MCP 服务进程不带 -B，缓存缺失或过期时会按时间戳方式补写。
    域文件不得自行加载 path 模块（内核静态守卫），目录从路径串里切；没有目录分隔符就当当前目录。 */
 function kernelDir(file) {
   const i = Math.max(String(file).lastIndexOf("/"), String(file).lastIndexOf("\\"));

@@ -425,8 +425,11 @@ function normalizeQuotaBody(body) {
       if (!seenModel[key]) { seenModel[key] = 1; models.push(key); }
     }
     const u = typeof limit.unit === "number" ? limit.unit : null;
-    if (u === 3) { if (!windows.fiveHour) windows.fiveHour = entry; }
-    else if (u === 6) { if (!windows.weekly) windows.weekly = entry; }
+    /* 周期引擎（A03 additive）：unit 原样透出；classified=是否按 unit 归类（false=unclassified
+     * 兜底塞入，周期长度未证实）。落位时才打标：未落位的条目不进 windows，无需标记。 */
+    entry.unit = u;
+    if (u === 3) { if (!windows.fiveHour) { entry.classified = true; windows.fiveHour = entry; } }
+    else if (u === 6) { if (!windows.weekly) { entry.classified = true; windows.weekly = entry; } }
     else if (u === null) unclassified.push(entry);
     else unknownUnits.push(u);
   }
@@ -436,8 +439,8 @@ function normalizeQuotaBody(body) {
     return ra - rb;
   });
   for (const entry of unclassified) {
-    if (!windows.fiveHour) windows.fiveHour = entry;
-    else if (!windows.weekly) windows.weekly = entry;
+    if (!windows.fiveHour) { entry.classified = false; windows.fiveHour = entry; }
+    else if (!windows.weekly) { entry.classified = false; windows.weekly = entry; }
   }
   const normalized = { level: typeof data.level === "string" ? data.level : "", windows, tools, models, unknownUnits };
   return toolLimits.length ? Object.assign(normalized, { toolLimits }) : normalized;
@@ -656,7 +659,8 @@ function parseValidPeriod(value, now) {
   if (!start || !end || start.day > end.day) return null;
   const startMs = start.at != null ? start.at : serviceDayMs(start.day, false);
   const endMs = end.at != null ? end.at : serviceDayMs(end.day, false);   // 仅日期末端：日粒度右开
-  return { start: start.day, end: end.day, current: startMs <= now && now < endMs };
+  /* startMs（A03 additive）：周期引擎订阅 Tab 的精确起点（服务端日历 Asia/Shanghai） */
+  return { start: start.day, end: end.day, current: startMs <= now && now < endMs, startMs };
 }
 function normalizeSubscriptionPlan(body, nowMs) {
   const data = body && typeof body === "object" && Array.isArray(body.data) ? body.data : null;
@@ -679,8 +683,16 @@ function normalizeSubscriptionPlan(body, nowMs) {
    * 服务端 10:00 扣费惯例下不到时刻不清除；时刻已过=陈旧行，不采信）。 */
   const renewBoundary = nextRenew && (nextRenew.at != null ? nextRenew.at : serviceDayMs(nextRenew.day, true)) > now
     ? nextRenew : null;
-  if (renewBoundary && currentRenew && currentRenew.day <= renewBoundary.day) out.validStart = currentRenew.day;
-  else if (renewBoundary && valid && valid.current) out.validStart = valid.start;
+  /* 周期引擎（A03 additive）：精确时刻透出。renewBoundaryMs=续费边界毫秒（纯日期按服务端
+   * 日右开）；validStartMs=当前周期起点毫秒（仅 validStart 已给出时才有）。缺失不给键。 */
+  if (renewBoundary) out.renewBoundaryMs = renewBoundary.at != null ? renewBoundary.at : serviceDayMs(renewBoundary.day, true);
+  if (renewBoundary && currentRenew && currentRenew.day <= renewBoundary.day) {
+    out.validStart = currentRenew.day;
+    out.validStartMs = currentRenew.at != null ? currentRenew.at : serviceDayMs(currentRenew.day, false);
+  } else if (renewBoundary && valid && valid.current) {
+    out.validStart = valid.start;
+    if (valid.startMs != null) out.validStartMs = valid.startMs;
+  }
   if (renewBoundary) {
     if (autoRenew) {
       out.renewAt = renewBoundary.day;   // 自动续费：下次扣费日，不声称最终到期
@@ -691,6 +703,7 @@ function normalizeSubscriptionPlan(body, nowMs) {
   }
   if (valid && valid.current) {
     out.validStart = valid.start;
+    if (valid.startMs != null) out.validStartMs = valid.startMs;
     if (!autoRenew) out.validEnd = valid.end;
     else out.periodEnd = valid.end;   // 自动续费且无有效扣费日：仅记录当前周期末端
   }
@@ -1234,15 +1247,20 @@ function kimiResetOf(d) {
   }
   return null;
 }
+function kimiWindowMinutes(win) {   // window.duration+timeUnit → 分钟（可识别但无时长的返回 0）
+  if (!win || typeof win !== "object") return 0;
+  const unit = String(win.timeUnit || "").toUpperCase();
+  const n = num(win.duration);
+  if (!unit || n == null || n <= 0) return 0;
+  return unit.indexOf("MINUTE") >= 0 ? n : unit.indexOf("HOUR") >= 0 ? n * 60
+    : unit.indexOf("DAY") >= 0 ? n * 1440 : unit.indexOf("WEEK") >= 0 ? n * 10080 : 0;
+}
 function kimiLimitKey(e) {
   const win = e && typeof e === "object" ? e.window : null;
   if (!win || typeof win !== "object") return "fiveHour";   // cc-switch 直挂形：无 window 字段，沿用旧行为
   const unit = String(win.timeUnit || "").toUpperCase();
-  const n = num(win.duration);
   if (unit.indexOf("MONTH") >= 0) return "monthly";
-  if (!unit || n == null || n <= 0) return "";
-  const minutes = unit.indexOf("MINUTE") >= 0 ? n : unit.indexOf("HOUR") >= 0 ? n * 60
-    : unit.indexOf("DAY") >= 0 ? n * 1440 : unit.indexOf("WEEK") >= 0 ? n * 10080 : 0;
+  const minutes = kimiWindowMinutes(win);
   if (minutes === 300) return "fiveHour";
   if (minutes === 10080) return "weekly";
   return "";
@@ -1306,6 +1324,10 @@ ADAPTERS.push({
         else if (remaining != null) pct = clampPct(((limit - remaining) / limit) * 100);
         if (pct == null) continue;
         windows[key] = { percent: Math.round(pct * 10) / 10, resetsAt: kimiResetOf(d) };
+        /* 周期引擎（A03 additive）：协议确认的窗长（duration+timeUnit）毫秒透出，
+         * resetAt−durationMs 可证起点；usage/usages 行无 window 字段不给键。 */
+        const minutes = kimiWindowMinutes(e.window);
+        if (minutes > 0) windows[key].durationMs = minutes * 60000;
       }
       const u = body.usage && typeof body.usage === "object" ? body.usage : null;
       if (u && !windows.weekly) {   // usage 是全周 allowance；limits 已给出周窗时以计数行为准
@@ -1408,6 +1430,10 @@ ADAPTERS.push({
     const remainTotal = parts.reduce((a, [, v]) => a + v, 0);
     if (totalCost != null && (totalCost > 0 || remainTotal > 0)) {
       monthly = { percent: Math.round(clampPct((totalCost / Math.max(totalCost + remainTotal, 1e-9)) * 100) * 10) / 10, resetsAt: resetOf(periodEnd) };
+      /* 周期引擎（A03 v1.2 additive）：账期起点 currentPeriodStart 可解析才给 startsAt（A.1 通用路径）；
+       * 字符串须 Date.parse 通过（date-only 会被引擎拒绝），不放宽解析。 */
+      const ccStart = resetOf(periodStart);
+      if (ccStart != null && (typeof ccStart === "number" || isFinite(Date.parse(ccStart)))) monthly.startsAt = ccStart;
     }
     if (monthly) windows.monthly = monthly;
     const out = {};
@@ -2230,11 +2256,22 @@ function normalizeOpencodeGoStatus(body) {
       used, total, remaining: total != null && used != null ? Math.max(0, total - used) : null,
       currency: "USD",
     };
+    /* 周期引擎（A03 additive）：控制台 meters 自带窗起点（2026-11-15 实测形状），
+     * resetOf 透传（缺失/非法不给键）；month 档响应无 startsAt，维持现状不造。 */
+    const startsAt = resetOf(m.startsAt);
+    if (startsAt != null) windows[pair[1]].startsAt = startsAt;
   }
   /* 缺某窗（字段漂移/该档无此窗）时不拿兜底整数百分比补洞：避免不同来源/时刻的数据
    * 混在同一张卡上；全部窗都缺失才整源回落，下一拍控制台恢复即自愈。 */
   if (!Object.keys(windows).length) return null;
-  return { label: "OpenCode Go", kind: "plan", windows: windows };
+  const out = { label: "OpenCode Go", kind: "plan", windows: windows };
+  /* 周期引擎（A03 v1.2 additive）：access 订阅周期两端都经 resetOf 可解析且 end>start
+   * 才给 accessPeriod 键；Date.parse 拒绝 date-only，格式未验证的值不给键。 */
+  const apStart = resetOf(access.startsAt), apEnd = resetOf(access.endsAt);
+  const asMs = typeof apStart === "number" ? apStart : apStart != null ? Date.parse(apStart) : NaN;
+  const aeMs = typeof apEnd === "number" ? apEnd : apEnd != null ? Date.parse(apEnd) : NaN;
+  if (isFinite(asMs) && isFinite(aeMs) && aeMs > asMs) out.accessPeriod = { startsAt: apStart, endsAt: apEnd };
+  return out;
 }
 function normalizeOpencodeGo(body) {
   const usage = body && typeof body === "object" && !Array.isArray(body) &&
@@ -2362,7 +2399,8 @@ function normalizeR4(keyBody, metaBody) {
       /* ceiling=null 是「该窗不限速」语义，不是 0 额度：跳过，绝不造 0% 假窗口。 */
       if (ceiling == null || !(ceiling > 0) || consumed == null || consumed < 0) continue;
       const left = num(lw.remaining_usd);
-      const name = r4WindowName(num(lw.duration_seconds));
+      const durSec = num(lw.duration_seconds);
+      const name = r4WindowName(durSec);
       if (!name) continue;
       const win = {
         percent: Math.round(clampPct((consumed / ceiling) * 100) * 10) / 10,
@@ -2370,6 +2408,9 @@ function normalizeR4(keyBody, metaBody) {
         remaining: left != null && left >= 0 ? left : Math.max(0, ceiling - consumed),
         currency: "USD", resetsAt: resetOf(lw.resets_at),
       };
+      /* 周期引擎（A03 additive）：协议给出的窗长毫秒（resetAt−durationMs 可证起点）；
+       * duration_seconds 缺失/非法不给键。 */
+      if (durSec != null && durSec > 0 && isFinite(durSec)) win.durationMs = Math.round(durSec * 1000);
       /* 同标签多窗（字段漂移/多档叠加）取已用比例更高者，不让低窗掩盖受限状态。 */
       if (!windows[name] || win.percent > windows[name].percent) windows[name] = win;
       hasQuota = true;
@@ -2904,6 +2945,283 @@ function classifyAutoUseFailure(err) {
   if (/登录|token|凭据|鉴权|未授权|forbidden/i.test(msg)) return "A";
   if (/不可用|已使用|过期|不存在|刷新/.test(msg)) return "B";
   return "C";
+}
+/* ---------- 周期引擎（entry.modelUsage · A03 P1 纯函数） ----------
+ * 输入 entryView 形状的额度条目，输出协议 PROTOCOL-FREEZE-v1 §2.1 的 modelUsage 对象。
+ * 判定规则严格按 §2.2 A–G：证据不足即降级为本地近似，绝不冒充官方周期。
+ * 本分片只含函数声明与常量表（拼接顺序在名字典序上先于 05-quota-detail/05-scheduler，
+ * 不得在顶层引用其它分片的 const；函数经全局提升在调用期解析，跨分片安全）。 */
+const MU_7D_MS = 7 * 86400 * 1000;
+const MU_BUCKET_MS = 300000;   // 滚动实例 5 分钟桶（§2.4）
+const MU_ROW_KEYS = ["fiveHour", "daily", "weekly", "monthly", "plan"];
+const MU_ROW_NOMINAL_MS = { fiveHour: 5 * 3600 * 1000, daily: 24 * 3600 * 1000, weekly: MU_7D_MS, monthly: 30 * 86400 * 1000, plan: null };
+const MU_FALLBACK_ID = { fiveHour: "recent5h", daily: "recent24h", weekly: "recent7d", monthly: "recent30d", plan: "localSince" };
+const MU_TAB_ORDER = { fiveHour: 100, recent5h: 100, daily: 150, recent24h: 150, today: 160,
+  weekly: 200, recent7d: 200, monthly: 250, recent30d: 250, thisMonth: 260,
+  plan: 295, subscription: 300, localSince: 305, keyLifetime: 310, all: 320 };
+/* BigModel/Z.ai 家族（含 team 变体）：weekly 7 天周期有官方文档背书（docs.z.ai/devpack/
+ * overview「resets every 7 days」），5 小时额度按消耗量滚动恢复、非固定墙钟窗。 */
+const MU_BIGMODEL_FAMILY = { bigmodel: true, zai: true, "bigmodel-team": true, "zai-team": true };
+
+/* 时间值解析 → 毫秒：数字秒/毫秒自适应（正有限）；字符串仅收带时刻的日期时间
+ * （Date.parse，含时区偏移按偏移算）；日期-only「yyyy-mm-dd」拒绝（不得当本地/UTC 午夜冒充边界）。 */
+function muTimeMs(v) {
+  if (typeof v === "number" && isFinite(v)) {
+    if (v <= 0) return null;
+    return v < 1e12 ? v * 1000 : v;
+  }
+  if (typeof v === "string" && v && !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) {
+    const t = Date.parse(v);
+    return isFinite(t) ? t : null;
+  }
+  return null;
+}
+/* 本机时区自然日/月起点（D 类纯本地 Tab 用；不得用 UTC 硬套） */
+function muLocalDayStartMs(ms) {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+}
+function muLocalMonthStartMs(ms) {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0).getTime();
+}
+function muInstanceClosed(id, startMs, endMs) { return id + ":" + startMs + "-" + endMs; }
+function muInstanceOpen(id, startMs) { return id + ":" + startMs; }
+function muInstanceRolling(id, asOf) { return id + ":" + Math.floor(asOf / MU_BUCKET_MS); }
+function muEvidence(method, authority, asOf) { return { method: method, authority: authority, observedAtMs: asOf }; }
+
+/* E 门：不可用判定（§2.2 E）。返回 reason 字符串或 null（可用）。 */
+function muUnavailableReason(input, adapterId, entry) {
+  const given = input && typeof input.statsUnavailableReason === "string" ? input.statsUnavailableReason.trim() : "";
+  if (given) return given.slice(0, 60);
+  if (MU_BIGMODEL_FAMILY[adapterId] && /-team$/.test(adapterId)) return "team";   // 渲染端既有静态提示分支
+  const status = entry && typeof entry.status === "string" ? entry.status : "";
+  if (!entry || typeof entry !== "object") return "no_entry";
+  if (status && status !== "ok" && status !== "idle") return status;   // disabled/not_configured/unsupported/no_plan/auth_failed…
+  return null;
+}
+/* C 回退（§2.2 C）：有官方窗口行但边界不可证 → 按名义时长的本地近似（localSince 无界起点） */
+function muFallbackPeriod(rowKey, asOf) {
+  const id = MU_FALLBACK_ID[rowKey];
+  if (id === "localSince") {
+    return { id: id, instanceId: muInstanceOpen(id, null), kind: "localRange", quotaWindowKey: rowKey, link: "approximate",
+      startAtMs: null, endAtMs: asOf, exactness: "approximate", available: true,
+      evidence: muEvidence("local fallback (boundary unconfirmed)", "plan row present, only expiry semantics", asOf) };
+  }
+  const span = MU_ROW_NOMINAL_MS[rowKey];
+  return { id: id, instanceId: muInstanceRolling(id, asOf), kind: "localRange", quotaWindowKey: rowKey, link: "approximate",
+    startAtMs: asOf - span, endAtMs: asOf, durationMs: span, exactness: "approximate", available: true,
+    evidence: muEvidence("local fallback (boundary unconfirmed)", "window row present, start unprovable", asOf) };
+}
+/* v1.2 守卫一（活跃窗，QUI-C-07 对齐）：percent>0 或带金额窗 used>0；零用量（percent=0
+ * 且无 used>0）的 reset/startsAt 可能是空闲占位，不制造 confirmed 周期。 */
+function muWindowActive(w) {
+  return (typeof w.percent === "number" && w.percent > 0) || (typeof w.used === "number" && w.used > 0);
+}
+/* A 确认固定窗（§2.2 A）：起点三来源（startsAt / resetAt−durationMs / BigModel weekly 文档 7 天），
+ * 终点=可信 reset；过期实例走 F（available=false, awaiting_refresh 保留 Tab 位）。 */
+function muFixedPeriod(rowKey, w, startMs, endMs, asOf, method, authority) {
+  if (!muWindowActive(w)) return muFallbackPeriod(rowKey, asOf);   // 过期实例同理不占 awaiting_refresh 位
+  if (!(endMs > startMs)) return muFallbackPeriod(rowKey, asOf);   // end<=start：非法边界不冒充
+  /* v1.2 守卫二（时长合理）：派生时长超该行名义时长 2 倍视为字段错配（plan 名义无界不设上限） */
+  const nominal = MU_ROW_NOMINAL_MS[rowKey];
+  if (nominal != null && endMs - startMs > 2 * nominal) return muFallbackPeriod(rowKey, asOf);
+  if (startMs > asOf) return muFallbackPeriod(rowKey, asOf);       // 未来起点：不是当前窗
+  const expired = endMs <= asOf;
+  const p = { id: rowKey, instanceId: muInstanceClosed(rowKey, startMs, endMs), kind: "fixedWindow",
+    quotaWindowKey: rowKey, link: "confirmed", startAtMs: startMs, endAtMs: endMs,
+    resetAtMs: endMs, durationMs: endMs - startMs, exactness: "confirmed", available: !expired,
+    evidence: muEvidence(method, authority, asOf) };
+  if (expired) p.reason = "awaiting_refresh";   // §2.2 F
+  const models = muModelsOf(w);
+  if (models) p.models = models;
+  return p;
+}
+function muModelsOf(w) {
+  if (!Array.isArray(w.models)) return null;
+  const list = w.models.filter((m) => typeof m === "string" && m);
+  return list.length ? list : null;
+}
+/* 单窗口行 → 0/1 个 descriptor：confirmed 固定窗或本地回退（同一行只出一个）。 */
+function muRowPeriod(adapterId, rowKey, w, asOf) {
+  const resetMs = muTimeMs(w.resetsAt);
+  const family = MU_BIGMODEL_FAMILY[adapterId];
+  /* BigModel/Z.ai 五小时窗：官方文档「按消耗量 5 小时后恢复」，非固定墙钟窗 → 一律本地近似 */
+  if (family && rowKey === "fiveHour") return muFallbackPeriod(rowKey, asOf);
+  /* BigModel/Z.ai 周窗：unit=6 归类且活跃窗（QUI-C-07：同守卫一析取）才可能 confirmed */
+  if (family && rowKey === "weekly") {
+    if (w.classified !== true || w.unit !== 6 || resetMs == null) return muFallbackPeriod(rowKey, asOf);
+    if (!muWindowActive(w)) return muFallbackPeriod(rowKey, asOf);
+    const startMs = resetMs - MU_7D_MS;
+    if (startMs > asOf) return muFallbackPeriod(rowKey, asOf);   // reset−7d 晚于 asOf：7 天口径与观测不符
+    return muFixedPeriod(rowKey, w, startMs, resetMs, asOf, "resetAt-7d(docs.z.ai/devpack/overview)", "docs.z.ai/devpack/overview: resets every 7 days");
+  }
+  if (resetMs == null || resetMs <= 0 || resetMs <= asOf) {
+    /* 终点不可信或已过：有 startsAt/durationMs 证据时仍可判「过期实例」；否则本地回退 */
+    if (resetMs != null && resetMs <= asOf) {
+      const pastStart = muPastStartOf(w, resetMs);
+      if (pastStart != null) return muFixedPeriod(rowKey, w, pastStart, resetMs, asOf, muStartMethod(w), "response window fields");
+    }
+    return muFallbackPeriod(rowKey, asOf);
+  }
+  const start = muStartOf(w, resetMs, asOf);
+  if (start == null) return muFallbackPeriod(rowKey, asOf);
+  return muFixedPeriod(rowKey, w, start.ms, resetMs, asOf, start.method, "response window fields");
+}
+function muStartMethod(w) {
+  return muTimeMs(w.startsAt) != null ? "startsAt(response)" : "resetAt-durationMs(response)";
+}
+function muPastStartOf(w, resetMs) {   // 过期实例（F）的起点：与活窗同源，但须落在过去
+  const s = muStartOf(w, resetMs, Infinity);
+  return s && s.ms <= resetMs ? s.ms : null;
+}
+/* A.1/A.2 起点证据：响应自带 startsAt，或 resetAt−durationMs（须不晚于 asOf 才是当前窗） */
+function muStartOf(w, resetMs, asOf) {
+  const wStart = muTimeMs(w.startsAt);
+  if (wStart != null) return { ms: wStart, method: "startsAt(response)" };
+  const dur = typeof w.durationMs === "number" && isFinite(w.durationMs) && w.durationMs > 0 ? w.durationMs : null;
+  if (dur != null) {
+    const calc = resetMs - dur;
+    if (calc <= asOf) return { ms: calc, method: "resetAt-durationMs(response)" };
+  }
+  return null;
+}
+/* B 订阅 Tab（§2.2 B）：两端都来自服务端才出。当前注册表只有 BigModel 经
+ * normalizeSubscriptionPlan 透出 validStartMs/renewBoundaryMs（服务端日历 Asia/Shanghai）。 */
+function muSubscriptionPeriod(entry, asOf) {
+  const plan = entry.plan && typeof entry.plan === "object" && !Array.isArray(entry.plan) ? entry.plan : null;
+  const s = plan && typeof plan.validStartMs === "number" && isFinite(plan.validStartMs) ? plan.validStartMs : null;
+  const e = plan && typeof plan.renewBoundaryMs === "number" && isFinite(plan.renewBoundaryMs) ? plan.renewBoundaryMs : null;
+  if (s != null && e != null && e > s && s <= asOf && asOf < e) {
+    return { id: "subscription", instanceId: muInstanceClosed("subscription", s, e), kind: "subscription", link: "confirmed",
+      startAtMs: s, endAtMs: e, timeZone: "Asia/Shanghai", exactness: "confirmed", available: true,
+      evidence: muEvidence("subscription-plan", "server calendar Asia/Shanghai (currentRenewTime/nextRenewTime)", asOf) };
+  }
+  /* v1.2：OpenCode console access 周期（两端来自服务端且包含 asOf 才出；并存时 BigModel 来源优先） */
+  const ap = entry.accessPeriod && typeof entry.accessPeriod === "object" && !Array.isArray(entry.accessPeriod) ? entry.accessPeriod : null;
+  const as0 = ap ? muTimeMs(ap.startsAt) : null, ae = ap ? muTimeMs(ap.endsAt) : null;
+  if (as0 != null && ae != null && ae > as0 && as0 <= asOf && asOf < ae) {
+    return { id: "subscription", instanceId: muInstanceClosed("subscription", as0, ae), kind: "subscription", link: "confirmed",
+      startAtMs: as0, endAtMs: ae, exactness: "confirmed", available: true,
+      evidence: muEvidence("subscription-plan", "console access window", asOf) };
+  }
+  return null;
+}
+/* D 纯本地时间 Tab（§2.2 D）：源没有任何官方窗口行；本机时区自然日/月，all 无界起点。 */
+function muLocalTab(id, startMs, endMs, asOf) {
+  return { id: id, instanceId: startMs == null ? muInstanceRolling(id, asOf) : muInstanceClosed(id, startMs, endMs),
+    kind: "localRange", startAtMs: startMs, endAtMs: endMs, exactness: "approximate", available: true,
+    evidence: muEvidence("local calendar", "client local time; no official window row", asOf) };
+}
+/* §2.3 默认选中：最短 confirmed 可统计窗 → 最短可用窗 → 纯本地 Tab 默认 thisMonth */
+function muDefaultOf(periods) {
+  const linked = periods.filter((p) => p.link);
+  if (!linked.length) {
+    const pref = periods.find((p) => p.id === "thisMonth" && p.available);
+    return pref ? pref.id : (periods.find((p) => p.available) || {}).id || null;
+  }
+  const spanOf = (p) => (p.startAtMs != null && p.endAtMs != null ? p.endAtMs - p.startAtMs : Infinity);
+  const avail = periods.filter((p) => p.available);
+  const confirmed = avail.filter((p) => p.link === "confirmed").sort((a, b) => spanOf(a) - spanOf(b));
+  if (confirmed.length) return confirmed[0].id;
+  avail.sort((a, b) => spanOf(a) - spanOf(b));
+  return avail.length ? avail[0].id : null;
+}
+
+/* 能力证据表（22 个 adapter id，供测试与 p1/A03-capability-matrix.json 直接驱动；
+ * ids=引擎可产出的 descriptor id，unavailable=源级不可用原因，fixture=A01 矩阵登记的夹具形状）。 */
+const MODEL_USAGE_CAPABILITIES = [
+  { id: "bigmodel", runtimeKind: "plan", ids: ["recent5h", "weekly", "recent7d", "subscription"], confirmed: ["weekly", "subscription"],
+    note: "5h 按消耗量滚动恢复（docs.z.ai）不 confirmed；weekly unit=6 文档 7 天；tools 永不出 Tab", fixture: "tests/quota-client.test.cjs:170 形状" },
+  { id: "zai", runtimeKind: "plan", ids: ["recent5h", "weekly", "recent7d"], confirmed: ["weekly"],
+    note: "同 bigmodel（不查订阅端点）", fixture: "tests/quota-client.test.cjs:627 形状" },
+  { id: "bigmodel-team", runtimeKind: "plan", ids: [], confirmed: [], unavailable: "team",
+    note: "渲染端既有静态提示分支（§2.2 E）", fixture: "tests/quota-team-plan.test.cjs:134 形状" },
+  { id: "zai-team", runtimeKind: "plan", ids: [], confirmed: [], unavailable: "team",
+    note: "同 bigmodel-team", fixture: "tests/quota-team-plan.test.cjs:178 形状" },
+  { id: "zcode-start", runtimeKind: "plan", ids: ["localSince"], confirmed: [],
+    note: "权益池只有到期时刻（expires:true）→ plan 行 approximate 回退，不叫本套餐", fixture: "tests/quota-zcode-start.test.cjs:89 形状" },
+  { id: "minimax", runtimeKind: "plan", ids: ["recent5h", "recent7d"], confirmed: [],
+    note: "窗长不在响应", fixture: "tests/quota-client.test.cjs:788 形状" },
+  { id: "kimi", runtimeKind: "plan（PAYG 回落 balance）", ids: ["fiveHour", "weekly", "recent30d", "recent5h", "recent7d", "today", "thisMonth", "all"], confirmed: ["fiveHour", "weekly"],
+    note: "limits 链 duration+timeUnit 协议确认窗长 → resetAt−durationMs confirmed；usages 占比窗/月窗与 PAYG 回退近似", fixture: "tests/quota-client.test.cjs:874 形状" },
+  { id: "commandcode", runtimeKind: "plan", ids: ["recent5h", "recent7d", "recent30d", "monthly"], confirmed: ["monthly"],
+    note: "月窗 currentPeriodStart 可解析时透传 startsAt 走 A.1（v1.2）；格式未验证的值不给键", fixture: "tests/quota-client.test.cjs:926 形状" },
+  { id: "cline", runtimeKind: "plan", ids: ["recent5h", "recent7d", "recent30d"], confirmed: [],
+    note: "只有 resetAt", fixture: "tests/quota-client.test.cjs:999 形状" },
+  { id: "anthropic", runtimeKind: "plan", ids: ["recent5h", "recent7d"], confirmed: [],
+    note: "seven_day 命名≠7d 硬窗", fixture: "tests/quota-client.test.cjs:1015 形状" },
+  { id: "qianwen", runtimeKind: "plan", ids: ["recent24h", "recent7d", "recent30d", "recent5h"], confirmed: [],
+    note: "窗长在键名，reset 单位未验证", fixture: "tests/quota-client.test.cjs:3112 形状" },
+  { id: "deepseek", runtimeKind: "balance", ids: ["today", "thisMonth", "all"], confirmed: [],
+    note: "余额无周期 → 纯本地 Tab", fixture: "tests/quota-client.test.cjs:671 形状" },
+  { id: "openrouter", runtimeKind: "balance", ids: ["today", "thisMonth", "all"], confirmed: [],
+    note: "total_usage 为累计非窗口", fixture: "tests/quota-client.test.cjs:1865 形状" },
+  { id: "siliconflow", runtimeKind: "balance", ids: ["today", "thisMonth", "all"], confirmed: [],
+    note: "余额无周期", fixture: "tests/quota-client.test.cjs:1865 形状" },
+  { id: "mimo", runtimeKind: "plan", ids: ["recent30d"], confirmed: [],
+    note: "月历 +08:00 仅终点；compensation 无 reset 不出 Tab", fixture: "tests/quota-client.test.cjs:1072 形状" },
+  { id: "volcano", runtimeKind: "plan", ids: ["recent5h", "recent7d", "recent30d"], confirmed: [],
+    note: "ResetTime 格式未验证", fixture: "tests/quota-client.test.cjs:1097 形状" },
+  { id: "scnet", runtimeKind: "ledger", ids: ["today", "thisMonth", "all"], confirmed: [],
+    note: "本地估算非官方账单 → 本地 Tab，不当官方周期", fixture: "tests/quota-client.test.cjs:1199 形状" },
+  { id: "opencode", runtimeKind: "plan", ids: ["fiveHour", "weekly", "recent30d", "recent5h", "recent7d", "subscription"], confirmed: ["fiveHour", "weekly", "subscription"],
+    note: "console meters startsAt 起止俱备 + accessPeriod 订阅周期（v1.2）；月无 startsAt 回退；public percent=0 占位不造窗", fixture: "tests/opencode-quota.test.cjs:178 形状" },
+  { id: "r4", runtimeKind: "plan（钱包兜底 balance）", ids: ["localSince", "fiveHour", "daily", "weekly", "monthly"], confirmed: ["fiveHour", "daily", "weekly", "monthly"],
+    note: "limit_windows duration_seconds 协议给出 → confirmed；plan expires:true → localSince；quotaSummary（keyLifetime）不产 Tab", fixture: "tests/quota-r4.test.cjs:83 形状" },
+  { id: "ollama", runtimeKind: "plan（purchased 兜底 balance）", ids: ["recent5h", "recent7d", "recent30d", "localSince", "today", "thisMonth", "all"], confirmed: [],
+    note: "session→fiveHour 映射自认近似", fixture: "tests/quota-ollama.test.cjs:58 形状" },
+  { id: "stepfun", runtimeKind: "plan", ids: ["recent30d"], confirmed: [],
+    note: "validEnd（到期）与 resets_at_ms（重置）互斥，缺失不拿到期冒充", fixture: "tests/quota-stepfun.test.cjs:76 形状" },
+  { id: "custom", runtimeKind: "balance（运行时按 mode: plan/balance）", ids: ["recent5h", "recent24h", "recent7d", "recent30d", "today", "thisMonth", "all"], confirmed: [],
+    note: "sub2api 五 mode 按响应形态；*_reset_at 缺省 null 不推断", fixture: "tests/quota-client.test.cjs:1355 形状" },
+];
+function modelUsageCapabilities() { return MODEL_USAGE_CAPABILITIES.map((c) => Object.assign({}, c)); }
+
+/* 主入口：input = { sourceId, adapterId, providerId, entry, now, statsUnavailableReason?, generation? }
+ * entry 为 entryView 形状（windows/plan/balance/quotaSummary/subscription/ledger/tools/models/kind/status）。 */
+function buildModelUsagePeriods(input) {
+  const asOf = typeof (input && input.now) === "number" && isFinite(input.now) ? input.now : Date.now();
+  const adapterId = String((input && input.adapterId) || "").split(":")[0];
+  const entry = input && typeof input.entry === "object" ? input.entry : null;
+  const generation = input && typeof input.generation === "string" && input.generation ? input.generation : "g0";
+  const mu = { v: 1, asOfMs: asOf, generation: generation, statsAvailable: false, statsUnavailableReason: null,
+    defaultId: null, periods: [] };
+  const reason = muUnavailableReason(input, adapterId, entry);
+  if (reason) { mu.statsUnavailableReason = reason; return mu; }
+  mu.statsAvailable = true;
+  try {
+    const periods = muPeriodsOf(adapterId, entry, asOf);
+    periods.sort((a, b) => (MU_TAB_ORDER[a.id] || 400) - (MU_TAB_ORDER[b.id] || 400));   // 稳定排序：同秩保持短→长插入序
+    mu.periods = periods;
+    mu.defaultId = muDefaultOf(periods);
+  } catch (e) { mu.periods = []; mu.defaultId = null; }   // 引擎永不拖垮额度帧
+  return mu;
+}
+function muPeriodsOf(adapterId, entry, asOf) {
+  const periods = [];
+  const windows = entry.windows && typeof entry.windows === "object" && !Array.isArray(entry.windows) ? entry.windows : null;
+  const rows = [];
+  if (windows) for (const key of MU_ROW_KEYS) {
+    const w = windows[key];
+    if (w && typeof w === "object" && !Array.isArray(w)) rows.push([key, w]);
+  }
+  /* G：entry.tools（MCP 工具窗）永不生成 Tab——只消费 MU_ROW_KEYS，天然忽略。
+   * scnet 的 monthly 是本地账本估算（非官方周期），不当官方窗：走纯本地 Tab。 */
+  if (rows.length && adapterId !== "scnet") {
+    for (const [key, w] of rows) periods.push(muRowPeriod(adapterId, key, w, asOf));
+    const sub = muSubscriptionPeriod(entry, asOf);
+    if (sub) periods.push(sub);
+  } else {
+    const dayStart = muLocalDayStartMs(asOf), monthStart = muLocalMonthStartMs(asOf);
+    const day = new Date(asOf);
+    const nextDayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 0, 0, 0, 0).getTime();
+    const nextMonthStart = new Date(day.getFullYear(), day.getMonth() + 1, 1, 0, 0, 0, 0).getTime();
+    periods.push(muLocalTab("today", dayStart, nextDayStart, asOf));
+    periods.push(muLocalTab("thisMonth", monthStart, nextMonthStart, asOf));
+    periods.push(muLocalTab("all", null, asOf, asOf));
+  }
+  return periods;
 }
 /* ===========================================================================
  * 套餐额度消耗明细
@@ -3778,6 +4096,108 @@ function createQuotaClient(opts) {
     log("quota settle:", st.id, code, st.lastError);
     if (onUpdate && notify !== false) onUpdate();
   }
+  /* ---------- 官方套餐消耗（v788 additive）：bigmodel.cn 网页控制台用量接口 ----------
+   * 凭据 = quota-secrets.json sources.bigmodel.webToken（网页 JWT，非 API Key；实测 org/project 头不必、
+   * cookie 不必；HTTP 200 + body.code=401 = 令牌失效）。activity（≤366 天逐日 totalTokens）与
+   * usage-detail（≤31 天，分模型 input/output/cached）两用；套餐期 >31 天按 30 天分块（日界对齐，
+   * 已完块缓存 24h，当前块每轮刷新）。失败/缺 token 一律静默回退本机，绝不拖累额度主链。 */
+  var OFFICIAL_ORIGIN = "https://bigmodel.cn";
+  var OFFICIAL_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+  var OFFICIAL_MIN_MS = 5 * 60 * 1000, OFFICIAL_AUTH_FAIL_MS = 30 * 60 * 1000;
+  var OFFICIAL_CHUNK_MS = 30 * 86400 * 1000, OFFICIAL_DONE_TTL_MS = 24 * 3600 * 1000;
+  function officialIso(ms) {
+    var d = new Date(ms);
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+  }
+  function officialDayEnd(ms) {   // ms 所在本地日的最后一毫秒
+    var d = new Date(ms);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime();
+  }
+  function officialAggregate(parts, startMs, endMs, fetchedAtMs) {
+    var models = {}, order = [], i, j;
+    var total = 0, input = 0, output = 0, cached = 0, uncached = 0;
+    for (i = 0; i < parts.length; i++) {
+      var mu = parts[i] && parts[i].data && parts[i].data.modelUsage;
+      var list = (mu && mu.modelDataList) || [];
+      for (j = 0; j < list.length; j++) {
+        var m = list[j], row = models[m.modelCode];
+        if (!row) { row = models[m.modelCode] = { code: m.modelCode, name: m.modelName || m.modelCode, totalTokens: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, uncachedInputTokens: 0 }; order.push(m.modelCode); }
+        var add = function (arr, f) { row[f] += arr.reduce(function (x, y) { return x + (y || 0); }, 0); };
+        if (m.totalTokensUsage) add(m.totalTokensUsage, "totalTokens");
+        if (m.inputTokensUsage) add(m.inputTokensUsage, "inputTokens");
+        if (m.outputTokensUsage) add(m.outputTokensUsage, "outputTokens");
+        if (m.cachedInputTokensUsage) add(m.cachedInputTokensUsage, "cachedInputTokens");
+        if (m.uncachedInputTokensUsage) add(m.uncachedInputTokensUsage, "uncachedInputTokens");
+      }
+    }
+    for (i = 0; i < order.length; i++) { var r = models[order[i]]; total += r.totalTokens; input += r.inputTokens; output += r.outputTokens; cached += r.cachedInputTokens; uncached += r.uncachedInputTokens; }
+    return { v: 1, totalTokens: total, inputTokens: input, outputTokens: output, cachedInputTokens: cached,
+      uncachedInputTokens: uncached, cacheHitRate: input > 0 ? Math.round((1 - uncached / input) * 1000) / 1000 : null,
+      models: order.map(function (c) { return models[c]; }), startMs: startMs, endMs: endMs, fetchedAtMs: fetchedAtMs };
+  }
+  function refreshOfficialPlan(st) {
+    /* v790 凭据候选序：secrets bigmodel.webToken（手工网页 JWT，优先）→ zcode 自带的 bigmodel 登录态
+     * （st.cred 即额度拉取同一把宿主令牌，同账号同源接口；零手工配置）。全候选 401 → 30 分钟冷却回退本机。 */
+    var cands = [];
+    var webToken = ((j.secrets.sources || {}).bigmodel || {}).webToken;
+    if (typeof webToken === "string" && webToken) cands.push(webToken);
+    if (st.cred && st.cred.source === "host" && typeof st.cred.token === "string" && st.cred.token &&
+        cands.indexOf(st.cred.token) < 0) cands.push(st.cred.token);
+    if (!cands.length) { st.official = null; return; }
+    var t = now();
+    st.official = st.official || { chunks: new Map(), nextTry: 0, inFlight: false, data: null };
+    if (st.official.inFlight || t < st.official.nextTry) return;
+    var planStart = typeof st.value.plan.validStartMs === "number" ? st.value.plan.validStartMs : null;
+    if (!planStart || planStart > t) return;
+    st.official.inFlight = true;
+    (async () => {
+      var endMs = t, usedKind = "";
+      for (var ci = 0; ci < cands.length; ci++) {
+        try {
+          var headers = { authorization: cands[ci], accept: "application/json", "user-agent": OFFICIAL_UA };
+          var parts = [], refetch = 0;
+          var s = planStart;
+          while (s <= endMs) {
+            var dayEnd = officialDayEnd(s + OFFICIAL_CHUNK_MS);
+            var ce = Math.min(dayEnd, endMs);
+            var key = officialIso(s).slice(0, 10);
+            var cached = st.official.chunks.get(key);
+            if (cached && (ce < t - 48 * 3600 * 1000 ? t - cached.at < OFFICIAL_DONE_TTL_MS : t - cached.at < OFFICIAL_MIN_MS)) {
+              parts.push(cached.body);
+            } else {
+              var body = await j.http.getJson(OFFICIAL_ORIGIN + "/api/monitor/token-usage/usage-detail?startTime=" +
+                encodeURIComponent(officialIso(s)) + "&endTime=" + encodeURIComponent(officialIso(ce)) +
+                "&type=1&usageType=MODEL", headers);
+              if (!body || body.success !== true || !body.data) {
+                /* 令牌失效：换下一候选；已成功块在缓存里，换候选重试当前块不重复计费 */
+                if (body && body.code === 401) throw qErr("auth_failed", "official usage 401");
+                throw qErr("network_error", "official usage " + (body && body.msg || "bad body"));
+              }
+              st.official.chunks.set(key, { at: t, body: body });
+              parts.push(body); refetch += 1;
+            }
+            s = ce + 1;
+          }
+          usedKind = ci === 0 ? "web" : "host";
+          break;
+        } catch (e) {
+          /* 401 且还有候选：换下一个；非鉴权失败或候选用尽：冷却（保留旧数据）回退本机 */
+          if (!(e && e.code === "auth_failed") || ci >= cands.length - 1) {
+            st.official.nextTry = t + (e && e.code === "auth_failed" ? OFFICIAL_AUTH_FAIL_MS : OFFICIAL_MIN_MS);
+            return;
+          }
+        }
+      }
+      var agg = officialAggregate(parts, planStart, endMs, now());
+      agg.refetchedChunks = refetch;
+      agg.tokenKind = usedKind;   // "web"=手工 webToken；"host"=zcode 自带登录态
+      st.official.data = agg;
+      st.official.nextTry = t + OFFICIAL_MIN_MS;
+      st.muOfficialStamp = agg.fetchedAtMs;   // 让 muView 缓存失效，下一帧带上官方块
+      if (onUpdate) onUpdate();
+    })().catch(() => { st.official.nextTry = now() + OFFICIAL_MIN_MS; }).finally(() => { st.official.inFlight = false; });
+  }
   function settleOk(st, ep, value) {
     if (ep !== st.epoch) return;
     st.value = value;
@@ -3791,6 +4211,7 @@ function createQuotaClient(opts) {
     st.nextAt = now() + (a && a.kind === "balance" ? TTL_BALANCE_MS : TTL_MS);
     if (st.id === "bigmodel") {   // 自动核销：评估 + 高水位提频
       autoRestoreFill(value);
+      try { refreshOfficialPlan(st); } catch (eOff) { }   // v788：官方套餐消耗（缺 webToken/失败静默，绝不拖累主链）
       const hw = autoHighWaterCall();
       if (hw > 0) st.nextAt = Math.min(st.nextAt, now() + hw);
       maybeAutoReset("quota_settle");
@@ -4064,6 +4485,34 @@ function createQuotaClient(opts) {
     return r;
   }
 
+  /* ---------- 周期引擎接线（A03 additive · 协议 §4.2/§4.4） ---------- */
+  const muGenByStamp = new Map();   // 身份戳 → 进程内递增令牌；令牌不下发身份戳、不含凭据派生值
+  let muGenSeq = 0;
+  /* 代际令牌：身份戳 = 源 id + "|" + 账号稳定标识（qdAccountKeyOf 同源：JWT 用户声明派生，
+   * OAuth 续期不变、换账号才变）缺失时回退凭据指纹。同戳恒返回同令牌。 */
+  function modelUsageGeneration(st) {
+    const fam = String(st.id).split(":")[0];
+    let accountKey = "";
+    try { accountKey = st.cred ? qdAccountKeyOf(fam, st.cred) : ""; } catch (e) { accountKey = ""; }
+    const stamp = st.id + "|" + (accountKey || st.fingerprint || "");
+    let g = muGenByStamp.get(stamp);
+    if (!g) { muGenSeq += 1; g = "g" + muGenSeq; muGenByStamp.set(stamp, g); }
+    return g;
+  }
+  /* entryView.modelUsage 组装：按 st.value 身份 + asOf 5 分钟桶缓存；桶未变且值未换直接复用，
+   * 每拍 view 推送的热路径不做重活。 */
+  function muViewOf(st, v) {
+    const t = now();
+    const bucket = Math.floor(t / 300000);
+    const offStamp = st.official && st.official.data ? st.official.data.fetchedAtMs : 0;
+    if (st.muCache && st.muStamp === st.value && st.muBucket === bucket && st.muOfficialStamp === offStamp) return st.muCache;
+    const mu = buildModelUsagePeriods({ sourceId: st.id, adapterId: String(st.id).split(":")[0],
+      entry: v, now: t, generation: modelUsageGeneration(st) });
+    /* v788 additive：官方套餐消耗（bigmodel webToken 在场且拉取成功才有；旧渲染端判空忽略） */
+    if (st.official && st.official.data) mu.officialPlan = st.official.data;
+    st.muStamp = st.value; st.muBucket = bucket; st.muOfficialStamp = offStamp; st.muCache = mu;
+    return mu;
+  }
   function entryView(st) {
     const t = now();
     const a = adapterOf(st.id);
@@ -4089,7 +4538,10 @@ function createQuotaClient(opts) {
       if (st.value.label) v.label = st.value.label;
       if (st.value.kind) v.kind = st.value.kind;
       if (st.value.subscription) v.subscription = st.value.subscription;
+      if (st.value.accessPeriod) v.accessPeriod = st.value.accessPeriod;   // 周期引擎订阅来源（A03 v1.2 additive）
       if (st.value.quotaSummary) v.quotaSummary = st.value.quotaSummary;
+      /* 周期引擎（A03 additive）：源有值（ok/idle）时给 modelUsage；旧渲染端判空忽略 */
+      if (v.status === "ok" || v.status === "idle") v.modelUsage = muViewOf(st, v);
     }
     return v;
   }
@@ -4682,6 +5134,20 @@ function createQuotaClient(opts) {
     /* 套餐额度消耗明细：只读动作统一入口（主桥 quota-detail-* 前缀转发到这里；io 注入 Python 与路径） */
     detailRequest(req, io) { return qd.detailRequest(req, io); },
     detailEpoch() { return qd.epochValue(); },   // 本机查询（主桥起 Python）回包用的账号代际
+    /* 周期引擎查询面（A03 · 协议 §4.4，供 quota-detail-usage 域与测试消费） */
+    modelUsageView(sourceId) {
+      const st = states.get(String(sourceId || ""));
+      if (!st) return null;
+      return entryView(st).modelUsage || null;
+    },
+    resolveModelUsageSource(providerId) {   // 复用 resolvedProviderSource 语义（byProvider 同源），未知/空回 null
+      const r = resolvedProviderSource(providerId);
+      return r && r.id ? { sourceId: r.id } : null;
+    },
+    modelUsageGenerationOf(sourceId) {
+      const st = states.get(String(sourceId || ""));
+      return st ? modelUsageGeneration(st) : "";
+    },
     pokeReset,
     pokeHover,   // v616 悬停 tooltip 查看即拉新（60s 事件防抖；主桥 quota-poke reason:"hover" 分流到这里）
     /* 千问设备码登录（issue #399）：saveSecrets 由注入侧传入（writeQuotaSecrets），
@@ -4900,6 +5366,8 @@ module.exports = {
   v2KeyRetryNow,
   jwtExpMs,
   normalizeQuotaBody,
+  buildModelUsagePeriods,      // 周期引擎纯函数（A03 P1，测试直接驱动）
+  modelUsageCapabilities,      // 能力证据表（22 个 adapter id；函数声明导出，不直接引用顶层常量）
   normalizeMcpUsageBody,       // 套餐额度消耗明细
   normalizeCreditUsageDetail,
   qdSelectToolLimit,

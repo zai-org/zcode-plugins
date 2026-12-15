@@ -8070,6 +8070,10 @@ def _speed_session_metadata(con, sids):
 def _canon_model_name(existing, candidate):
     """同一模型大小写归一化时的优先展示名判定。
     优先保留含大写字母或大写字符较多者（如 'GLM-5.3' 优于 'glm-5.3'）。"""
+    # issue #926 T1：聚合时逐行调用，冷帧里两个入参绝大多数完全相同；同名直接返回，
+    # 免掉下面两趟逐字符 isupper 计数（返回值与逐字符判定一致，见 tests/test_canon_model_name.py）
+    if existing == candidate:
+        return existing or ""
     if not existing:
         return candidate or ""
     if not candidate:
@@ -9335,6 +9339,135 @@ def _sub_models_cost_rows(con, sids):
     return out, failed
 
 
+# ---------------------------------------------------------------------------
+# Issue #905 第 2 项：Agent 工具 part 行的增量索引。
+# _sub_agent_tasks 与 _agent_turn_links 要的只是会话里 data 含 '"tool":"Agent"' 的那几行
+# （真实库上正文数百 MB 的会话，命中的只有一两百行、约 1 MB），却各自用 LIKE 把整段正文
+# 读一遍——流式期间失效键每 3s 失配一次，单次就是秒级。这里把「哪些行命中」按会话记下来，
+# 之后每次只读三块，都不碰其余正文：
+#   1. 水位之上新增的行（rowid > 上次水位）：整行 LIKE，口径同全量；
+#   2. 已知的命中行：按 rowid 重取 data、再过一次 LIKE。行少而小，取的是当前内容——子代理
+#      跑完回写 state.output / metadata 时立刻可见，不靠 time_updated 或规模指纹；
+#   3. 会话末尾 _AGENT_PARTS_TAIL 行：兜水位之下的变化（删掉表尾那一行后新行拿到同一个
+#      rowid；非命中行被原地改写成命中行）。
+# 水位之内的行数或 rowid 和变了（有行被删、整批换行）就退回全量；另外每 _AGENT_PARTS_FORCE_MS
+# 做一次全量对账，兜住尾部窗口之外的那两种变化——它们不是宿主写 part 的形态，错误最多存活
+# 这么久（与 _AGENT_LINK_FORCE_MS 同纪律）。内存库、桩连接取不到库身份时不留状态、每次
+# 全量，与原先一致。水位用 rowid 而不是时间列：rowid 只在插入时分配，而批量落库的会话里
+# rowid 序与 time_created 序并不一致。
+# ---------------------------------------------------------------------------
+_AGENT_PART_LIKE = '"tool":"Agent"'
+_AGENT_PARTS_FORCE_MS = 60000      # 全量对账间隔
+_AGENT_PARTS_TAIL = 32             # 尾部窗口：会话末尾这么多个 rowid 每次重扫
+_AGENT_PARTS_MAX_SESSIONS = 64     # 防长驻膨胀：超了整表清掉（同 _AGENT_LINK_CACHE）
+_AGENT_PARTS_MAX_BYTES = 8 * 1024 * 1024   # 单会话命中行正文上限（按字符数计，TEXT 的 len()）；超过则不留索引、每次全量
+_AGENT_PARTS = {}                  # (dbkey, sid) -> [命中 rowid 列表, 行数, rowid 和, 水位, 上次全量时刻]
+
+
+def _agent_part_fetch(con, sid, low, high=None, ids=None):
+    """命中 LIKE 的 part 行 [(rowid, time_created, data)]，rowid 升序，取当前内容。
+    范围是 (low, high]（high 为 None 不设上界），或者给定的 rowid 列表 ids。
+    LIKE 留在 SQL 里：SQLite 的 LIKE 对 ASCII 不分大小写，与消费方原先的写法同口径。
+    sqlite3.Error 原样上抛，调用方的失败语义不变。"""
+    sql = ("select rowid, time_created, data from part where session_id=?"
+           " and data like '%%%s%%'" % _AGENT_PART_LIKE)
+    args = [sid]
+    if ids is not None:
+        sql += " and rowid in (%s)" % ",".join("?" * len(ids))
+        args += list(ids)
+    else:
+        sql += " and rowid>?"
+        args.append(low)
+        if high is not None:
+            sql += " and rowid<=?"
+            args.append(high)
+    return [(r[0], r[1], r[2]) for r in con.execute(sql + " order by rowid", args)]
+
+
+def _agent_part_head(con, sid, low, high):
+    """会话在 low<rowid<=high 内的行数与 rowid 和：只用得到 rowid，走覆盖索引、不读正文。"""
+    row = con.execute("select count(*), coalesce(sum(rowid),0) from part where session_id=?"
+                      " and rowid>? and rowid<=?", (sid, low, high)).fetchone()
+    return row[0], row[1]
+
+
+def _agent_part_register(key, rows, head, watermark, at):
+    """写入索引状态；命中行正文超过 _AGENT_PARTS_MAX_BYTES 时不留（之后每次全量）。"""
+    if len(_AGENT_PARTS) > _AGENT_PARTS_MAX_SESSIONS:
+        _AGENT_PARTS.clear()
+    if sum(len(r[2]) for r in rows) > _AGENT_PARTS_MAX_BYTES:
+        _AGENT_PARTS.pop(key, None)
+    else:
+        _AGENT_PARTS[key] = [[r[0] for r in rows], head[0], head[1], watermark, at]
+
+
+def _agent_part_rescan(con, sid, key, high, now):
+    """全量扫描 rowid<=high 的命中行并登记状态。"""
+    rows = _agent_part_fetch(con, sid, 0, high)
+    _agent_part_register(key, rows, _agent_part_head(con, sid, 0, high), high, now)
+    return rows
+
+
+def _agent_part_delta(con, sid, key, state, high):
+    """增量：已知命中行 + 水位之上新增的行 + 尾部窗口。水位之内的行数或 rowid 和对不上
+    （有行被删、整批换行）返回 None，调用方退回全量。"""
+    ids, count, rowid_sum, watermark, at = state
+    head = _agent_part_head(con, sid, 0, watermark)
+    if head != (count, rowid_sum):
+        return None
+    found = {}
+    for i in range(0, len(ids), _SUB_COST_BATCH):
+        for rid, created, data in _agent_part_fetch(con, sid, 0, ids=ids[i:i + _SUB_COST_BATCH]):
+            found[rid] = (created, data)
+    for rid, created, data in _agent_part_fetch(con, sid, watermark, high):
+        found[rid] = (created, data)
+    edge = con.execute("select rowid from part where session_id=? and rowid<=?"
+                       " order by rowid desc limit 1 offset ?",
+                       (sid, watermark, _AGENT_PARTS_TAIL - 1)).fetchone()
+    tail_low = edge[0] - 1 if edge is not None else 0   # 不足一个窗口：整个水位以下都算尾部
+    if watermark > tail_low:
+        for rid, created, data in _agent_part_fetch(con, sid, tail_low, watermark):
+            found[rid] = (created, data)
+    rows = [(rid, found[rid][0], found[rid][1]) for rid in sorted(found)]
+    if high > watermark:   # 新增的那一段单独聚合，水位之内不重复扫
+        grown = _agent_part_head(con, sid, watermark, high)
+        head = (head[0] + grown[0], head[1] + grown[1])
+    _agent_part_register(key, rows, head, high, at)
+    return rows
+
+
+def _agent_part_rows(con, sid):
+    """会话 sid 里 data 含 Agent 工具调用的 part 行：[(data, time_created)]，rowid 升序。
+    _sub_agent_tasks 与 _agent_turn_links 共用这一份：一次全量两边受益。"""
+    dbkey = _db_cache_key(con)
+    if dbkey is None:
+        return [(data, created) for _rid, created, data in _agent_part_fetch(con, sid, 0)]
+    key = (dbkey, sid)
+    state = _AGENT_PARTS.get(key)
+    now = int(time.time() * 1000)
+    high = con.execute("select coalesce(max(rowid),0) from part where session_id=?",
+                       (sid,)).fetchone()[0]
+    rows = None
+    if state is not None and now - state[4] < _AGENT_PARTS_FORCE_MS:
+        rows = _agent_part_delta(con, sid, key, state, high)
+    if rows is None:
+        rows = _agent_part_rescan(con, sid, key, high, now)
+    return [(data, created) for _rid, created, data in rows]
+
+
+def _agent_part_created_key(row):
+    """order by time_created 的排序键：NULL 在前、数值在文本前（同 SQLite 升序），类型混排
+    也不会在比较时抛错；键相等时保持 rowid 序（sorted 稳定）。"""
+    created = row[1]
+    if created is None:
+        return (0, 0)
+    if isinstance(created, (bytes, bytearray)):
+        return (3, bytes(created))
+    if isinstance(created, str):
+        return (2, created)
+    return (1, created)
+
+
 def _sub_agent_tasks(con, sid):
     stamp = con.execute(
         "select count(*), coalesce(max(time_updated),0) from part where session_id=?", (sid,)
@@ -9356,13 +9489,9 @@ def _sub_agent_tasks(con, sid):
     sub_rows_titles = {r[0]: r[1] for r in con.execute(
         "select id, title from session where parent_id=?", (sid,))}
     agent_parts = []
-    for prow in con.execute(
-        """select data, time_created from part
-           where session_id=? and data like '%"tool":"Agent"%' order by time_created""",
-        (sid,),
-    ):
+    for data, _created in sorted(_agent_part_rows(con, sid), key=_agent_part_created_key):
         try:
-            o = json.loads(prow[0])
+            o = json.loads(data)
             st = o.get("state") or {}
             inp = st.get("input") or {}
             desc = str(inp.get("description") or "").strip()
@@ -9467,12 +9596,9 @@ def _agent_turn_links(con, sid):
         return {}, False
     call_child = {}
     try:
-        for prow in con.execute(
-            """select data from part
-               where session_id=? and data like '%"tool":"Agent"%'""", (sid,)
-        ):
+        for data, _created in _agent_part_rows(con, sid):
             try:
-                o = json.loads(prow[0])
+                o = json.loads(data)
             except Exception:
                 continue
             call_id = o.get("callID")
@@ -14779,6 +14905,15 @@ def main(argv):
             else:
                 print(line)
             return code
+        elif cmd == "quota-usage":
+            # RaxBox P2A 周期用量（协议 §3.1）：自带只读连接与失败映射，必须在
+            # connect() 之前接手——库缺失要走 ok:false 契约而非报错。
+            code, line, err = quota_usage_cli(argv[1] if len(argv) > 1 else None)
+            if err:
+                print(err, file=sys.stderr)
+            else:
+                print(line)
+            return code
         elif cmd == "pet-events":
             # 智能伙伴 3.0 通知事件源：自带只读
             # 连接与失败映射，必须在 connect() 之前接手——库缺失/被锁走 unsupported
@@ -19603,6 +19738,312 @@ def usage_detail_cli(raw):
         return 0, json.dumps(_ud_envelope(None, _ud_guess_view(req), reason="bad_request"),
                              ensure_ascii=False, separators=(",", ":")), None
     return 0, json.dumps(usage_detail_json(req), ensure_ascii=False, separators=(",", ":")), None
+
+
+# =========================================================================
+# RaxBox P2A · quota-usage 子命令（PROTOCOL-FREEZE-v1 §3.1 冻结合同，逐字实现）。
+# 主进程 → `zusage.py quota-usage <json>`：单个 JSON 位置参数（≤4096B，与
+# usage-detail 同上限），**一次有界索引扫描算完所有区间**——走
+# model_usage_started_model_idx(started_at, provider_id, model_id)（下界余量见
+# _QU_SCAN_MARGIN_MS 注释），Python 侧把每行分进命中区间累加，绝不每区间各扫
+# 一遍。口径（冻结）：provider_id 精确绑定 + status='completed' + completed_at
+# 半开 [start,end)（startMs=null 无下界）；去重=主键 id（一行=一次请求，不按
+# turn_id、不乘 retry_count，A02 §1.3）；速率样本=全行集（含 subagent/
+# workflow_child/compact，_ud_row_rate 同款判定，即 overview 的 ua 口径
+# rate_filter="1=1"）；账本无身份列（A02 §1.2），scope=provider-local，本命令
+# 不产出任何账号/Key/代际推断字段。
+# =========================================================================
+
+_QU_REQUEST_MAX_BYTES = 4096   # 与 usage-detail _UD_REQUEST_MAX_BYTES 同上限
+_QU_PROVIDER_RE = re.compile(r"[A-Za-z0-9:._-]{1,120}\Z")
+_QU_RANGE_ID_RE = re.compile(r"[a-z][A-Za-z0-9]{0,23}\Z")
+# 索引下界余量（§3.1 v1.3「按最小 startMs 减去一个有据的时长余量走索引」）：
+# completed 行由引擎在请求完成时一次性 upsert（A02 §1.1），completed_at≥started_at
+# （毫秒墙钟同一时钟）。余量 72h——残余盲区只有「单次耗时超 72h 且 completed_at
+# 落在窗内」的行（会被下界截掉）。主 Agent 只读实测真实库（证据
+# p7/main-agent-real-db-shape-probe.json）：162,228 条 completed 行里 started_at
+# 空/非正 0 条、单次最长耗时 87 分钟、超 24h 0 条——该盲区在现网为空集。任一区间
+# startMs=null（all/localSince 类）时下界取 0；OR 子句补回 started_at IS NULL/<=0
+# 的行（QUI-C-03：三值逻辑下 `>=?` 对 NULL 恒假，单谓词会整行漏计），行集与协议
+# 「区间内全部 completed 行」逐字一致。
+_QU_SCAN_MARGIN_MS = 72 * 3600 * 1000
+
+
+def _qu_num(v):
+    """token/时刻列取数：NULL → 0（本机账本可证零语义），异常非数值（TEXT 脏
+    数据）→ 0 不抛，数值原样（含合法 0 与负数——负数只在 anomalyRows 计数）。"""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+
+
+def _qu_bad_request():
+    return {"v": 1, "ok": False, "status": "bad_request", "reason": "bad_request"}
+
+
+def _qu_unavailable():
+    return {"v": 1, "ok": False, "status": "unavailable", "reason": "db_unavailable"}
+
+
+def _qu_validate(req):
+    """入参校验（§3.1）：返回规范化 dict，任何非法返回 None（调用方回
+    bad_request）。全部白名单/长度/类型判定，无任何值进入 SQL 文本。"""
+    if not isinstance(req, dict):
+        return None
+    if "v" in req and req["v"] != 1:
+        return None
+    provider = req.get("provider")
+    if not isinstance(provider, str) or not _QU_PROVIDER_RE.match(provider):
+        return None
+    as_of = req.get("asOfMs")
+    if not isinstance(as_of, int) or isinstance(as_of, bool):
+        return None
+    ranges = req.get("ranges")
+    if not isinstance(ranges, list) or not 1 <= len(ranges) <= 12:
+        return None
+    seen = set()
+    norm_ranges = []
+    for item in ranges:
+        if not isinstance(item, dict):
+            return None
+        rid = item.get("id")
+        if (not isinstance(rid, str) or not _QU_RANGE_ID_RE.match(rid)
+                or rid in seen):
+            return None
+        seen.add(rid)
+        if "startMs" not in item:
+            return None   # 协议键必须显式存在（整数或 null）；键缺席不是 null
+        start = item.get("startMs")
+        if start is not None and (not isinstance(start, int) or isinstance(start, bool)):
+            return None
+        end = item.get("endMs")
+        if not isinstance(end, int) or isinstance(end, bool):
+            return None
+        if start is not None and end <= start:
+            return None
+        norm_ranges.append({"id": rid, "startMs": start, "endMs": end})
+    models = req.get("models")
+    if models is not None:
+        if not isinstance(models, list) or len(models) > 32:
+            return None
+        for m in models:
+            if not isinstance(m, str) or len(m) > 128:
+                return None
+        models = list(models) or None   # 空数组按无过滤（IN () 不是合法 SQL 形态）
+    return {"provider": provider, "asOfMs": as_of,
+            "ranges": norm_ranges, "models": models}
+
+
+def _qu_scan_sql(req):
+    """行集查询与绑定参数（返回 (sql, params)；测试经 EXPLAIN QUERY PLAN 断言
+    走 model_usage_started_model_idx 索引范围而非全表 SCAN）。
+
+    一次扫描覆盖全部区间：started_at 下界 = 最小 startMs − _QU_SCAN_MARGIN_MS
+    （任一区间无下界则取 0），completed_at 上界 = 最大 endMs；OR 子句把
+    started_at IS NULL / <=0 的 completed 行补回行集（`>=?` 对 NULL 恒假，
+    QUI-C-03：SQL 三值逻辑下单谓词会整行漏计）。行→区间归属由 Python 侧逐行
+    判定（_qu_inner），重叠窗各自独立聚合。列序是行解包契约：started_at,
+    first_token_at, completed_at, input, output, reasoning, cache_read,
+    cache_write, computed_total, model_id。"""
+    starts = [r["startMs"] for r in req["ranges"] if r["startMs"] is not None]
+    lo = (min(starts) - _QU_SCAN_MARGIN_MS) if starts else 0
+    max_end = max(r["endMs"] for r in req["ranges"])
+    sql = ("select m.started_at, m.first_token_at, m.completed_at, m.input_tokens,"
+           " m.output_tokens, m.reasoning_tokens, m.cache_read_input_tokens,"
+           " m.cache_creation_input_tokens, m.computed_total_tokens, m.model_id"
+           " from model_usage m where (m.started_at>=? or m.started_at is null"
+           " or m.started_at<=0) and m.provider_id=?"
+           " and m.status='completed' and m.completed_at<?")
+    params = [lo, req["provider"], max_end]
+    if req["models"]:
+        sql += " and m.model_id in (" + ",".join("?" * len(req["models"])) + ")"
+        params += list(req["models"])
+    return sql, params
+
+
+def _qu_inner(con, req):
+    """一次扫描 + Python 分箱：每行累加进所有命中的区间（重叠窗独立聚合）。
+    费用 = _ud_group_cost（canon 名归一 = _canon_model_name，与 _ud_view_overview
+    同款；covers 亦同源取 _provider_first_token_cover_rules）。
+
+    速率判定是 _ud_row_rate 的内联展开（生成窗规则逐条对应 zusage._row_gen_ms /
+    usage_stats.row_gen_ms：output>0 且窗有效且 200ms–1h；含思考段/Claude 系默认
+    started_at 窗、covers 提供者保持首字窗；无效样本绝不冒充 0）。内联是 100 万行
+    预算的实测要求（cProfile：每行一次函数调用 + 逐行 hides_reasoning/_qu_num 共
+    ~1.1s），语义不变；tests.test_quota_model_usage 的漂移守卫用例以 _ud_row_rate
+    参考循环逐形态对账。hides_reasoning/covers/模型名小写均按 model 缓存
+    （provider 每请求唯一），累加器用列表下标（分箱热点 ~14 次字典键访问 → 下标）。"""
+    provider = req["provider"]
+    ranges = req["ranges"]
+    covers = _provider_first_token_cover_rules(con, use_cache=False)
+    sql, params = _qu_scan_sql(req)
+    accs = {}
+    rc = []
+    for r in ranges:
+        # 下标：0 requests, 1 total, 2 input, 3 output, 4 cacheRead, 5 cacheWrite,
+        # 6 reasoning, 7 ratedRequests, 8 ratedOutput, 9 ratedGenMs, 10 observedFrom,
+        # 11 observedTo, 12 anomalyRows, 13 (model→[name,n,total,in,out,cr,cw])
+        acc = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, None, None, 0, {}]
+        accs[r["id"]] = acc
+        rc.append((r["startMs"], r["endMs"], acc))
+    covered = {}   # mid → covers 三态判定缓存
+    hidden = {}    # mid → hides_reasoning 缓存
+    mcache = {}    # mid → (lower_key, display_name)
+    covers_has = hasattr(covers, "covers")
+    min_gen, max_gen = _TPS_MIN_GEN_MS, _TPS_MAX_GEN_MS
+    for (st, ft, ct, inp, out, reas, cr, cw, tot, mid) in con.execute(sql, params):
+        # type() 快路 = SQLite 数值列的常态；None/TEXT/bool 走 _qu_num 慢路
+        # （bool 的 type 是 bool 不是 int，天然排除；NULL→0 可证零语义）。
+        if type(inp) is not int and type(inp) is not float:
+            inp = _qu_num(inp)
+        if type(out) is not int and type(out) is not float:
+            out = _qu_num(out)
+        if type(cr) is not int and type(cr) is not float:
+            cr = _qu_num(cr)
+        if type(cw) is not int and type(cw) is not float:
+            cw = _qu_num(cw)
+        if type(tot) is not int and type(tot) is not float:
+            tot = _qu_num(tot)
+        if type(reas) is not int and type(reas) is not float:
+            reas = _qu_num(reas)
+        if type(ct) is not int and type(ct) is not float:
+            continue   # completed_at 缺失/脏：归不了任何半开窗，只进 provider 总数
+        # anomalyRows（§3.1）：矛盾字段行数 = cacheRead+cacheWrite>input 或
+        # output<0；Σ 仍按原样累加（不钳制），不可信标记交渲染端处置。
+        anomaly = cr + cw > inp or out < 0
+        rated = False
+        gen = 0
+        if out > 0:
+            if type(ft) is not int and type(ft) is not float:
+                ft = _qu_num(ft)
+            if 0 < ft < ct:
+                hid = hidden.get(mid)
+                if hid is None:
+                    hid = hidden[mid] = hides_reasoning(mid)
+                if reas > 0 or hid:
+                    cov = covered.get(mid)
+                    if cov is None:
+                        cov = (covers.covers(provider, mid) if covers_has
+                               else (provider in covers))
+                        covered[mid] = cov
+                    if cov:
+                        gen = ct - ft   # covers 提供者：思考在首字后流式，保持首字窗
+                    else:
+                        if type(st) is not int and type(st) is not float:
+                            st = _qu_num(st)
+                        gen = ct - st if 0 <= st < ct else 0   # 推理前置行缺有效 started_at → 窗口不可信，不评分
+                else:
+                    gen = ct - ft
+                if min_gen <= gen < max_gen:
+                    rated = True
+        m = mcache.get(mid)
+        if m is None:
+            name0 = mid if type(mid) is str else ""
+            m = mcache[mid] = (name0.lower(), name0)
+        ml = m[0]
+        for rng in rc:
+            if ct < rng[1] and (rng[0] is None or ct >= rng[0]):
+                a = rng[2]
+                a[0] += 1
+                a[1] += tot
+                a[2] += inp
+                a[3] += out
+                a[4] += cr
+                a[5] += cw
+                a[6] += reas
+                if a[10] is None or ct < a[10]:
+                    a[10] = ct
+                if a[11] is None or ct > a[11]:
+                    a[11] = ct
+                if anomaly:
+                    a[12] += 1
+                if rated:
+                    a[7] += 1
+                    a[8] += out
+                    a[9] += gen
+                gs = a[13]
+                g = gs.get(ml)
+                if g is None:
+                    gs[ml] = g = [m[1], 0, 0, 0, 0, 0, 0]
+                elif m[1] and m[1] != g[0]:
+                    g[0] = _canon_model_name(g[0], m[1])   # 同模型多写法归一（overview 同款）
+                g[1] += 1
+                g[2] += tot
+                g[3] += inp
+                g[4] += out
+                g[5] += cr
+                g[6] += cw
+    # 顶层 provider 总数与首末完成时刻：该 provider 全部 completed 行（不限扫描窗），
+    # 一次 C 侧聚合（无行搬运）。
+    prow = con.execute(
+        "select count(*), min(completed_at), max(completed_at) from model_usage"
+        " where provider_id=? and status='completed'", (provider,)).fetchone()
+    rows_n, first_at, last_at = (prow[0], prow[1], prow[2]) if prow else (0, None, None)
+    out_ranges = {}
+    for r in ranges:
+        a = accs[r["id"]]
+        groups = a[13]
+        cost = []
+        for ml in sorted(groups):
+            name, n, gtot, gin, gout, gcr, gcw = groups[ml]
+            c = _ud_group_cost(name, provider, gin, gout, gcr, gcw)
+            if c is None:
+                continue   # 价表缺失：该组费用缺席，绝不显示 0 假值（_ud_group_cost 同义）
+            cost.append({"model": name, "requests": n, "total": gtot, "input": gin,
+                         "output": gout, "cacheRead": gcr, "cacheWrite": gcw,
+                         "amount": c["total"], "currency": "USD", "tier": c["tier"]})
+        out_ranges[r["id"]] = {
+            "status": "ok" if a[0] else "empty",
+            "requests": a[0], "total": a[1], "input": a[2], "output": a[3],
+            "cacheRead": a[4], "cacheWrite": a[5], "reasoning": a[6],
+            "ratedRequests": a[7], "ratedOutput": a[8], "ratedGenMs": a[9],
+            "observedFromMs": a[10], "observedToMs": a[11],
+            "anomalyRows": a[12], "cost": cost}
+    return {"v": 1, "ok": True, "asOfMs": req["asOfMs"], "providerRows": rows_n,
+            "providerFirstAt": first_at, "providerLastAt": last_at,
+            "ranges": out_ranges}
+
+
+def quota_usage_json(req, con=None):
+    """quota-usage 契约入口：恒返回契约 dict，绝不抛异常、reason 只给枚举码
+    （§3.1「处理不了的错误也走 JSON ok:false」；意外异常回 error/internal，
+    不外泄 SQL/路径文本）。con 仅供测试注入合成库；生产路径 _ud_open 只读打开
+    （mode=ro + query_only），打不开统一映射 db_unavailable（§3.1 枚举）。"""
+    opened = None
+    try:
+        norm = _qu_validate(req)
+        if norm is None:
+            return _qu_bad_request()
+        if con is None:
+            con, _err = _ud_open()
+            if con is None:
+                return _qu_unavailable()
+            opened = con
+        return _qu_inner(con, norm)
+    except Exception:
+        return {"v": 1, "ok": False, "status": "error", "reason": "internal"}
+    finally:
+        if opened is not None:
+            try:
+                opened.close()
+            except Exception:
+                pass
+
+
+def quota_usage_cli(raw):
+    """CLI 入口：返回 (exit_code, stdout_line 或 None, stderr_hint 或 None)。
+    与 usage-detail_cli 不同（那里缺参/坏 JSON 走 stderr + 退出 2），本子命令按
+    §3.1「任何非法 → bad_request 契约、退出码 0」——主进程只认 stdout 首行
+    JSON，其后不得有多余输出。"""
+    if (not isinstance(raw, str) or not raw.strip()
+            or len(raw.encode("utf-8", "replace")) > _QU_REQUEST_MAX_BYTES):
+        return 0, json.dumps(_qu_bad_request(), ensure_ascii=False,
+                             separators=(",", ":")), None
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        parsed = None
+    norm = _qu_validate(parsed)
+    line = quota_usage_json(norm) if norm is not None else _qu_bad_request()
+    return 0, json.dumps(line, ensure_ascii=False, separators=(",", ":")), None
 
 
 # =========================================================================

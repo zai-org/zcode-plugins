@@ -293,6 +293,11 @@ function isMainWindowState(wc) {
  * 随主进程生灭，不落盘。 */
 const REV_FIELDS = ["speed_history", "all_projects", "speed_days"];
 const sentRevByWc = new Map();
+/* issue #926 T3：同一文档不重复传输 overlay（约 6.4MB）。dom-ready 与 did-finish-load 都会调 injectOverlay，
+ * 第二次的脚本执行到开头就返回——主进程按 wc.id 记「本文档的注入在途或已成功」，有记录且非热更（reload !== true）时
+ * 只补推、不再传脚本。记账必须在发起注入时同步写：两个事件可能都在第一次注入完成前到达，先探渲染端再决定会漏判。
+ * 失效：注入失败（catch）、主框架新导航（did-navigate）、窗口销毁、已销毁窗口的兜底修剪。 */
+const overlaySentByWc = new Map();
 const hiddenWindows = new Set();
 const pushGenerationByWc = new Map();
 const restorePushByWc = new Map();
@@ -810,6 +815,7 @@ function pruneDeadWindows(liveIds) {
   try { sysmonSync("pruneWindows", liveIds); } catch (e) { }   // v356：兜底清订阅（destroyed 常规路径之外），实现在 sysmon 域；域不在用时没有订阅可清
   /* 规则 27/28：已销毁窗口的 rev 记录与 wants 缓存一并修剪（destroyed 回调漏注册时兜底），防长进程内无界累积 */
   for (const id of sentRevByWc.keys()) if (!liveIds.has(id)) sentRevByWc.delete(id);
+  for (const id of overlaySentByWc.keys()) if (!liveIds.has(id)) overlaySentByWc.delete(id);   // issue #926 T3：注入记账同款兜底
   for (const id of hiddenWindows) if (!liveIds.has(id)) hiddenWindows.delete(id);
   for (const id of pushGenerationByWc.keys()) if (!liveIds.has(id)) pushGenerationByWc.delete(id);
   for (const id of restorePushByWc.keys()) if (!liveIds.has(id)) restorePushByWc.delete(id);
@@ -4100,7 +4106,7 @@ try {
  * 自带 try：泵自己抛错只打日志，既不该被当成「装配失败」而停掉全部域，也不该炸掉整个引导层。 */
 try { maybeSpawn(); } catch (e) { LOG("stats pump start failed:", e && e.message); }
 
-function injectOverlay(wc, reload = false) {
+function injectOverlay(wc, reload = false, track = true) {
   if (!overlaySrc || !isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) return;   // 外部页面不注入（数据面门控，同 pollPluginRequests）
   /* 规则 27：首注入 / 重注入 = 渲染端全局缓存换代，rev 记录作废，下一帧必为全量（下方暖推即全量）。
    * 规则 28：页面可能是重载后的新文档，wants 缓存作废；窗口句柄此刻必已就绪，补挂可见性事件。 */
@@ -4113,7 +4119,7 @@ function injectOverlay(wc, reload = false) {
    * overlay 启动即读取该全局做实时/确定性统计；overlay 缺它时自动降级为 DB 轮询路径。 */
   /* v0.4.6：注入代码尾部拼一行 //# sourceURL=zusage-overlay.js——LoAF 长帧明细的脚本来源里能直接认出
    * 本插件（否则显示的是宿主页面 URL 的 basename，分不清 zusage、宿主注入片段还是本插件自己）。 */
-  wc.executeJavaScript((reload ? cleanup : "") + turnStatsSrc + "\n" + overlaySrc + "\n//# sourceURL=zusage-overlay.js\n", true).then(() => {
+  const afterInject = () => {
     /* 无条件推送：updater 不可用时也要让面板拿到 rateLine 真值（缺省开） */
     pushPluginState(wc, pluginUpdater ? pluginUpdater.status() : {});
     ahPushFrame(wc);   // 账号管家启用时补推首帧（未启用零开销）
@@ -4138,7 +4144,16 @@ function injectOverlay(wc, reload = false) {
      * 不受影响）。注入脚本完成后再作废一次（换代，丢弃那批在途求值）并安排补拍。 */
     invalidateWants(wc.id);
     scheduleRetry(300);
-  }).catch(() => { });
+  };
+  /* issue #926 T3：本文档已注入或在途 → 只补推（上面的 afterInject），不再传一遍 6.4MB 脚本。
+   * 补推照旧经 Promise 跑：里面出错与原路径一样被吞掉，不会冒到窗口事件处理器；这条分支不动记账。
+   * track=false 只给挂钩时的首注入用：那一刻文档可能还没开始装载（dom-ready 才是本文档的第一次注入），
+   * 它不记账，同文档随后的 dom-ready 照旧注入——既有的「dom-ready 注入」断言与行为都不变。 */
+  if (track && !reload && overlaySentByWc.get(wc.id)) { Promise.resolve().then(afterInject).catch(() => { }); return; }
+  if (track) overlaySentByWc.set(wc.id, true);   // 同步记账：不能等 executeJavaScript 完成
+  wc.executeJavaScript((reload ? cleanup : "") + turnStatsSrc + "\n" + overlaySrc + "\n//# sourceURL=zusage-overlay.js\n", true)
+    .then(afterInject)
+    .catch(() => { overlaySentByWc.delete(wc.id); });   // 注入失败：清记录，之后的装载事件能重试。失败来得比 did-finish-load 还晚时本文档已无装载事件，要等下一次导航
 }
 
 const hook = (wc) => {
@@ -4149,6 +4164,7 @@ const hook = (wc) => {
   wc.on("destroyed", () => {
     /* 规则 27/28：随窗口销毁释放本窗的 rev 记录、wants 缓存与窗口事件挂载标记 */
     sentRevByWc.delete(wc.id);
+    overlaySentByWc.delete(wc.id);   // issue #926 T3：本窗的注入记账随窗释放
     invalidateWindowPush(wc.id);
     invalidateWants(wc.id);
     activityHooked.delete(wc.id);
@@ -4180,7 +4196,7 @@ const hook = (wc) => {
   });
   /* 规则 27/28：主文档导航完成（整页重载 / 跳转；SPA 的 pushState 属 did-navigate-in-page，不触发）。
    * did-start-navigation 后导航被取消时这里多删一次记录，代价只是下一帧全量，安全方向。 */
-  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); });
+  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); overlaySentByWc.delete(wc.id); });
   hookHostWindowActivity(wc);   // 规则 28：窗口可见性/焦点事件（句柄未就绪时由 injectOverlay 重试）
   /* dom-ready 即注入（v13）：did-finish-load 要等全部子资源（图片/字体/懒加载）结束才
    * 触发，重启后条晚出现数秒；dom-ready 在 DOM 可用时到达，overlay 自带输入框轮询等待，
@@ -4191,7 +4207,7 @@ const hook = (wc) => {
   wc.on("dom-ready", onLoad);
   wc.on("did-finish-load", onLoad);
   if (wc.isLoading()) return;
-  injectOverlay(wc);
+  injectOverlay(wc, false, false);   // issue #926 T3：挂钩首注入不记账（见 injectOverlay 的 track 说明）
 };
 app.on("web-contents-created", (e, wc) => hook(wc));
 for (const wc of webContents.getAllWebContents()) hook(wc);
@@ -4226,7 +4242,7 @@ if (typeof module === "object" && module && module.exports) {
     pollPluginRequests, pushOnce, requestStatsWake, pushLastGoodFull, hotTickBody, onDbEvent, fireDbEvent,
     handleResmonRequest,   // resmon 域的稳定路由（信任门与 Fastfetch 同步分发的测试入口）
     windowActivity, syncMainCadence, pluginPollDue,
-    perfState: () => { const ps = pumpSync("state") || {}; return { sentRevByWc, wantsCache, sent: (id) => ({ ...(sentRevByWc.get(id) || {}) }), mainPausedNow,
+    perfState: () => { const ps = pumpSync("state") || {}; return { sentRevByWc, wantsCache, overlaySentByWc, sent: (id) => ({ ...(sentRevByWc.get(id) || {}) }), mainPausedNow,
       wakePending: !!ps.wakePending, pushCount: ps.pushCount | 0, diagBootPending: ps.diagBootPending !== false }; },   // 后三项是常驻查询泵域的状态
   };
 }

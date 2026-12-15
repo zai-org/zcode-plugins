@@ -334,10 +334,48 @@ function armResidentIdle() {
   cancelSlot(slotIdle);
   if (pyRes && hasWindows() && desktopHidden()) armSlot(slotIdle, RESIDENT_IDLE_MS);
 }
+/* ---------- 字节码缓存预热（issue #926 T2）----------
+ * 常驻进程以 `python -B -m zusage serve` 启动：不写缓存，但会读 __pycache__ 里按内容哈希生成的 .pyc。
+ * 在这之前那份缓存只有部署工具（scripts/deploy_hot.py 的 _PYC_CODE）会生成——普通安装、更新、手工覆盖三种
+ * 来源的用户每次冷启动都现场编译约 2 万行。这里在起常驻进程的同一拍补一次一次性编译：按内核文件 mtime 去重
+ * （本代每个 mtime 只做一次），异步 spawn、不等它、失败只记一行日志——常驻进程启动与首帧都不被它挡住。
+ * 去重键只看 zusage.py 的 mtimeMs，与热更检查、install-release.md §8 的部署约定同一口径：保着 mtime 的内容替换
+ * （cp -p、rsync -a）不会触发预热，只影响速度、不影响结果。
+ * 首次常驻启动仍可能早于缓存写完（两个进程同时起），提速从下一次启动算。
+ * -B 照旧带：py_compile 是显式写盘，不受 -B 影响。目标文件按存在与否过滤，一个都不在就不起进程。
+ * 可替换接缝：宿主或夹具置 globalThis.__zusagePycWarm 后由它接管预热（缺省才走下面的 spawn）——既有夹具的
+ * spawn 计数与子进程账本断言只量查询/常驻进程，不必为预热放宽。 */
+const PYC_WARM_TARGETS = ["zusage.py", "token_pricing.py", "usage_stats.py", "wb_usage.py"];
+const PYC_WARM_CODE = "import sys, py_compile\n"
+  + "for name in sys.argv[1:]:\n"
+  + "    py_compile.compile(name, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)\n";
+let pycWarmedMtime = 0;   // 本代已预热过的内核 mtime（0 = 本代还没做过）
+function warmPyc(pa) {
+  let mtime = 0;
+  try { mtime = Number(fs.statSync(ZUSAGE).mtimeMs) || 0; } catch (e) { return; }   // 内核文件读不到：不预热
+  if (!mtime || mtime === pycWarmedMtime) return;
+  const dir = kernelDir(ZUSAGE);
+  const sep = String(ZUSAGE).indexOf("\\") >= 0 ? "\\" : "/";   // 域文件不得自行加载 path：目录从路径串里切
+  const targets = PYC_WARM_TARGETS.filter((name) => { try { return fs.existsSync(dir + sep + name); } catch (e) { return false; } })
+    .map((name) => dir + sep + name);   // 传绝对路径（与 deploy_hot.py 同款）：字节码里记的文件名是全路径，报错栈能定位到文件
+  if (!targets.length) return;   // 一个都不在：没有可预热的对象
+  pycWarmedMtime = mtime;   // 先记账：spawn 抛错也不重试，同一 mtime 只记一次日志
+  const warmHook = globalThis.__zusagePycWarm;   // 局部名避开内核顶层的 hook（静态守卫按名字查漏登记）
+  if (typeof warmHook === "function") { try { warmHook({ dir, targets, mtime, pa }); } catch (e) { LOG("pyc warm hook failed:", e.message); } return; }
+  let proc;
+  try { proc = spawn(pa.exe, pa.pre.concat(["-B", "-c", PYC_WARM_CODE], targets), { windowsHide: true, cwd: dir }); }
+  catch (e) { LOG("pyc warm spawn failed:", e.message); return; }
+  let errHead = "", noted = false;
+  const note = (why) => { if (noted) return; noted = true; LOG("pyc warm failed:", why + (errHead ? "; stderr: " + errHead : "")); };
+  if (proc.stderr && typeof proc.stderr.on === "function") proc.stderr.on("data", (d) => { if (!errHead) errHead = String(d).trim().slice(0, 200); });
+  proc.on("error", (e) => note(e.message));
+  proc.on("close", (code) => { if (code) note("exit " + code); });
+}
 function startResident() {
   if (pyRes || draining || disposed || !residentAllowed()) return;
   let proc;
   const pa = pythonArgv();
+  warmPyc(pa);
   try { proc = spawn(pa.exe, pa.pre.concat(["-B", "-m", "zusage", "serve"]), { windowsHide: true, cwd: kernelDir(ZUSAGE) }); }
   catch (e) { LOG("resident spawn failed:", e.message); reprobePython("resident-spawn-throw"); pyFail++; return; }
   proc.on("error", (e) => { reprobePython("resident-spawn-error:" + (e.code || e.message)); });
@@ -514,7 +552,7 @@ function runQuery(request) {
 let legacyAbandon = null;   // 在途的一次性查询进程的回收钩子（至多一个：查询串行）
 let legacyErrLogged = false;   // 一次性查询「没回 JSON」的 stderr 只在本进程里记一次（持续失败不刷屏）
 function legacySpawn(line, done) {
-  const args = ["-B", "-m", "zusage", "json"];   // -B：不写缓存（缓存只由部署工具按内容哈希生成，见 domain-performance.cjs kernelDir 注释）
+  const args = ["-B", "-m", "zusage", "json"];   // -B：解释器自己不写缓存（按内容哈希的缓存由上方 warmPyc 与部署工具生成，见 domain-performance.cjs kernelDir 注释）
   if (line) args.push(line);
   let py;
   const pa = pythonArgv();
