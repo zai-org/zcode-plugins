@@ -1,0 +1,25 @@
+{
+  "name": "yuandian",
+  "description": "Search Chinese laws and case documents in YuanDian.",
+  "description_i18n": {
+    "en": "Search Chinese laws and case documents in YuanDian.",
+    "zh-CN": "使用法律元典检索法律法规与案例文书。"
+  },
+  "version": "0.1.1",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "keywords": [
+    "legal",
+    "laws",
+    "cases",
+    "mcp"
+  ],
+  "displayName": "法律元典",
+  "displayName_i18n": {
+    "en": "YuanDian",
+    "zh-CN": "法律元典"
+  },
+  "requiresPaidPlan": true
+}

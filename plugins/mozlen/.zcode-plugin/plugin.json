@@ -1,0 +1,29 @@
+{
+  "name": "mozlen",
+  "displayName": "摩知轮",
+  "displayName_i18n": {
+    "en": "Mozlen Trademark",
+    "zh-CN": "摩知轮"
+  },
+  "description": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+  "description_i18n": {
+    "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
+    "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
+  },
+  "version": "0.1.0",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "legal",
+    "trademark",
+    "ip",
+    "mozlen",
+    "mcp",
+    "商标",
+    "摩知轮"
+  ],
+  "requiresPaidPlan": true
+}

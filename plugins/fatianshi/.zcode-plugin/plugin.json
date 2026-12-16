@@ -1,0 +1,24 @@
+{
+  "name": "fatianshi",
+  "description": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+  "description_i18n": {
+    "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
+    "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
+  },
+  "version": "0.1.1",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "keywords": [
+    "legal",
+    "contracts",
+    "mcp"
+  ],
+  "displayName": "法天使",
+  "displayName_i18n": {
+    "en": "FaTianShi",
+    "zh-CN": "法天使"
+  },
+  "requiresPaidPlan": true
+}

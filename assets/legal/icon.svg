@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Legal</title>
+  <rect width="512" height="512" fill="#1E3A5F"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="256" y1="108" x2="256" y2="388"/>
+    <line x1="176" y1="388" x2="336" y2="388"/>
+    <line x1="132" y1="156" x2="380" y2="156"/>
+    <path d="M132 156 L92 268 L172 268 Z"/>
+    <path d="M380 156 L340 268 L420 268 Z"/>
+  </g>
+  <path d="M84 268 C84 304 180 304 180 268 Z" fill="#9CC5FF"/>
+  <path d="M332 268 C332 304 428 304 428 268 Z" fill="#9CC5FF"/>
+  <circle cx="256" cy="108" r="18" fill="#FFFFFF"/>
+</svg>

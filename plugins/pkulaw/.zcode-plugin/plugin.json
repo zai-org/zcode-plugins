@@ -1,0 +1,25 @@
+{
+  "name": "pkulaw",
+  "description": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+  "description_i18n": {
+    "en": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
+    "zh-CN": "使用北大法宝检索法规、条文与案例，核对法律引用。"
+  },
+  "version": "0.1.1",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "keywords": [
+    "legal",
+    "laws",
+    "cases",
+    "mcp"
+  ],
+  "displayName": "北大法宝",
+  "displayName_i18n": {
+    "en": "PKULaw",
+    "zh-CN": "北大法宝"
+  },
+  "requiresPaidPlan": true
+}

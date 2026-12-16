@@ -1,0 +1,65 @@
+[
+  {
+    "name": "cellar_search_documents",
+    "annotations": { "readOnlyHint": true },
+    "description": "Search official EU legal works in the Publications Office CELLAR catalogue using a fixed, bounded SPARQL query. Returns canonical CELLAR IDs, CELEX identifiers, dates, titles, and official source URLs.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "description": "Title keywords or CELEX identifier.", "minLength": 2, "maxLength": 200 },
+        "language": { "type": "string", "description": "EU language code for title filtering.", "default": "en", "enum": ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"] },
+        "date_from": { "type": "string", "description": "Optional inclusive start date in YYYY-MM-DD format.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "date_to": { "type": "string", "description": "Optional inclusive end date in YYYY-MM-DD format.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "limit": { "type": "integer", "description": "Maximum number of results.", "default": 10, "minimum": 1, "maximum": 20 },
+        "offset": { "type": "integer", "description": "Result offset for continuation.", "default": 0, "minimum": 0, "maximum": 1000 }
+      }
+    }
+  },
+  {
+    "name": "cellar_get_document",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve an official CELLAR legal work by canonical CELLAR UUID using server-controlled content negotiation. Returns bounded XHTML-derived text with a source-bound continuation cursor.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cellar_id"],
+      "properties": {
+        "cellar_id": { "type": "string", "description": "Canonical CELLAR UUID returned by cellar_search_documents.", "pattern": "^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}$" },
+        "language": { "type": "string", "description": "EU language code for content negotiation.", "default": "en", "enum": ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"] },
+        "cursor": { "type": "string", "description": "Exact nextCursor returned by the previous call.", "minLength": 1, "maxLength": 2048 }
+      }
+    }
+  },
+  {
+    "name": "edpb_search_documents",
+    "annotations": { "readOnlyHint": true },
+    "description": "Search the official EDPB documents listing. Uses the listing's supported keys filter rather than the site's disallowed generic search route, and returns opaque document IDs for detail retrieval.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "description": "Question or keywords for the official EDPB document listing.", "minLength": 3, "maxLength": 128 },
+        "page": { "type": "integer", "description": "Zero-based listing page.", "default": 0, "minimum": 0, "maximum": 50 }
+      }
+    }
+  },
+  {
+    "name": "edpb_get_document",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve EDPB document metadata and official PDF attachments by opaque IDs returned from prior calls. When attachment_id is provided, extracts text-layer PDF pages locally without OCR and returns source-bound continuation metadata.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id"],
+      "properties": {
+        "document_id": { "type": "string", "description": "Opaque document ID returned by edpb_search_documents.", "minLength": 1, "maxLength": 2048 },
+        "attachment_id": { "type": "string", "description": "Opaque PDF attachment ID returned by the document detail call.", "minLength": 1, "maxLength": 2048 },
+        "cursor": { "type": "string", "description": "Exact nextCursor returned by the previous document-detail or PDF-extraction call.", "minLength": 1, "maxLength": 2048 },
+        "max_pages": { "type": "integer", "description": "Maximum PDF pages processed per call.", "default": 20, "minimum": 1, "maximum": 20 }
+      }
+    }
+  }
+]

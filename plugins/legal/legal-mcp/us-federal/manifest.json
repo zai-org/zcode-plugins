@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "serverId": "legal-us-federal",
+  "version": "1.2.1",
+  "toolContractVersion": "us-federal-official-mcp-v3",
+  "toolContractHash": "e75408939f393437618c88e43a939344767dc5ef072155c1927d246ccb7b6ad8",
+  "bundleHashAlgorithm": "sha256-path-content-v1",
+  "bundleHash": "50e0bc3b0a705b13205e31519487d1c45d8630f90f962e67d0e9ca0fc93dd9dc",
+  "toolsFile": "tools.json",
+  "entryFile": "server.cjs"
+}

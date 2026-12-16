@@ -73,7 +73,8 @@ UI 插件的运行产物（`plugins/<name>/dist/` / `external_plugins/<name>/dis
 | `developer-tools` | 开发、代码质量、Git、CI 和工程工作流 | `cloudbase-skills`、`mimosa`、`github`、`gitlab`、`alibaba-cloud-cli` |
 | `productivity` | 计划、知识工作和个人工作流自动化 | `video-agent-kit` |
 | `utilities` | 不属于其他分类的通用工具 | `lark-cli` |
-| `finance` | 金融分析与独立数据源 | `finance`、`hexin`、`wind`、`tianyancha`、`sec-search`、`finance-search` |
+| `finance` | 金融分析与独立数据源 | `finance`、`hexin`、`wind`、`tianyancha`、`jianwei`、`sec-search`、`finance-search` |
+| `legal` | 法律检索、文书与法律数据源 | `legal`、`yuandian`、`pkulaw`、`fatianshi`、`zhihuiya`、`mozlen` |
 | `guides` | 文档、学习和参考类插件 | — |
 | `other` | 不适合以上分类的插件 | — |
 
