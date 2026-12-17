@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -439,7 +442,9 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/hexin",
       "category": "finance",
       "homepage": "https://www.51ifind.com/",
@@ -484,7 +489,9 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/wind",
       "category": "finance",
       "homepage": "https://market.windalice.com/",
@@ -527,7 +534,9 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "homepage": "https://www.tianyancha.com/",
@@ -572,7 +581,9 @@
         "zh-CN": "SEC"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/sec-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
@@ -637,7 +648,9 @@
         "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/finance-search",
       "category": "finance",
       "homepage": "https://zchat.z.ai/",
@@ -739,7 +752,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -762,7 +777,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -789,7 +806,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -816,7 +835,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -843,7 +864,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -870,7 +893,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -897,7 +922,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -924,7 +951,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -951,7 +980,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -978,7 +1009,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -1061,7 +1094,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1916,6 +1951,49 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "tiaforge",
+      "source": "./external_plugins/tiaforge",
+      "description": "西门子博途（TIA Portal）工程自动化：查官方文档、LadDoc 生成块、SimaticML 渲染看图、云端仿真 PASS/FAIL、TiaLink 在真实工程里组态/编译/下载/读回，外加按判据判 PASS/FAIL 的 PLC 编程训练。",
+      "description_i18n": {
+        "en": "Siemens TIA Portal engineering automation: search official docs, generate LAD-derived blocks, render SimaticML for visual review, run cloud simulations with PASS/FAIL verdicts, and use TiaLink to configure hardware, create blocks, write SCL, compile and download in real projects — plus a checkpoint-based PLC programming tutor.",
+        "zh-CN": "西门子博途（TIA Portal）工程自动化：查官方文档、LadDoc 生成块、SimaticML 渲染看图、云端仿真 PASS/FAIL、TiaLink 在真实工程里组态/编译/下载/读回，外加按判据判 PASS/FAIL 的 PLC 编程训练。"
+      },
+      "version": "0.3.1",
+      "author": {
+        "name": "汇智网 (hubwiz.com)",
+        "url": "https://github.com/tia-forge"
+      },
+      "homepage": "https://tia.hubwiz.com/?utm_source=zcode-plugins&utm_medium=plugin",
+      "repository": "https://github.com/tia-forge/tiaforge-plugins",
+      "license": "CC-BY-4.0",
+      "displayName": "TIA Forge",
+      "displayName_i18n": {
+        "en": "TIA Forge",
+        "zh-CN": "TIA Forge（博途工程自动化）"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "tia-portal",
+        "siemens",
+        "plc",
+        "scl",
+        "lad",
+        "openness",
+        "plcsim",
+        "industrial-automation"
+      ],
+      "examplePrompts_i18n": {
+        "en": [
+          "List the hardware tree and block list of my current TIA Portal project, read-only",
+          "Create an FB with the conveyor interlock logic in SCL, compile it, then download to PLCSIM and verify"
+        ],
+        "zh-CN": [
+          "只读列出我当前博途工程的硬件树和块清单",
+          "用 SCL 写输送线联锁逻辑的 FB，编译后下载到 PLCSIM 并核验"
+        ]
+      }
     }
   ]
 }
