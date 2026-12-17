@@ -10,7 +10,10 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
     {
@@ -439,7 +442,9 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/hexin",
       "category": "finance",
       "homepage": "https://www.51ifind.com/",
@@ -484,7 +489,9 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/wind",
       "category": "finance",
       "homepage": "https://market.windalice.com/",
@@ -527,7 +534,9 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "homepage": "https://www.tianyancha.com/",
@@ -572,7 +581,9 @@
         "zh-CN": "SEC"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/sec-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
@@ -637,7 +648,9 @@
         "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/finance-search",
       "category": "finance",
       "homepage": "https://zchat.z.ai/",
@@ -739,7 +752,9 @@
     },
     {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -762,7 +777,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -789,7 +806,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -816,7 +835,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -843,7 +864,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -870,7 +893,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -897,7 +922,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -924,7 +951,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -951,7 +980,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -978,7 +1009,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -1061,7 +1094,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1916,6 +1951,54 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "dreamagent",
+      "displayName": "DreamAgent",
+      "displayName_i18n": {
+        "en": "DreamAgent",
+        "zh-CN": "DreamAgent"
+      },
+      "source": "./external_plugins/dreamagent",
+      "description": "Build, deploy and manage websites, Telegram/Discord bots and AI agents on DreamAgent from chat, through its hosted MCP server.",
+      "description_i18n": {
+        "en": "Build, deploy and manage websites, Telegram/Discord bots and AI agents on DreamAgent from chat, through its hosted MCP server.",
+        "zh-CN": "通过 DreamAgent 托管的 MCP 服务器，在对话中构建、部署和管理网站、Telegram/Discord 机器人与 AI Agent。"
+      },
+      "version": "1.1.0",
+      "author": {
+        "name": "DreamAgent",
+        "url": "https://dreamagent.cloud"
+      },
+      "homepage": "https://dreamagent.cloud",
+      "repository": "https://github.com/nivethaug/dreamagent-mcp-server",
+      "license": "MIT",
+      "examplePrompts_i18n": {
+        "en": [
+          "Create a website for my bakery with a menu, photos and a contact form.",
+          "Create a Telegram bot that replies to any city I send with the current weather.",
+          "Show my DreamAgent projects and their build status.",
+          "Add a pricing page to my site and redeploy it."
+        ],
+        "zh-CN": [
+          "为我的面包店创建一个网站，包含菜单、照片和联系表单。",
+          "创建一个 Telegram 机器人，我发任意城市名它就回复当前天气。",
+          "查看我的 DreamAgent 项目和它们的构建状态。",
+          "给我的网站加一个定价页面，然后重新部署。"
+        ]
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/dreamagent/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "dreamagent",
+        "app-builder",
+        "mcp",
+        "website-builder",
+        "telegram-bot",
+        "discord-bot",
+        "deployment",
+        "automation"
+      ]
     }
   ]
 }

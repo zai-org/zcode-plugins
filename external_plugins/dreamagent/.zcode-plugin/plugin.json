@@ -1,0 +1,26 @@
+{
+  "name": "dreamagent",
+  "description": "Build, deploy and manage websites, Telegram/Discord bots and AI agents on DreamAgent from chat, through its hosted MCP server.",
+  "description_i18n": {
+    "en": "Build, deploy and manage websites, Telegram/Discord bots and AI agents on DreamAgent from chat, through its hosted MCP server.",
+    "zh-CN": "通过 DreamAgent 托管的 MCP 服务器，在对话中构建、部署和管理网站、Telegram/Discord 机器人与 AI Agent。"
+  },
+  "version": "1.1.0",
+  "author": {
+    "name": "DreamAgent",
+    "url": "https://dreamagent.cloud"
+  },
+  "homepage": "https://dreamagent.cloud",
+  "repository": "https://github.com/nivethaug/dreamagent-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "dreamagent",
+    "app-builder",
+    "mcp",
+    "website-builder",
+    "telegram-bot",
+    "discord-bot",
+    "deployment",
+    "automation"
+  ]
+}
