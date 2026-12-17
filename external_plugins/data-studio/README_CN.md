@@ -42,7 +42,7 @@ zcode plugins enable data-studio@zcode-plugins-local --scope user
 
 | 项目 | 说明 |
 |---|---|
-| MCP 服务 | [`.mcp.json`](.mcp.json) 通过 `npx -y @geek-fun/data-studio-mcp@0.1.15` 启动 [Data Studio MCP 服务](https://www.npmjs.com/package/@geek-fun/data-studio-mcp)，使用 stdio 通信。此市场安装包固定使用该服务版本。 |
+| MCP 服务 | [`.mcp.json`](.mcp.json) 通过 `npx -y @geek-fun/data-studio-mcp@latest` 启动 [Data Studio MCP 服务](https://www.npmjs.com/package/@geek-fun/data-studio-mcp)，使用 stdio 通信。为兼容桌面应用的桥接服务，插件使用 npm 的 latest 标签。服务版本可以独立于插件更新。可用 `data_studio__get_status` 查看当前运行的版本。 |
 | 网络与文件 | `npx` 可能从 npm 下载软件包并写入本地缓存和日志。服务读取本地桥接记录，通过 `127.0.0.1` 向桌面应用验证身份，并发送会话 ID 和客户端标识供系统托盘显示。桌面应用会连接 GEEKFUN 验证账号，并连接你配置的数据库执行查询。 |
 | 可选终端访问 | 如果 [AnyTerm](https://github.com/geek-fun/AnyTerm) 开启了本地客户端访问，服务还可能提供终端工具，包括受 AnyTerm 权限控制的命令执行功能。此技能只使用数据库工具。如需排除终端工具，请关闭 AnyTerm 的本地客户端访问。 |
 | 凭据 | 桌面应用根据 `connection_id` 在应用内获取数据库凭据。请勿将密码或桥接令牌粘贴到对话或插件设置中。 |

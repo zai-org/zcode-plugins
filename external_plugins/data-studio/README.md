@@ -42,7 +42,7 @@ The [data-studio skill](skills/data-studio/SKILL.md) uses `data_studio__get_stat
 
 | Item | Behavior |
 |---|---|
-| MCP server | [`.mcp.json`](.mcp.json) starts the [Data Studio MCP server](https://www.npmjs.com/package/@geek-fun/data-studio-mcp) over stdio with `npx -y @geek-fun/data-studio-mcp@0.1.15`. The server version is pinned for this marketplace package. |
+| MCP server | [`.mcp.json`](.mcp.json) starts the [Data Studio MCP server](https://www.npmjs.com/package/@geek-fun/data-studio-mcp) over stdio with `npx -y @geek-fun/data-studio-mcp@latest`. The plugin follows the npm latest tag for desktop bridge compatibility. The server can change independently of the plugin. Check `data_studio__get_status` for the running version. |
 | Network and files | `npx` can download packages from npm and write its cache and logs. The server reads local discovery records and authenticates to desktop bridges on `127.0.0.1`. It sends a session ID and client label for the tray display. Desktop apps connect to GEEKFUN for account access and to your configured databases for queries. |
 | Optional terminal access | If local client access is enabled in [AnyTerm](https://github.com/geek-fun/AnyTerm), the server can also expose terminal tools, including command execution subject to AnyTerm permissions. This skill uses database tools only. Disable local client access in AnyTerm to exclude its tools. |
 | Credentials | The desktop app resolves database credentials using `connection_id`. Never paste passwords or bridge tokens into chat or plugin settings. |
