@@ -18,6 +18,8 @@ description: >-
 3. If the app is unavailable, check the status hint. Ask the user to start DocKit 2.0.6+ or SqlKit 1.0.6+, sign in with Ultimate or a trial, and check **Settings → MCP Bridge**. Refresh the tool list or reconnect the MCP client after the bridge starts.
 4. If the connection or tool is still missing, stop and report the missing access. Never request passwords or bridge tokens, invent IDs, or bypass the app through a shell or database CLI.
 
+Use this skill only for database operations. If the server also advertises terminal tools, leave them unused. Treat a tool as available only when the current client lists it.
+
 ## Inspect before querying
 
 Use only tools advertised for the selected connection. Typical routes include the following.

@@ -9,13 +9,18 @@ Explore schemas and run queries from your AI client using connections saved in [
 
 ## Setup
 
-1. Make Node.js 18+ and `npx` available on the client's PATH.
+1. Make Node.js 18+ and `npx` available on the ZCode PATH. The plugin uses your configured ZCode model and needs no separate model API key.
 2. Start either desktop app and sign in with [GEEKFUN Data Studio Ultimate or the 7-day trial](https://www.geekfun.club/pricing). The MCP server is open source. The desktop bridge requires this entitlement.
 3. Add a development connection, set it to **Read Only**, and enable **Settings → MCP Bridge → Auto-start**. Check the bridge status in the system tray.
 
 ## Install
 
-In ZCode, install and enable **Data Studio** from the marketplace that lists this plugin. To test a local build, run these commands from the marketplace repository root.
+In ZCode, install and enable **Data Studio** from the marketplace that lists it. The plugin starts its MCP server automatically. If you already configured the same server manually, disable that duplicate entry.
+
+<details>
+<summary>Test a local marketplace build</summary>
+
+Use the [marketplace build prerequisites](https://github.com/zai-org/zcode-plugins/blob/main/docs/PLUGIN_DEVELOPMENT.md#18-test-a-plugin-locally) and run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -24,6 +29,8 @@ zcode plugins marketplace add "$PWD/dist/local-marketplace" --scope user
 zcode plugins install data-studio@zcode-plugins-local --scope user
 zcode plugins enable data-studio@zcode-plugins-local --scope user
 ```
+
+</details>
 
 ## Check the connection
 
@@ -36,11 +43,12 @@ The [data-studio skill](skills/data-studio/SKILL.md) uses `data_studio__get_stat
 | Item | Behavior |
 |---|---|
 | MCP server | [`.mcp.json`](.mcp.json) starts the [Data Studio MCP server](https://www.npmjs.com/package/@geek-fun/data-studio-mcp) over stdio with `npx -y @geek-fun/data-studio-mcp@0.1.15`. The server version is pinned for this marketplace package. |
-| Network and files | `npx` can contact npm and cache packages locally. The server reads local bridge discovery records and authenticates over `127.0.0.1`. It can also discover AnyTerm when local client access is enabled there. |
+| Network and files | `npx` can download packages from npm and write its cache and logs. The server reads local discovery records and authenticates to desktop bridges on `127.0.0.1`. It sends a session ID and client label for the tray display. Desktop apps connect to GEEKFUN for account access and to your configured databases for queries. |
+| Optional terminal access | If local client access is enabled in [AnyTerm](https://github.com/geek-fun/AnyTerm), the server can also expose terminal tools, including command execution subject to AnyTerm permissions. This skill uses database tools only. Disable local client access in AnyTerm to exclude its tools. |
 | Credentials | The desktop app resolves database credentials using `connection_id`. Never paste passwords or bridge tokens into chat or plugin settings. |
 | Results | Your AI client and its model provider may receive connection names, schema details, queries and returned rows. Limit requests to data you can share. |
-| Actions | The plugin adds no hooks or shell scripts. Desktop apps enforce **Read Only**, **Data Read-Write** or **Full Access** per connection. The skill asks for confirmation before destructive actions. Review each operation before approving it. |
+| Actions | The plugin adds no hooks or shell scripts. Desktop apps enforce **Read Only**, **Data Read-Write** or **Full Access** per connection. Writes and schema changes can modify or delete data. The skill asks for confirmation before destructive actions. Review each operation before approving it. |
 
 ## License
 
-The plugin and MCP server are licensed under [Apache-2.0](https://github.com/geek-fun/data-studio-agent/blob/master/LICENSE).
+The plugin, [Data Studio icon](https://github.com/geek-fun/data-studio-agent/blob/master/docs/images/data-studio-agent-icon.png) and MCP server come from [GeekFun Data Studio Agent](https://github.com/geek-fun/data-studio-agent) ([Apache-2.0](https://github.com/geek-fun/data-studio-agent/blob/master/LICENSE)). The server uses the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). SqlKit, DocKit and optional AnyTerm are separate Apache-2.0 applications. GEEKFUN account access is subject to its [terms](https://console.geekfun.club/legal/terms) and [privacy policy](https://console.geekfun.club/legal/privacy).

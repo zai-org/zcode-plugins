@@ -1,10 +1,10 @@
 {
   "name": "data-studio",
   "version": "0.1.15",
-  "description": "The data_studio__* MCP tools connect AI agents to 68 SqlKit connection profiles and to Elasticsearch, OpenSearch, MongoDB and DynamoDB through DocKit. Database credentials stay in the desktop apps.",
+  "description": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
   "description_i18n": {
-    "en": "The data_studio__* MCP tools connect AI agents to 68 SqlKit connection profiles and to Elasticsearch, OpenSearch, MongoDB and DynamoDB through DocKit. Database credentials stay in the desktop apps.",
-    "zh-CN": "AI 编码助手可通过 data_studio__* MCP 工具使用 SqlKit 的 68 种连接配置，并通过 DocKit 访问 Elasticsearch、OpenSearch、MongoDB 和 DynamoDB。数据库凭据保留在桌面应用中。"
+    "en": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
+    "zh-CN": "使用 SqlKit 或 DocKit 已保存的连接查看表结构、执行 SQL 或 NoSQL 查询。需运行桌面应用，并开通 GEEKFUN Data Studio 旗舰版或 7 天试用。"
   },
   "author": {
     "name": "GeekFun",
@@ -17,7 +17,10 @@
     "database",
     "sql",
     "nosql",
+    "sqlkit",
+    "dockit",
     "elasticsearch",
+    "opensearch",
     "mongodb",
     "dynamodb",
     "mcp"
