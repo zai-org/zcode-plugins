@@ -1,0 +1,46 @@
+{
+  "name": "tiaforge",
+  "version": "0.3.1",
+  "description": "西门子博途（TIA Portal）工程自动化：查官方文档、LadDoc 生成块、SimaticML 渲染看图、云端仿真 PASS/FAIL、TiaLink 在真实工程里组态/编译/下载/读回，外加按判据判 PASS/FAIL 的 PLC 编程训练。",
+  "description_i18n": {
+    "en": "Siemens TIA Portal engineering automation: search official docs, generate LAD-derived blocks, render SimaticML for visual review, run cloud simulations with PASS/FAIL verdicts, and use TiaLink to configure hardware, create blocks, write SCL, compile and download in real projects — plus a checkpoint-based PLC programming tutor.",
+    "zh-CN": "西门子博途（TIA Portal）工程自动化：查官方文档、LadDoc 生成块、SimaticML 渲染看图、云端仿真 PASS/FAIL、TiaLink 在真实工程里组态/编译/下载/读回，外加按判据判 PASS/FAIL 的 PLC 编程训练。"
+  },
+  "author": {
+    "name": "汇智网 (hubwiz.com)",
+    "url": "https://www.hubwiz.com/"
+  },
+  "homepage": "https://tia.hubwiz.com/?utm_source=zcode-plugins&utm_medium=plugin",
+  "repository": "https://github.com/tia-forge/tiaforge-plugins",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "tia-portal",
+    "siemens",
+    "plc",
+    "scl",
+    "lad",
+    "openness",
+    "mcp",
+    "industrial-automation"
+  ],
+  "skills": "./skills",
+  "commands": "./commands",
+  "mcpServers": "./.mcp.json",
+  "userConfig": {
+    "tialink_url": {
+      "type": "string",
+      "title": "TiaLink gateway URL",
+      "description": "本机 TiaLink 网关的 MCP 端点，标准安装保持默认即可。没装 TiaLink 可留默认值，不影响其余技能。",
+      "default": "http://127.0.0.1:8080/mcp",
+      "required": false
+    },
+    "tialink_token": {
+      "type": "string",
+      "title": "TiaLink token",
+      "description": "网关配置的 Bearer 令牌。网关没开鉴权就留空。",
+      "default": "",
+      "required": false,
+      "sensitive": true
+    }
+  }
+}
