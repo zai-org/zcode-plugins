@@ -1916,6 +1916,41 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "session-stats",
+      "componentTypes": [
+        "ui"
+      ],
+      "displayName": "Session Stats",
+      "displayName_i18n": {
+        "en": "Session Stats",
+        "zh-CN": "会话统计"
+      },
+      "source": "./external_plugins/session-stats",
+      "description": "Session statistics for ZCode: turns/steps, model vs tool time, TTFT, TPS (content decode + end-to-end throughput), token usage and cache hit rate. Zero third-party dependencies.",
+      "description_i18n": {
+        "en": "Session statistics for ZCode: turns/steps, model vs tool time, TTFT, TPS (content decode + end-to-end throughput), token usage and cache hit rate. Zero third-party dependencies.",
+        "zh-CN": "会话统计：轮次/步数、模型/工具耗时、TTFT、TPS（正文解码+端到端吞吐）、token 用量与缓存命中率。零第三方依赖。"
+      },
+      "version": "0.4.1",
+      "author": {
+        "name": "gary.liu",
+        "url": "https://github.com/huantest2024"
+      },
+      "homepage": "https://github.com/huantest2024/zcode-session-stats",
+      "repository": "https://github.com/huantest2024/zcode-session-stats",
+      "license": "MIT",
+      "keywords": [
+        "stats",
+        "usage",
+        "tokens",
+        "cache",
+        "ttft",
+        "tps",
+        "panel"
+      ],
+      "category": "developer-tools"
     }
   ]
 }
