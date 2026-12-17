@@ -1,10 +1,10 @@
 {
   "name": "data-studio",
-  "version": "0.1.12",
-  "description": "Secure database access for AI agents via the data_studio__* MCP tools: 70+ SQL databases through SqlKit, Elasticsearch/OpenSearch/MongoDB/DynamoDB through DocKit. Credentials never leave your desktop apps.",
+  "version": "0.1.15",
+  "description": "The data_studio__* MCP tools connect AI agents to 68 SqlKit connection profiles and to Elasticsearch, OpenSearch, MongoDB and DynamoDB through DocKit. Database credentials stay in the desktop apps.",
   "description_i18n": {
-    "en": "Secure database access for AI agents via the data_studio__* MCP tools: 70+ SQL databases through SqlKit, Elasticsearch/OpenSearch/MongoDB/DynamoDB through DocKit. Credentials never leave your desktop apps.",
-    "zh-CN": "让 AI 编码助手通过 data_studio__* MCP 工具安全访问数据库:经 SqlKit 支持 70+ 种 SQL 数据库,经 DocKit 支持 Elasticsearch/OpenSearch/MongoDB/DynamoDB。凭据永不离开桌面应用。"
+    "en": "The data_studio__* MCP tools connect AI agents to 68 SqlKit connection profiles and to Elasticsearch, OpenSearch, MongoDB and DynamoDB through DocKit. Database credentials stay in the desktop apps.",
+    "zh-CN": "AI 编码助手可通过 data_studio__* MCP 工具使用 SqlKit 的 68 种连接配置，并通过 DocKit 访问 Elasticsearch、OpenSearch、MongoDB 和 DynamoDB。数据库凭据保留在桌面应用中。"
   },
   "author": {
     "name": "GeekFun",

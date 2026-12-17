@@ -1,37 +1,46 @@
-# Data Studio — ZCode Plugin
+# Data Studio for ZCode
 
-**Let your AI coding agent securely access all your databases, in plain language.**
+Explore schemas and run queries from your AI client using connections saved in [SqlKit](https://github.com/geek-fun/sqlkit) or [DocKit](https://github.com/geek-fun/dockit).
 
-A ZCode plugin that bundles the [Data Studio MCP server](https://www.npmjs.com/package/@geek-fun/data-studio-mcp) (`data_studio__*` tools, 117 total) with agent usage guidance.
+- **SqlKit 1.0.6+** supports 68 connection profiles, including PostgreSQL, MySQL, SQL Server, Oracle, SQLite, DuckDB, ClickHouse, Snowflake and BigQuery.
+- **DocKit 2.0.6+** supports Elasticsearch, OpenSearch, MongoDB and DynamoDB.
 
-- **SQL** (via [sqlkit](https://github.com/geek-fun/sqlkit)): 70+ databases (PostgreSQL, MySQL, SQL Server, Oracle, SQLite, DuckDB, ClickHouse, Snowflake, BigQuery, and more).
-- **NoSQL** (via [dockit](https://github.com/geek-fun/dockit)): Elasticsearch, OpenSearch, MongoDB, DynamoDB.
+[简体中文](README_CN.md)
 
-简体中文说明见 [README_CN.md](README_CN.md)。
+## Setup
 
-## Prerequisites
+1. Make Node.js 18+ and `npx` available on the client's PATH.
+2. Start either desktop app and sign in with [GEEKFUN Data Studio Ultimate or the 7-day trial](https://www.geekfun.club/pricing). The MCP server is open source. The desktop bridge requires this entitlement.
+3. Add a development connection, set it to **Read Only**, and enable **Settings → MCP Bridge → Auto-start**. Check the bridge status in the system tray.
 
-1. Install and launch [dockit](https://github.com/geek-fun/dockit) and/or [sqlkit](https://github.com/geek-fun/sqlkit); add a database connection.
-2. Keep **Settings → MCP Bridge → Auto-start** enabled in the desktop apps (on by default).
-3. Node.js ≥ 18 on PATH (the MCP server is started via `npx -y @geek-fun/data-studio-mcp@0.1.12`).
+## Install
 
-## Disclosure
+In ZCode, install and enable **Data Studio** from the marketplace that lists this plugin. To test a local build, run these commands from the marketplace repository root.
 
-| Item | Detail |
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+zcode plugins marketplace add "$PWD/dist/local-marketplace" --scope user
+zcode plugins install data-studio@zcode-plugins-local --scope user
+zcode plugins enable data-studio@zcode-plugins-local --scope user
+```
+
+## Check the connection
+
+Start a new session and ask “Which database connections are available? Show their names and types without querying any tables.”
+
+The [data-studio skill](skills/data-studio/SKILL.md) uses `data_studio__get_status` to check the bridges and `data_studio__list_connections` to find connection IDs. Tools depend on running apps, connections and permissions. If you see only these two tools, check the app version, sign-in and bridge status, then refresh the tool list or reconnect the MCP client.
+
+## Data access and permissions
+
+| Item | Behavior |
 |---|---|
-| MCP server | One stdio server: `npx -y @geek-fun/data-studio-mcp@0.1.12` (npm package `@geek-fun/data-studio-mcp`) |
-| Network access | `127.0.0.1` only: talks to the dockit/sqlkit local bridges (ports 9120/9121). npm registry access during the first `npx` download. No other endpoints; no telemetry. |
-| Credentials | Never collected, stored, or transmitted. The LLM only sees opaque `connection_id`s; real credentials are resolved inside the desktop apps. |
-| Command execution | Spawns the MCP server process (Node.js). No shell scripts, no hooks. |
-| File writes | None by the plugin itself. |
-| External services | None. |
-
-## Security model
-
-- Credentials never leave the desktop apps: tools accept `connection_id` only.
-- Three-tier permissions, configured in dockit/sqlkit: Read Only / Data Read-Write / Full Access.
-- Destructive operations (DELETE, DROP, TRUNCATE) always surface an explicit confirmation prompt in the client.
+| MCP server | [`.mcp.json`](.mcp.json) starts the [Data Studio MCP server](https://www.npmjs.com/package/@geek-fun/data-studio-mcp) over stdio with `npx -y @geek-fun/data-studio-mcp@0.1.15`. The server version is pinned for this marketplace package. |
+| Network and files | `npx` can contact npm and cache packages locally. The server reads local bridge discovery records and authenticates over `127.0.0.1`. It can also discover AnyTerm when local client access is enabled there. |
+| Credentials | The desktop app resolves database credentials using `connection_id`. Never paste passwords or bridge tokens into chat or plugin settings. |
+| Results | Your AI client and its model provider may receive connection names, schema details, queries and returned rows. Limit requests to data you can share. |
+| Actions | The plugin adds no hooks or shell scripts. Desktop apps enforce **Read Only**, **Data Read-Write** or **Full Access** per connection. The skill asks for confirmation before destructive actions. Review each operation before approving it. |
 
 ## License
 
-Apache 2.0. See [LICENSE](../../LICENSE) in the repository root.
+The plugin and MCP server are licensed under [Apache-2.0](https://github.com/geek-fun/data-studio-agent/blob/master/LICENSE).
