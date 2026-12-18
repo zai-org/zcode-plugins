@@ -1916,6 +1916,44 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "kling-ai-cn",
+      "source": "./external_plugins/kling-ai-cn",
+      "description": "可灵 AI 官方国内站（klingai.com）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、全能参考、动作控制及图像音频生成。",
+      "description_i18n": {
+        "en": "Official Kling AI China (klingai.com) remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+        "zh-CN": "可灵 AI 官方国内站（klingai.com）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、全能参考、动作控制及图像音频生成。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Kling AI",
+        "url": "https://klingai.com"
+      },
+      "license": "MIT",
+      "keywords": [
+        "kling",
+        "klingai",
+        "可灵",
+        "可灵4.5",
+        "kling-4.5-preview",
+        "video",
+        "image",
+        "audio",
+        "motion-control",
+        "omni-ref",
+        "mcp"
+      ],
+      "category": "productivity",
+      "displayName": "可灵 AI（国内站）",
+      "displayName_i18n": {
+        "en": "Kling AI (China)",
+        "zh-CN": "可灵 AI（国内站）"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kling-ai-cn/icon.png",
+      "regions": [
+        "cn"
+      ]
     }
   ]
 }
