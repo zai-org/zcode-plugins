@@ -1,0 +1,24 @@
+{
+  "name": "ipa-build",
+  "version": "1.6.2",
+  "description": "Build installable .ipa from iOS sources, .app bundles or existing ipas: bundled-in-toolchain iPhoneOS 16.5 SDK and zsign cross-compile arm64, re-tag bundle id, resign and sign with a certificate; Swift/SwiftUI sources are auto-converted to Objective-C before building. Also handles Android apk rename/align/resign and Java-source apk builds with no JDK or Android SDK needed. Toolchain defaults to a non-system drive (zcode-toolchain directory) so C: stays clean.",
+  "description_i18n": {
+    "en": "Build installable .ipa from iOS sources, .app bundles or existing ipas: bundled-in-toolchain iPhoneOS 16.5 SDK and zsign cross-compile arm64, re-tag bundle id, resign and sign with a certificate; Swift/SwiftUI sources are auto-converted to Objective-C before building. Also handles Android apk rename/align/resign and Java-source apk builds with no JDK or Android SDK needed. Toolchain defaults to a non-system drive (zcode-toolchain directory) so C: stays clean.",
+    "zh-CN": "把 iOS 源码、.app 或已有 .ipa 打包成可安装的 .ipa（工具链自带 iPhoneOS 16.5 SDK 与 zsign，支持改 bundle id、重签名、证书签名；Swift/SwiftUI 自动转 Objective-C 再编），也支持 Android apk 改包名、对齐、重签与从 Java 源码编译。工具链默认放非系统盘的 zcode-toolchain 目录（可用 IPA_HOME 覆盖），不占 C 盘空间。"
+  },
+  "author": {
+    "name": "hjdhnx",
+    "url": "https://github.com/hjdhnx"
+  },
+  "homepage": "https://github.com/hjdhnx/zcode-plugins/tree/main/plugins/ipa-build",
+  "repository": "https://github.com/hjdhnx/zcode-plugins",
+  "license": "MIT",
+  "keywords": [
+    "ipa",
+    "ios",
+    "apk",
+    "zsign",
+    "packaging"
+  ],
+  "skills": "./skills"
+}
