@@ -1916,6 +1916,39 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "kling-ai",
+      "source": "./external_plugins/kling-ai",
+      "description": "Official Kling AI Global remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+      "description_i18n": {
+        "en": "Official Kling AI Global remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+        "zh-CN": "可灵 AI 官方海外版（kling.ai）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、Omni-Ref 全能参考、动作控制与图像音频生成。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Kling AI",
+        "url": "https://kling.ai"
+      },
+      "license": "MIT",
+      "keywords": [
+        "kling",
+        "kling-ai",
+        "kling-4.5-preview",
+        "video",
+        "image",
+        "audio",
+        "motion-control",
+        "omni-ref",
+        "mcp"
+      ],
+      "category": "productivity",
+      "displayName": "Kling AI",
+      "displayName_i18n": {
+        "en": "Kling AI",
+        "zh-CN": "Kling AI (Global)"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kling-ai/icon.png"
     }
   ]
 }
