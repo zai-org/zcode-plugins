@@ -11,6 +11,9 @@
  *     不再移植 zcodeCrypto 的 Windows-only keychain 读取，也不保留本地的 v1 解密副本。
  *   - 自动签发的短时查询令牌缓存为 0600 明文 JSON（quota-secrets.json 同款取舍：
  *     短时令牌约 3.7h 过期、文件权限保护；enc:v2:os 加密写需要密钥写权限，收益不抵复杂度）。
+ *   - 快照与切换备份随存「当前登录家族的团队套餐选择」（setting.json 的 team-coding-plan 新式 /
+ *     legacy 键的最小还原形态），切换事务里与套餐家族合并为同一步原子写回 setting.json；
+ *     旧快照 / 备份缺该字段按个人处理（清掉目标家族的两个团队键），避免跨账号串用团队项目。
  *   - 数据目录独立：~/.zcode/zusage-accounts/（env ZUSAGE_ACCOUNTS_DIR 可覆盖），
  *     与 zcode-account-hub 插件（~/.zcode/account-switcher/）互不读写。
  *   - 模块加载期零文件 I/O：宿主凭据路径在本进程首次使用时才解析。
@@ -304,6 +307,7 @@ function rememberToken(accountKey, channel, minted) {
     keyId: minted.keyId,
     organizationId: minted.organizationId,
     projectId: minted.projectId,
+    team: minted.team === true,   // 团队 PAT 标记：切回个人后按个人口径查额度时，据此判旧团队令牌不可复用
     token: minted.accessToken,   // 明文短时令牌（约 3.7h 过期）；文件 0600，取舍见文件头注释
     expiresAt: minted.expiresAt,
     mintedAt: Date.now(),
@@ -457,7 +461,10 @@ function readSnapshot() {
   const raw = readOptional(hostOnce().CREDENTIALS_FILE);
   const credentials = raw === null ? {} : parseJsonText(raw);
   if (!credentials || typeof credentials !== "object" || Array.isArray(credentials)) throw new Error("宿主凭据文件格式无效");
-  return { credentials: JSON.stringify(selectCredentials(credentials, true)), config: readJsonFile(hostOnce().CONFIG_FILE) };
+  // 当前登录通道所属家族的团队选择随快照走（还原切换时写回 setting.json）；家族未知按个人处理存 null
+  const family = familyOfLoginProvider(readChannel(credentials).provider);
+  return { credentials: JSON.stringify(selectCredentials(credentials, true)), config: readJsonFile(hostOnce().CONFIG_FILE),
+    teamSelection: family ? readTeamSelection(family) : null };
 }
 
 function readLastBackup() {
@@ -498,8 +505,98 @@ function cleanLabel(value) {
   return v;
 }
 
-/** 套餐家族字段同步（切换的第三步；写盘中断后的启动期对账复用同一段）。返回事务步骤 [文件, 原文, 新文]。 */
+/** 从已解析的 setting.json 对象里读 family 家族的「切到团队套餐」选择，只留还原所需的最小形态
+ *  （整个 selection 对象可能带宿主内部键，如 productId，不原样入快照）。读取口径与 quota 链的
+ *  teamSelectionOf 同源：新式键（kind=team-coding-plan）→ {family,kind,organizationId,projectId}；
+ *  legacy 键（team-plan:builtin:{fam}-coding-plan:{display}:{org}:{project}，各段 URL 编码）→
+ *  {family,legacy:原始字符串}（不解码，还原时逐字写回）；没切团队 / 形状不符 → null。
+ *  返回值含义：对象=记录的团队选择；null=明确未切团队。 */
+function teamSelectionInSettings(settings, family) {
+  const sel = (settings.providerFamilyConnectionSelections || {})[family];
+  // 新式选择键：kind 必须是 team-coding-plan 才算团队（个人套餐的选择形状不同，不做还原）
+  if (sel && typeof sel === "object" && sel.kind === "team-coding-plan") {
+    const organizationId = String(sel.organizationId || "").trim();
+    const projectId = String(sel.projectId || "").trim();
+    // 形状不全（缺 org/project）：宿主读到也会按个人链走，这里同口径存 null
+    return organizationId && projectId ? { family, kind: sel.kind, organizationId, projectId } : null;
+  }
+  // 新式键不是团队形状（或没有）：与宿主读取口径一致，继续看 legacy 键
+  // legacy 选择键只认段数正确的形状（display 段宿主也忽略）；原样整串存入，解码只由使用方做
+  const legacy = String((settings.modelProviderFamilySelectedKeys || {})[family] || "").trim();
+  const legacyPrefix = "team-plan:builtin:" + family + "-coding-plan:";
+  if (legacy.indexOf(legacyPrefix) === 0 && legacy.slice(legacyPrefix.length).split(":").length === 3) {
+    return { family, legacy };
+  }
+  // 两个键都没有有效的团队选择：显式 null（切换时清掉该家族的两个键）
+  return null;
+}
+
+/** 读 setting.json 里 family 家族的团队选择（快照用）。setting.json 读不到（未生成 / JSON 损坏）
+ *  → undefined：快照缺省该字段，还原时按个人清键。 */
+function readTeamSelection(family) {
+  // 家族未知（登录通道不认识）：没有可同步的家族键，按个人处理
+  if (!family) return null;
+  const settings = readJsonFile(SETTING_FILE);
+  // setting.json 还没生成 / 读不出来：无法判定，快照缺省该字段（undefined 序列化时被丢弃）
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) return undefined;
+  return teamSelectionInSettings(settings, family);
+}
+
+/** 套餐家族字段同步（仅启动期对账用：写盘中断后按已落盘的登录通道补齐 providerFamilyDomain；
+ *  切换路径走 familyTeamWrite + applyTeamSelection，团队选择随切换事务落盘，对账没有快照在手、不碰团队选择）。
+ *  返回事务步骤 [文件, 原文, 新文]。 */
 function familyWrite(rawSetting, settings, family) {
+  settings.providerFamilyDomain = family;
+  settings.providerFamilyDomainUpdatedAt = Date.now();
+  settings.providerFamilyDomainMigrated = true;
+  return [SETTING_FILE, rawSetting, JSON.stringify(settings, null, 2)];
+}
+
+/** 把 settings 里 family 家族的团队选择就地同步为快照记录的值，返回是否发生变更（没变就不写 setting.json）。
+ *  - 快照记录了团队选择（family 匹配、形状完整）→ 按记录形态写回：与捕获时同形态逐字还原——宿主当初
+ *    为该账号写的就是这个形态，换形态落盘等于替宿主做格式迁移，还会丢掉 selection 上的宿主内部键；
+ *    同时清掉另一形态的同家族键（两键并存时宿主按新式键优先，不清会读错）。
+ *  - 显式 null / 旧快照缺字段（undefined）/ 形状不符 → 删掉该家族的两个键：旧快照宁可让用户重新选一次
+ *    团队，也不能把上一个账号的团队项目串给新登录的账号用。
+ *  另一个家族的键、以及与团队无关的内容一律不动；父对象删空即移除，不留空壳。 */
+function applyTeamSelection(settings, family, teamSelection) {
+  const before = JSON.stringify([settings.providerFamilyConnectionSelections?.[family], settings.modelProviderFamilySelectedKeys?.[family]]);
+  const selections = settings.providerFamilyConnectionSelections;
+  const legacyKeys = settings.modelProviderFamilySelectedKeys;
+  // 判断快照是否带可还原的团队选择：legacy 字符串 / 新式对象二选一；undefined（旧快照）与 null 同按个人处理
+  const recorded = teamSelection && teamSelection.family === family && typeof teamSelection.legacy === "string" && teamSelection.legacy.trim()
+    ? { legacy: teamSelection.legacy }
+    : teamSelection && teamSelection.family === family && teamSelection.kind === "team-coding-plan"
+      && typeof teamSelection.organizationId === "string" && teamSelection.organizationId.trim()
+      && typeof teamSelection.projectId === "string" && teamSelection.projectId.trim()
+      ? { kind: teamSelection.kind, organizationId: teamSelection.organizationId, projectId: teamSelection.projectId }
+      : null;
+  if (recorded && recorded.legacy !== undefined) {
+    // legacy 形态：原样写回 legacy 键，清除新式键以免二义
+    if (!settings.modelProviderFamilySelectedKeys) settings.modelProviderFamilySelectedKeys = {};
+    settings.modelProviderFamilySelectedKeys[family] = recorded.legacy;
+    if (selections && Object.hasOwn(selections, family)) delete selections[family];
+  } else if (recorded) {
+    // 新式形态：最小对象写回新式键（只含还原所需字段），清除 legacy 键以免二义
+    if (!settings.providerFamilyConnectionSelections) settings.providerFamilyConnectionSelections = {};
+    settings.providerFamilyConnectionSelections[family] = recorded;
+    if (legacyKeys && Object.hasOwn(legacyKeys, family)) delete legacyKeys[family];
+  } else {
+    // null / 旧快照：删掉该家族的两个团队键（另一个家族的键原样保留）
+    if (selections && Object.hasOwn(selections, family)) delete selections[family];
+    if (legacyKeys && Object.hasOwn(legacyKeys, family)) delete legacyKeys[family];
+  }
+  // 父对象删空即移除，不留空壳（restore 分支刚写入目标家族时非空，不会触发）
+  for (const key of ["providerFamilyConnectionSelections", "modelProviderFamilySelectedKeys"]) {
+    if (settings[key] && !Object.keys(settings[key]).length) delete settings[key];
+  }
+  return before !== JSON.stringify([settings.providerFamilyConnectionSelections?.[family], settings.modelProviderFamilySelectedKeys?.[family]]);
+}
+
+/** 切换路径的 setting.json 写入步骤：目标家族的团队选择已由 applyTeamSelection 就地应用进 settings，
+ *  这里补齐套餐家族字段并成形，返回事务步骤 [文件, 原文, 新文]。家族字段与团队选择因此合在
+ *  同一份 JSON、事务里的同一步原子写——写盘中断不会出现「家族换了、团队选择没换」的中间态。 */
+function familyTeamWrite(rawSetting, settings, family) {
   settings.providerFamilyDomain = family;
   settings.providerFamilyDomainUpdatedAt = Date.now();
   settings.providerFamilyDomainMigrated = true;
@@ -524,14 +621,20 @@ function switchSnapshot(target, restart, record) {
   const family = targetProfile.family;
   const updateFamily = settings.providerFamilyDomain !== family;
   const previousBackup = readOptional(BACKUP_FILE);
+  // 切换前当前登录家族的团队选择随备份走（从 hostSettingsForSwitch 已解析的 settings 里取，不再读一次盘，
+  // 也不多占一次 setting.json 的读取——切换事务的读回比对按读取次数计数）：回滚时据此写回
+  const beforeTeamSelection = teamSelectionInSettings(settings, familyOfLoginProvider(readChannel(currentCredentials).provider));
   const beforeLogin = JSON.stringify(selectCredentials(currentCredentials, true));
   const targetLogin = selectCredentials(parseJsonText(target.credentials), true);
   const nextCredentials = JSON.stringify({ ...selectCredentials(currentCredentials, false), ...targetLogin }, null, 2);
   const changes = [
-    [BACKUP_FILE, previousBackup, JSON.stringify({ credentials: beforeLogin })],
+    [BACKUP_FILE, previousBackup, JSON.stringify({ credentials: beforeLogin, teamSelection: beforeTeamSelection })],
     [hostOnce().CREDENTIALS_FILE, current, nextCredentials],
   ];
-  if (updateFamily) changes.push(familyWrite(rawSetting, settings, family));
+  // 目标家族的团队选择就地应用进 settings 并判定是否需要写盘（快照缺字段/未切团队=清键；没变就不写）
+  const updateTeam = applyTeamSelection(settings, family, target.teamSelection);
+  // 家族字段或团队选择任一有变化都要写 setting.json：合并为同一份 JSON、事务里的同一步原子写（不拆两次写）
+  if (updateFamily || updateTeam) changes.push(familyTeamWrite(rawSetting, settings, family));
   const applied = [];
   try {
     for (const change of changes) {
@@ -539,8 +642,8 @@ function switchSnapshot(target, restart, record) {
       atomicWrite(change[0], change[2]);
       applied.push(change);
     }
-    // 无需改套餐家族时也要核对设置，避免迁移在切换期间发生。
-    if (!updateFamily && readOptional(SETTING_FILE) !== rawSetting) throw new Error("宿主设置已变更");
+    // 家族与团队选择都无需写时也要核对设置原文未变，避免迁移在切换期间发生。
+    if (!(updateFamily || updateTeam) && readOptional(SETTING_FILE) !== rawSetting) throw new Error("宿主设置已变更");
     if (restart && restart() === false) throw new Error("无法安排重启");
   } catch (e) {
     let recoveryFailed = false;
@@ -570,8 +673,18 @@ function readLastSwitch() {
   return readJsonFile(LAST_SWITCH_FILE);
 }
 
-/** 启动期对账：上次切换停在写盘中途（待决记录没收尾）。登录态已是目标账号而套餐家族没同步时，
- *  按已落盘的登录通道补齐 providerFamilyDomain；其余情况（还没写到凭据、已全部写完）只把记录收尾。
+/** 待决记录指向的切换目标（回滚＝备份；普通切换＝按 id 取快照）。读不到返回 null（按个人处理）。 */
+function targetOfJournal(rec) {
+  try {
+    if (rec.mode === "rollback") return readLastBackup();
+    if (typeof rec.id === "string" && rec.id) return loadSnapshot(rec.id);
+  } catch (e) { }
+  return null;
+}
+
+/** 启动期对账：上次切换停在写盘中途（待决记录没收尾）。登录态已是目标账号时，
+ *  按已落盘的登录通道补齐 providerFamilyDomain，并按切换目标（快照 / 备份）还原团队选择；
+ *  其余情况（还没写到凭据、已全部写完）只把记录收尾。
  *  返回 { interrupted, repaired } 或 null（没有待决记录）。 */
 function reconcileLastSwitch() {
   ensureDataDir();
@@ -590,11 +703,17 @@ function reconcileLastSwitch() {
     const raw = readOptional(SETTING_FILE);
     const settings = raw === null ? {} : parseJsonText(raw);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("宿主设置格式无效");
-    if (settings.providerFamilyDomain === channel.family) {
+    // 团队选择同样要还原：写盘顺序是 备份 → 凭据 → setting.json，进程可能在「凭据已写、setting.json 未写」时中断，
+    // 那时盘上是目标账号的登录态配上一个账号的团队选择。目标读不到（快照已删 / 旧记录无 id）按个人处理，
+    // 与切换时「旧快照缺字段＝清掉目标家族的两个团队键」同口径——宁可让用户重选一次团队，也不串用别人的团队项目。
+    const target = targetOfJournal(rec);
+    const updateFamily = settings.providerFamilyDomain !== channel.family;
+    const updateTeam = applyTeamSelection(settings, channel.family, target ? target.teamSelection : null);
+    if (!updateFamily && !updateTeam) {
       finish({ ok: true, outcome: "consistent" });
       return { interrupted: true, repaired: false };
     }
-    const [file, original, text] = familyWrite(raw, settings, channel.family);
+    const [file, original, text] = familyTeamWrite(raw, settings, channel.family);
     // 写前读回比对（与 switchSnapshot 同款）：宿主此刻也在写 setting.json 就放弃这次补齐，下次启动再试
     if (readOptional(file) !== original) return { interrupted: true, repaired: false, conflict: true };
     atomicWrite(file, text);
@@ -675,7 +794,8 @@ function captureSnapshot({ label } = {}) {
     atomicWrite(metaPath(id), JSON.stringify(meta, null, 2));
   }
   try {
-    atomicWrite(snapPath(id), JSON.stringify({ credentials: snap.credentials, config }));
+    // teamSelection 是可选字段（读不到 setting.json 时为 undefined，序列化后省略，旧快照形状不变）
+    atomicWrite(snapPath(id), JSON.stringify({ credentials: snap.credentials, config, teamSelection: snap.teamSelection }));
   } catch (e) {
     if (!oldMeta) try { fs.unlinkSync(metaPath(id)); } catch (cleanupError) { }
     throw e;

@@ -25,23 +25,37 @@ const { LOG, fs, path, setTimeout, opTimeout, clearTimeout, scope, deps: { rando
 var MARKET_CFG_NAME = "market-v4-config.json";
 var MARKET_STATUS_NAME = "market-v4-status.json";
 var MARKET_LOCK_NAME = "market-v4-config.json.lock";
-/* 准入登记镜像（V4-03）：与 src/market/providers/01-admission.cjs 的 16 条登记表同源——
+/* 准入登记镜像（V4-03）：与 src/market/providers/01-admission.cjs 的 18 条登记表同源——
  * 10 个免 key 且实测通过的 APPROVED 源、4 个需凭据的 APPROVED 源（tickflow/finnhub/jin10，金十 2026-12-12
- * 解禁；hithink 2026-12-12 接入，官方规范已核、无凭据未做线上实测）、2 个 BLOCKED 源（bls/twelvedata）。
+ * 解禁；hithink 2026-12-12 接入，官方规范已核）。
+ * bls / twelvedata 已于 2026-12-17 按用户令彻底退役（登记表删行、适配器留档不注册）。
  * 主进程不加载引擎，consent 记录的 admission 取这份镜像的当前登记状态。 */
 var MARKET_PROVIDER_ADMISSION_MIRROR = {
   sina: "APPROVED", tencent: "APPROVED", eastmoney: "APPROVED",
   coingecko: "APPROVED", coinbase: "APPROVED", frankfurter: "APPROVED", ustreasury: "APPROVED",
   fred: "APPROVED", fednews: "APPROVED", "builtin-calendar": "APPROVED",
   tickflow: "APPROVED", finnhub: "APPROVED", jin10: "APPROVED", hithink: "APPROVED",
-  bls: "BLOCKED", twelvedata: "BLOCKED",
+  /* LeekFund 线（2026-12-16）：两新源 APPROVED + 默认关闭（免 key、冒烟后转正）。 */
+  tiantian: "APPROVED", "eastmoney-data": "APPROVED",
+  "sina-boards": "APPROVED",
+  /* 加固轮（2026-12-16）：牛熊风向标 APPROVED + 默认关闭（P3 冒烟通过、无 robots）。 */
+  "eastmoney-emdatah5": "APPROVED",
 };
 /* 「APPROVED 且需凭据」的源：market-credential-write 只认这四个 id，其它 → invalid-input（契约 §4 credential.set）。 */
 var MARKET_PROVIDER_NEEDS_CREDENTIAL = { tickflow: true, finnhub: true, jin10: true, hithink: true };
-/* 引擎 13 个能力（src/market/core/00-const.cjs MKT_CAPABILITIES_STAGE_A）：market_routes 能力名白名单。 */
+/* 「APPROVED 但默认关闭」的源（LeekFund 线 LK-06）：条款已审、受控冒烟未执行前不默认开启——
+ * 与引擎 PROVIDER_DEFAULTS 同口径（转正时从这份集合摘除并同步引擎默认表）。 */
+var MARKET_PROVIDER_DEFAULT_OFF = {};   // 2026-12-16 维护者决定：四源（tiantian/eastmoney-data/sina-boards/eastmoney-emdatah5）默认改为开启；机制保留给未来的「APPROVED 但默认关」源
+/* 引擎能力清单（src/market/core/00-const.cjs MKT_CAPABILITIES_STAGE_A 同表镜像）：market_routes 能力名白名单。
+ * LeekFund 线（2026-12-16）：13 个新能力名先行入册；贯通前无 provider 声明 → fail-closed。
+ * 加固轮（2026-12-16）：+market.hotTheme（emdatah5 波，同波已接 provider 与挂载投影）。 */
 var MARKET_CAPABILITIES = ["instrument.search", "quote.latest", "quote.batch", "chart.intraday", "chart.sparkline",
   "calendar.economic", "news.feed", "news.search", "chart.ohlc", "macro.series", "fundamental.snapshot",
-  "calendar.trading", "trading.clock"];
+  "calendar.trading", "trading.clock",
+  "fund.search", "fund.nav.latest", "fund.nav.history", "fund.estimate",
+  "fund.ranking", "fund.profile", "fund.holdings",
+  "sector.list", "sector.members", "sector.flow",
+  "market.breadth", "instrument.flow", "disclosure.list", "market.hotTheme"];
 /* 自选精选预设（契约 §8「首次启动」；ADR §2 例）：8 项、highFreq [XAUUSD]、内置组 indices/metals/crypto。
  * 只在 market_watchlist 键缺失（首次启动）时用；键存在但结构非法 → 空自选（绝不静默换成预设覆盖用户数据）。
  * 声明为函数返回新副本：归一结果不与共享表别名（外部改了返回值不能污染预设）。 */
@@ -67,8 +81,8 @@ var MARKET_PROVIDER_IDS = Object.keys(MARKET_PROVIDER_ADMISSION_MIRROR);
 var MARKET_INSTRUMENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;   // 契约 §8.1 资产 ID 形状
 var MARKET_GROUP_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;                 // 契约 §8.1 groupId 形状
 var MARKET_GROUP_RESERVED = { all: true };                             // 保留字（__proto__/constructor/prototype 是原型链键，另行排除）
-const MARKET_BOOL_KEYS = ["market_enabled", "market_nav_enabled", "market_chip_enabled"];
-const MARKET_ENUM_KEYS = { market_chip_mode: ["fixed", "compact", "detail", "rotate", "hidden"], market_color_mode: ["cn", "intl"] };   // rotate＝轮播已关注资产（与挂载同口径）
+const MARKET_BOOL_KEYS = ["market_enabled", "market_nav_enabled", "market_chip_enabled", "market_chip_portfolio_summary"];
+const MARKET_ENUM_KEYS = { market_chip_mode: ["fixed", "compact", "detail", "rotate", "multi", "hidden"], market_color_mode: ["cn", "intl", "neutral"] };   // neutral＝中性低干扰（LF-103）   // rotate＝轮播已关注资产；multi＝自选前 3 只静态拼接（LK-12，与挂载同口径）
 const MARKET_WATCH_MS = 200;   // 目录事件去抖（§3 允许 150–300ms）
 const MARKET_OBJ_MAX_CHARS = 64 * 1024;   // market_routes / market_watchlist 序列化后的字符上限（内容深度归扩展校验，这里只防超大对象）
 const MARKET_CRED_REQ_NAME = "market-v4-credential-request.json";
@@ -164,12 +178,13 @@ async function zuMarketWithLock(dir, fn, opts) {
     zuMarketReleaseLock(dir, got);
   }
 }
-/* patch 浅校验（契约 §8.1 白名单收口为 10 键）：未知键列入 invalidKeys 整体拒绝；类型/枚举/范围错误指名键。
+/* patch 浅校验（契约 §8.1 白名单收口为 12 键；M3 增 market_chip_template / market_chip_portfolio_summary）：未知键列入
+ * invalidKeys 整体拒绝；类型/枚举/范围错误指名键。
  * 预警规则（market_alerts）、书签（market_bookmarks）、自定义资产（market_instruments_custom）、
  * 同意记录（market_provider_consents）不开放给面板直写——出现即整体 invalid-input。 */
 function zuMarketValidatePatch(patch) {
   if (!patch || typeof patch !== "object" || Array.isArray(patch)) return { ok: false, status: "invalid-input", error: "patch must be an object" };
-  const known = MARKET_BOOL_KEYS.concat(["market_chip_instrument", "market_chip_mode", "market_color_mode",
+  const known = MARKET_BOOL_KEYS.concat(["market_chip_instrument", "market_chip_mode", "market_color_mode", "market_chip_template",
     "market_refresh_base_seconds", "market_providers", "market_routes", "market_watchlist"]);
   const invalidKeys = Object.keys(patch).filter((k) => known.indexOf(k) < 0);
   if (invalidKeys.length) return { ok: false, status: "invalid-input", error: "unknown market config keys", invalidKeys: invalidKeys };
@@ -183,6 +198,8 @@ function zuMarketValidatePatch(patch) {
        patch.market_refresh_base_seconds < 30 || patch.market_refresh_base_seconds > 120)) bad.push("market_refresh_base_seconds");
   if (patch.market_chip_instrument !== undefined &&
       (typeof patch.market_chip_instrument !== "string" || !MARKET_INSTRUMENT_ID_RE.test(patch.market_chip_instrument))) bad.push("market_chip_instrument");
+  if (patch.market_chip_template !== undefined &&
+      (typeof patch.market_chip_template !== "string" || patch.market_chip_template.length > 120)) bad.push("market_chip_template");
   if (patch.market_providers !== undefined) {
     const prov = patch.market_providers;
     let badProv = !prov || typeof prov !== "object" || Array.isArray(prov);
@@ -307,17 +324,26 @@ function zuMarketNormalizeConfig(raw) {
   const enumKey = (k, dflt) => (typeof src[k] === "string" && MARKET_ENUM_KEYS[k].indexOf(src[k]) >= 0 ? src[k] : dflt);
   const chipInstrument = typeof src.market_chip_instrument === "string" && MARKET_INSTRUMENT_ID_RE.test(src.market_chip_instrument)
     ? src.market_chip_instrument : "commodity:spot:XAUUSD";
+  /* 自选先归一（契约 §6：multi 在自选 <2 时按 detail 生效，与挂载归一同口径；诊断归挂载 settings 分节）。 */
+  const watchlist = zuMarketNormalizeWatchlist(src.market_watchlist, !("market_watchlist" in src));
   const chipMode = (() => {
     const v = src.market_chip_mode;
-    if (MARKET_ENUM_KEYS.market_chip_mode.indexOf(v) >= 0) return v;
+    if (MARKET_ENUM_KEYS.market_chip_mode.indexOf(v) >= 0) {
+      if (v === "multi" && watchlist.items.length < 2) return "detail";   // 契约 §6：multi 的 <2 回退
+      return v;
+    }
     if (v === "events") return "fixed";   // V3 档位降级为 fixed（契约 §8.1）；rotate 自 V4 起是合法的轮播档
     return "detail";
   })();
+  /* LF-101：chip 文案模板（string ≤120，缺省空=内置文案；非法回空与挂载同口径）。 */
+  const chipTemplate = typeof src.market_chip_template === "string" && src.market_chip_template.length <= 120 ? src.market_chip_template : "";
+  /* LF-104：chip 盈亏摘要开关（bool 缺省 false）。与 privacy 的联动归挂载深度归一（域不镜像 market_privacy_mode）。 */
+  const portfolioSummary = boolKey("market_chip_portfolio_summary", false);
   /* 数据源默认启用（PROVIDER_DEFAULTS 同口径）：10 个免 key APPROVED 源开，tickflow/finnhub/jin10/hithink（需凭据）
    * 与 BLOCKED 源关；文件里的显式值照旧覆盖默认，手动关过的源不受影响。只认登记内 id，未知 id 忽略。 */
   const providers = {};
   for (const id of MARKET_PROVIDER_IDS) {
-    providers[id] = { enabled: MARKET_PROVIDER_ADMISSION_MIRROR[id] === "APPROVED" && MARKET_PROVIDER_NEEDS_CREDENTIAL[id] !== true };
+    providers[id] = { enabled: MARKET_PROVIDER_ADMISSION_MIRROR[id] === "APPROVED" && MARKET_PROVIDER_NEEDS_CREDENTIAL[id] !== true && MARKET_PROVIDER_DEFAULT_OFF[id] !== true };
   }
   const provRaw = src.market_providers;
   if (provRaw && typeof provRaw === "object" && !Array.isArray(provRaw)) {
@@ -361,13 +387,14 @@ function zuMarketNormalizeConfig(raw) {
       if (ok) routes[cap] = arr.slice();
     }
   }
-  const watchlist = zuMarketNormalizeWatchlist(src.market_watchlist, !("market_watchlist" in src));
   return {
     market_enabled: boolKey("market_enabled", false),
     market_nav_enabled: boolKey("market_nav_enabled", true),
     market_chip_enabled: boolKey("market_chip_enabled", true),
     market_chip_instrument: chipInstrument,
     market_chip_mode: chipMode,
+    market_chip_template: chipTemplate,
+    market_chip_portfolio_summary: portfolioSummary,
     market_color_mode: enumKey("market_color_mode", "cn"),
     market_refresh_base_seconds: refresh,
     market_providers: providers,
@@ -423,6 +450,7 @@ function zuMarketApplyPatch(dir, patch) {
     for (const k of MARKET_BOOL_KEYS) if (patch[k] !== undefined) out[k] = patch[k];
     if (patch.market_chip_instrument !== undefined) out.market_chip_instrument = patch.market_chip_instrument;
     if (patch.market_chip_mode !== undefined) out.market_chip_mode = patch.market_chip_mode;
+    if (patch.market_chip_template !== undefined) out.market_chip_template = patch.market_chip_template;
     if (patch.market_color_mode !== undefined) out.market_color_mode = patch.market_color_mode;
     if (patch.market_refresh_base_seconds !== undefined) out.market_refresh_base_seconds = patch.market_refresh_base_seconds;
     if (patch.market_routes !== undefined) out.market_routes = patch.market_routes;

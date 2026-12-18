@@ -162,12 +162,20 @@ def _discard_tmp(name):
 
 
 @contextmanager
-def file_lock(path, timeout=10.0):
+def file_lock(path, timeout=10.0, nofollow=False):
     """Acquire an advisory lock or raise TimeoutError; never unlink the lock file."""
-    fd = os.open(os.fspath(path), os.O_RDWR | os.O_CREAT, 0o600)
+    flags = os.O_RDWR | os.O_CREAT
+    if nofollow:
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(os.fspath(path), flags, 0o600)
     locked = False
     deadline = time.monotonic() + max(0.0, timeout)
     try:
+        if nofollow:
+            opened = os.fstat(fd)
+            named = os.lstat(path)
+            if not stat.S_ISREG(named.st_mode) or (opened.st_dev, opened.st_ino) != (named.st_dev, named.st_ino):
+                raise OSError("unsafe lock path")
         if os.name == "nt":
             import msvcrt
             if os.fstat(fd).st_size == 0:

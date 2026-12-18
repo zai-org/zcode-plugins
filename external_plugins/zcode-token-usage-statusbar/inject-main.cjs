@@ -20,6 +20,17 @@ const path = require("path");
 const fs = require("fs");
 const { spawn, execFile } = require("child_process");
 const { createHash, randomBytes } = require("crypto");
+/* 主题按需交付域的内核服务（specs/theme-on-demand.md §8）：验签（crypto）、解压（zlib）、
+ * 下载（https）与 vm（themeExec 只编译不运行）。域经 __zusageBind 白名单取得。
+ * 切片沙箱（测试接缝）可能没有这些模块：逐个惰性解析，缺了记 null——服务键恒在位，
+ * 监督核登记不因此失败；缺模块时主题域在动作层失败（与 resmon 的 originalFs 同款降级）。 */
+const themeKernelLibs = (() => {
+  const out = {};
+  for (const name of ["crypto", "zlib", "https", "vm"]) {
+    try { out[name] = require(name); } catch (e) { out[name] = null; }
+  }
+  return out;
+})();
 const { app, BrowserWindow, webContents, dialog, nativeImage, Notification, systemPreferences, shell, clipboard } = require("electron");
 /* Electron 未打补丁的原生 fs：读 app.asar 归档本身必须绕开 Electron 的归档感知 fs——主进程里 fs 把 *.asar 当目录
  * （stat 报 isDirectory / size 0，open 报 EISDIR；2026-11-29 在真实 Electron 45.2.3 与 ZCode 4.0.0 隔离实例上实测），
@@ -77,7 +88,7 @@ catch (e) { LOG("cdp remote-debugging-port switch failed:", e.message); }
  * 「在契约里但读失败」的文件必须保留 marker，只剔除这个 loader 根本不会加载的
  * 文件（如旧 runtime inject-main.cjs 被 preserved 时新增的冷模块）。这里保留完整
  * 意图清单；loadedHashes 只放真正算出 digest 的文件。 */
-const LOADER_TRACKED = ["inject-main.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "mobile-relay.cjs", "sysmon-client.cjs", "python-runtime.cjs", "pet-library.cjs", "fastfetch-manager.cjs", "overlay.js", "zusage.py", "account-core.cjs", "account-quota.cjs", "account-remote.cjs", "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-stats-pump.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-performance.cjs"];
+const LOADER_TRACKED = ["inject-main.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "mobile-relay.cjs", "sysmon-client.cjs", "python-runtime.cjs", "pet-library.cjs", "fastfetch-manager.cjs", "overlay.js", "zusage.py", "account-core.cjs", "account-quota.cjs", "account-remote.cjs", "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-stats-pump.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-performance.cjs", "domain-theme.cjs", "theme-contract.cjs", "theme-json.cjs", "theme-store.cjs", "theme-store-worker.py", "theme-trust.cjs"];
 const ACCOUNT_TRACKED = new Set(["account-core.cjs", "account-quota.cjs", "account-remote.cjs"]);
 const loadedHashes = { _loadedAt: Date.now() - process.uptime() * 1000, _tracked: LOADER_TRACKED.slice() };
 for (const name of LOADER_TRACKED) {
@@ -257,6 +268,118 @@ let turnStatsMtime = 0;
   else LOG("turn-stats.js missing (live/deterministic stats disabled)");
 }
 
+/* ---------- 主题按需交付：冷层只保留最薄注入（specs/theme-on-demand.md §8）----------
+ * 业务全部在 domain-theme.cjs（按需下载/验签/锁/操作状态机）。这里只有：
+ * 窗口销毁回调登记、两个执行原语（themeExec / pushThemeEvent）。
+ * 旧 THEME_ENGINE 主世界交付链（deliverThemeEngine/kickThemeEngine/loadThemeEngine/热换块/
+ * themeEngineCache）已整体删除：下载内容只经 themeExec 进隔离世界（world 1010）。 */
+const THEME_WORLD_ID = 1010;
+const themeGoneCallbacks = new Set();
+function onWebContentsGone(cb) {
+  themeGoneCallbacks.add(cb);
+  return () => themeGoneCallbacks.delete(cb);
+}
+function themeWindowGone(wc) {   // destroyed / did-navigate：清除该窗的操作令牌、订阅与载入记账
+  if (wc) themeDrainStop(wc.id);   // #32：该窗在途的定向取件一并停
+  for (const cb of themeGoneCallbacks) { try { cb(wc); } catch (e) { } }
+}
+/* 位置卫兵：执行瞬间的主框架 URL 逐字比对——门检查与脚本执行之间的导航竞态把包字节落进
+ * 外页时在这里拦下（与 isLocalHostPage 同口径，URL 全形比较跨平台同构，A09-02/R1a-01）。 */
+function themeGuardFor(wc) {
+  let expected = "";
+  try { expected = String(wc.getURL() || "").split("#")[0].split("?")[0]; } catch (e) { }
+  if (!expected) return 'if (typeof location === "undefined" || String(location.protocol) !== "file:") throw new Error("zusage theme: non-local document");\n';
+  return 'if (typeof location === "undefined" || String(location.protocol) !== "file:" || String(location.href).split("#")[0].split("?")[0] !== ' + JSON.stringify(expected) + ') throw new Error("zusage theme: non-local document");\n';
+}
+/* 隔离世界执行原语：vm.Script 只编译不运行做语法校验，然后把同一份内存字符串交给
+ * wc.executeJavaScriptInIsolatedWorld(1010, …)，20s 超时。成功 resolve {ok,result}，
+ * 失败 resolve {ok:false,error}（unsupported_target / compile_failed / exec_timeout / exec_failed）。 */
+function themeExec(wc, code, label) {
+  if (!wc || wc.isDestroyed() || !isMainWindowState(wc) || !isLocalHostPage(wc)) return Promise.resolve({ ok: false, error: "unsupported_target" });
+  const full = themeGuardFor(wc) + String(code);
+  try { new themeKernelLibs.vm.Script(full, { filename: String(label || "zusage-theme-boot") }); } catch (e) { return Promise.resolve({ ok: false, error: "compile_failed" }); }
+  let settled = false;
+  let timer = null;
+  return new Promise((resolve) => {
+    const settle = (r) => { if (!settled) { settled = true; if (timer !== null) clearTimeout(timer); resolve(r); } };
+    timer = setTimeout(() => settle({ ok: false, error: "exec_timeout" }), 20000);
+    try {
+      Promise.resolve(wc.executeJavaScriptInIsolatedWorld(THEME_WORLD_ID, [{ code: full, url: "zusage-theme://pkg" }], false)).then(
+        (result) => settle({ ok: true, result }),
+        (e) => {   // 回执只给分类；隔离世界里的真实异常只进主进程日志（截断、不外传）——否则真机上只剩一个 init_failed 无从排查
+          LOG("theme exec failed:", String(e && e.message || e).slice(0, 300));
+          settle({ ok: false, error: "exec_failed" });
+        });
+    } catch (e) { settle({ ok: false, error: "exec_failed" }); }
+  });
+}
+/* 主题事件推送到渲染端主世界（progress / trial；specs §8.4）。 */
+function pushThemeEvent(wc, evt) {
+  if (!wc || wc.isDestroyed() || !isMainWindowState(wc) || !isLocalHostPage(wc) || !evt || typeof evt !== "object") return false;
+  const payload = JSON.stringify(evt).replace(/[\u2028\u2029]/g, (c) => c === "\u2028" ? "\\u2028" : "\\u2029");
+  try {
+    Promise.resolve(wc.executeJavaScript("window.__zusageThemeEvent && window.__zusageThemeEvent(" + payload + ")", true)).catch(() => { });
+  } catch (e) { return false; }
+  if (evt.type === "trial") themeDrainStart(wc, evt);   // #32：试运行开始＝开始定向取件
+  else if (evt.type === "progress") themeDrainFinish(wc, evt);   // 该操作的终态进度＝停
+  return true;
+}
+
+/* 主题试运行期间的定向取件（#32）：规则 28 的常规轮询在窗口失焦时 5 s 一拍、每拍 8 条，试用实例的首帧回执
+ * theme-ready 排在设置面板打开时入队的其他请求后面，域的 8 s 启动超时等不到它（2026-12-17 隔离实例实测：面板误报
+ * 「场景初始化失败」，迟到的回执再被回 unknown_operation）。请求通道的节拍归内核管，所以取件循环也在这里：
+ * trial 事件推出后每 THEME_DRAIN_MS 只取走该窗口 theme- 前缀的请求，经原路 domainInvoke("theme","handleRequest")
+ * 进域（与 pollPluginRequests 的域路由同一出口、同一回执形状）；该操作的终态进度（done／failed／cancelled）一到即停，
+ * 至多 THEME_DRAIN_TICKS 拍（12 s，盖过 8 s 启动超时）。窗口销毁、离开本地主页也停；同一窗口再次试运行以新的一次为准。
+ * 域文件零改动。 */
+const THEME_DRAIN_MS = 500, THEME_DRAIN_TICKS = 24;
+const themeDrains = new Map();   // wc.id → { wc, operationId, timer, ticks }
+function themeDrainStop(wcId) {
+  const d = themeDrains.get(wcId);
+  if (!d) return;
+  themeDrains.delete(wcId);
+  if (d.timer !== null) clearTimeout(d.timer);
+}
+function themeDrainArm(d) { d.timer = setTimeout(() => themeDrainTick(d), THEME_DRAIN_MS); }
+function themeDrainStart(wc, evt) {
+  themeDrainStop(wc.id);
+  const d = { wc, operationId: evt.operationId, timer: null, ticks: THEME_DRAIN_TICKS };
+  themeDrains.set(wc.id, d);
+  themeDrainArm(d);
+}
+function themeDrainFinish(wc, evt) {
+  const d = themeDrains.get(wc.id);
+  if (d && d.operationId === evt.operationId && (evt.stage === "done" || evt.stage === "failed" || evt.stage === "cancelled")) themeDrainStop(wc.id);
+}
+function themeDrainTick(d) {
+  d.timer = null;
+  if (themeDrains.get(d.wc.id) !== d) return;
+  if (d.wc.isDestroyed() || !isMainWindowState(d.wc) || !isLocalHostPage(d.wc) || d.ticks-- <= 0) { themeDrains.delete(d.wc.id); return; }   // 取满 THEME_DRAIN_TICKS 拍（下一拍只收尾不取）
+  themeTakeRequests(d.wc).then((list) => {
+    /* 取走即必须分发：请求已从队列摘除，常规轮询不会再见到它。取件在途时操作收尾（或窗口换了新的一次试运行）
+     * 也照常进域——迟到的 theme-ready 由域按一次性令牌回 unknown_operation。是否续排下一拍才看取件是否仍在途。 */
+    for (const req of list) {
+      try { domainInvoke("theme", "handleRequest", [req, d.wc]).catch(() => deliverPluginRequest(d.wc, req.requestId, { ok: false, error: "unavailable", reason: "internal" })); } catch (e) { }
+    }
+    if (themeDrains.get(d.wc.id) === d) themeDrainArm(d);
+  });
+}
+/* 主题试运行期间的定向取件（#32）：只取走该窗口请求队列里 theme- 前缀的请求，返回数组。规则 28 的常规轮询在窗口
+ * 失焦时 5 s 一拍、每拍 8 条，试用实例的首帧回执 theme-ready 排在设置面板打开时入队的其他请求后面，8 s 启动超时
+ * 等不到它（2026-12-17 隔离实例实测：误报「场景初始化失败」）。域只在一次试运行期间按短节拍调用，试运行一结束即停；
+ * 页内一次性 splice，与 pollPluginRequests 的 splice(0,8) 互斥——同一条请求不会被两边各取一次。
+ * 同过本地主页门；1 s 无果、抛错或非数组一律按空数组处理。 */
+const THEME_TAKE_REQUESTS = '(function(){var q=window.__zusagePluginRequests;if(!Array.isArray(q))return [];var out=[];for(var i=q.length-1;i>=0;i--){if(q[i]&&typeof q[i].action==="string"&&q[i].action.indexOf("theme-")===0){out.unshift(q.splice(i,1)[0])}}return out})()';
+function themeTakeRequests(wc) {
+  if (!wc || wc.isDestroyed() || !isMainWindowState(wc) || !isLocalHostPage(wc)) return Promise.resolve([]);
+  let timer = null;
+  return new Promise((resolve) => {
+    const done = (list) => { if (timer !== null) clearTimeout(timer); resolve(Array.isArray(list) ? list : []); };
+    timer = setTimeout(() => done([]), 1000);
+    try { Promise.resolve(wc.executeJavaScript(THEME_TAKE_REQUESTS, true)).then(done, () => done([])); } catch (e) { done([]); }
+  });
+}
+
 function hotReloadIfChanged() {
   let changed = false;
   for (const asset of [{ file: TURN_STATS, srcKey: "turnStats" }, { file: OVERLAY, srcKey: "overlay" }]) {
@@ -270,11 +393,12 @@ function hotReloadIfChanged() {
     else { overlayMtime = loaded.mtime; overlaySrc = loaded.src; }
     changed = true;
   }
-  if (!changed) return;
-  LOG("overlay assets changed, hot-reloading");
-  for (const wc of webContents.getAllWebContents()) {
-    if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
-    injectOverlay(wc, true);
+  if (changed) {
+    LOG("overlay assets changed, hot-reloading");
+    for (const wc of webContents.getAllWebContents()) {
+      if (!isMainWindowState(wc) || wc.isDestroyed()) continue;
+      injectOverlay(wc, true);
+    }
   }
 }
 
@@ -963,6 +1087,10 @@ function pushPluginState(wc, state) {
     usageDetail: true,   // 统计详情中心能力标记：与 quotaDetail 同位，缺标记=旧主进程必然没有 usage-detail- 分支；v180 issue #158：能力标记与下方 relaunch 分支同文件（inject-main）
     usageChart: true,    // 图表与查询接线同版本提供；旧主桥缺字段时前端降级
     supporters: true,   // 鸣谢与支持能力标记：缺标记=旧主进程没有 supporters- 分支，渲染端不发现名单请求
+    /* 主题按需交付能力标记（specs §8.6）：信任文件、存储与域自检（mainRuntime.ready）都就绪才下发；
+     * channel = 下载通道是否已配置（占位态／test:true 信任根为 false，渲染端据此隐藏联网动作）。 */
+    themeEngine: (typeof mainRuntime !== "undefined" && mainRuntime && mainRuntime.ready("theme") && themeServices)
+      ? { protocol: 2, hostApi: 1, channel: !!(themeServices.trust && themeServices.trust.configured) } : undefined,
     /* 会话资源中心能力帧（specs/session-assets-invoke.md §2.3）：enabled=主进程读到的开关（严格 true）、
      * bridge 恒 true——字段存在本身说明主桥版本含 assets-open；extension=ext-status.json 的 sessionAssets
      * 且文件新鲜。渲染端三者全真才注入菜单入口；旧 loader 缺整个字段，含义不变（不注入入口）。
@@ -2038,6 +2166,33 @@ function hotReloadMainModules(opts) {
   );
   return finished;
 }
+/* 热换结果落盘取证：主进程 stdout/stderr 指向 /dev/null，LOG 的成功/失败行读不回来；
+ * 每个有变更的批次把结论追加进运行目录的 hot-reload.json（只留最近 10 批），供只读排查。
+ * 写失败一律吞掉——取证不能影响热换本身。 */
+const HOT_RELOAD_LOG = path.join(HERE, "hot-reload.json");
+function noteHotReload(entry) {
+  const writeAll = (rows) => {
+    const tmp = HERE + "/.hot-reload.json.tmp";   // 原子写：半截内容留在临时名，rename 后读者只见完整 JSON
+    fs.writeFileSync(tmp, JSON.stringify(rows));
+    fs.renameSync(tmp, HOT_RELOAD_LOG);
+  };
+  try {
+    let log = [];
+    try { const raw = JSON.parse(fs.readFileSync(HOT_RELOAD_LOG, "utf8")); if (Array.isArray(raw)) log = raw; } catch (e) { }
+    /* deferred/failed/skipped 都不动 mtime，每个轮询拍会原样重进：与末条同形（同结果、同模块集、同原因）
+     * 就不追加，防刷满窗口把真正换入的证据挤掉；swapped 每次都是新字节，不参与去重。
+     * 同形持续超 10 分钟时把末条的 at 向前推一档——持续数小时的状态否则只留首拍时刻，容易被读成
+     * 「后来恢复了」；扩展宿主整目录监听这里，推档必须限频，卡住状态最多 10 分钟一次原子写。 */
+    const shape = (r) => JSON.stringify([r.outcome, r.modules || [], r.reason || "", r.failed || [], r.deferred || []]);
+    const last = log[log.length - 1];
+    if (entry.outcome !== "swapped" && last && shape(last) === shape(entry)) {
+      if (Date.now() - last.at >= 600000) { last.at = Date.now(); writeAll(log.slice(-10)); }
+      return;
+    }
+    log.push(Object.assign({ at: Date.now(), pid: process.pid }, entry));
+    writeAll(log.slice(-10));
+  } catch (e) { }
+}
 async function hotReloadMainModulesOnce() {
   const changed = [], mtimes = {};
   for (const name of HOT_MAIN_MODULES) {
@@ -2056,78 +2211,93 @@ async function hotReloadMainModulesOnce() {
       sources[name] = src;
     } catch (e) {
       LOG("hot reload skipped (unreadable or invalid):", name, (e && e.message) || e);
+      noteHotReload({ outcome: "skipped", modules: [name], reason: (e && e.message) || String(e) });
       return Promise.resolve(false);   // 不更新 mtime：保留旧实例，下轮重试
     }
   }
   if (changed.some((n) => n === "plugin-updater.cjs" || n === "plugin-release.cjs" || n === "plugin-storage.cjs") &&
       pluginUpdater && pluginUpdater.status().busy) {
     LOG("hot reload deferred: updater busy");   // 旧更新链还持有旧实例闭包，等 busy=false 再换
+    noteHotReload({ outcome: "deferred", modules: changed, reason: "updater busy" });
     return Promise.resolve(false);
   }
   if (typeof fastfetchManager !== "undefined" && fastfetchManager && typeof fastfetchManager.isBusy === "function" && fastfetchManager.isBusy()) {
     LOG("hot reload deferred: fastfetch busy");   // Fastfetch 安装/卸载/授权事务进行中：整批顺延，防止双管理器并发写盘或破坏解析回调
+    noteHotReload({ outcome: "deferred", modules: changed, reason: "fastfetch busy" });
     return Promise.resolve(false);
   }
   const purge = (name) => { try { delete require.cache[require.resolve("./" + name)]; } catch (e) { } };
   const ok = {};   // 模块名 -> 重建是否成功：销账与 mtime 只认成功换入者（防「语法过、装配炸」被销账成已加载）
-  if (changed.includes("quota-client.cjs")) {
-    if (quotaClient) { try { quotaClient.dispose(); } catch (e) { } }   // watcher 保留（回调现读模块级变量）
-    purge("quota-client.cjs");
-    ok["quota-client.cjs"] = !!createQuotaClientInstance();
-    purge("model-puller.cjs");
-    ok["model-puller.cjs"] = !!initModelPuller();   // 联动重建：decryptValue 注入须跟随新 quota-client
-    if (ok["quota-client.cjs"]) syncQuotaProviders();   // 新实例从零起步：立即重建 provider 绑定并触发首轮查询
-  } else if (changed.includes("model-puller.cjs")) {
-    purge("model-puller.cjs");
-    ok["model-puller.cjs"] = !!initModelPuller();
-  }
-  if (changed.includes("engine-patch.cjs")) {
-    purge("engine-patch.cjs");
-    ok["engine-patch.cjs"] = !!initEnginePatcher();
-  }
-  if (changed.includes("sysmon-client.cjs")) {   // v356：purge → 旧实例停表 → 重建 → 按现存订阅重放（采样器实例归 sysmon 域，随代重建）
-    purge("sysmon-client.cjs");
-    ok["sysmon-client.cjs"] = sysmonRebuildClient();
-  }
-  if (changed.includes("fastfetch-manager.cjs") && typeof fastfetchManager !== "undefined") {   // Fastfetch 热换：dispose → purge → 重建 → 定向刷新 temp 组（保留已有样本）
-    if (fastfetchManager && typeof fastfetchManager.dispose === "function") {
-      /* 等旧实例收尾再重建（async 起 v559）：dispose() 已立即中止在途探测的子进程，栅栏等它退出（有上限）——
-       * 新实例的首拍不会和正在退出的旧进程短暂并发（规格 §8）。上面的忙态门保证此刻没有安装/卸载/授权事务在途。 */
-      try { await fastfetchManager.dispose(); } catch (e) { }
-      // 等待期间应用开始退出：退出链已收走并置空旧实例，这里不再重建（否则退出清理之后又留下一个带定时器的新实例）
-      if (shuttingDown) return false;
+  let deferred = [];   // 忙态推迟的更新器组；更早抛出时停在空数组，整批按失败取证
+  try {
+    if (changed.includes("quota-client.cjs")) {
+      if (quotaClient) { try { quotaClient.dispose(); } catch (e) { } }   // watcher 保留（回调现读模块级变量）
+      purge("quota-client.cjs");
+      ok["quota-client.cjs"] = !!createQuotaClientInstance();
+      purge("model-puller.cjs");
+      ok["model-puller.cjs"] = !!initModelPuller();   // 联动重建：decryptValue 注入须跟随新 quota-client
+      if (ok["quota-client.cjs"]) syncQuotaProviders();   // 新实例从零起步：立即重建 provider 绑定并触发首轮查询
+    } else if (changed.includes("model-puller.cjs")) {
+      purge("model-puller.cjs");
+      ok["model-puller.cjs"] = !!initModelPuller();
     }
-    fastfetchManager = null;
-    purge("fastfetch-manager.cjs");
-    ok["fastfetch-manager.cjs"] = !!initFastfetchManager();
-    if (ok["fastfetch-manager.cjs"]) {
-      try { sysmonSync("invalidateGroup", "temp", { clearSample: false }); } catch (e) { fastfetchLog("hot reload invalidate temp failed:", e); }
+    if (changed.includes("engine-patch.cjs")) {
+      purge("engine-patch.cjs");
+      ok["engine-patch.cjs"] = !!initEnginePatcher();
     }
-  }
-  if (changed.includes("mobile-relay.cjs")) {
-    purge("mobile-relay.cjs");
-    ok["mobile-relay.cjs"] = !!initMobileRelay();
-  }
-  if (changed.includes("python-runtime.cjs")) {   // 解析器换入后立即重探（缓存随旧实例清空）
-    purge("python-runtime.cjs");
-    ok["python-runtime.cjs"] = !!initPythonRuntime();
-  }
-  if (changed.includes("pet-library.cjs")) {   // v554：取消在途任务并释放句柄 → 清缓存 → 重建（initPetLibrary 内已做 disposeAll）
-    purge("pet-library.cjs");
-    ok["pet-library.cjs"] = !!initPetLibrary();
-  }
-  const updaterWanted = changed.filter((n) => n === "plugin-updater.cjs" || n === "plugin-release.cjs" || n === "plugin-storage.cjs");
-  // 顶部的忙态门之后可能跨过 await（Fastfetch 热换等旧实例退出）：更新链若在这期间转入忙态，这一轮不换它，留到空闲
-  const updaterGroup = updaterWanted.length && pluginUpdater && pluginUpdater.status().busy ? [] : updaterWanted;
-  const deferred = updaterWanted.filter((n) => !updaterGroup.includes(n));   // 忙态推迟不是失败：不记 mtime、不销账，下一轮再换
-  if (deferred.length) LOG("hot reload deferred: updater busy (turned busy while the batch was waiting)");
-  if (updaterGroup.length) {
-    // updater 顶层解构捕获 release/storage 导出（CJS 加载期绑定）：单改依赖时也必须
-    // 让 updater 自身重求值，否则新实例仍绑旧导出、ok 传播与销账都会说谎。
-    for (const name of ["plugin-updater.cjs", ...updaterGroup]) purge(name);
-    ok["plugin-release.cjs"] = !!initReleaseNotes();
-    ok["plugin-updater.cjs"] = !!initPluginUpdater();
-    if (updaterGroup.includes("plugin-storage.cjs")) ok["plugin-storage.cjs"] = ok["plugin-updater.cjs"];
+    if (changed.includes("sysmon-client.cjs")) {   // v356：purge → 旧实例停表 → 重建 → 按现存订阅重放（采样器实例归 sysmon 域，随代重建）
+      purge("sysmon-client.cjs");
+      ok["sysmon-client.cjs"] = sysmonRebuildClient();
+    }
+    if (changed.includes("fastfetch-manager.cjs") && typeof fastfetchManager !== "undefined") {   // Fastfetch 热换：dispose → purge → 重建 → 定向刷新 temp 组（保留已有样本）
+      if (fastfetchManager && typeof fastfetchManager.dispose === "function") {
+        /* 等旧实例收尾再重建（async 起 v559）：dispose() 已立即中止在途探测的子进程，栅栏等它退出（有上限）——
+         * 新实例的首拍不会和正在退出的旧进程短暂并发（规格 §8）。上面的忙态门保证此刻没有安装/卸载/授权事务在途。 */
+        try { await fastfetchManager.dispose(); } catch (e) { }
+        // 等待期间应用开始退出：退出链已收走并置空旧实例，这里不再重建（否则退出清理之后又留下一个带定时器的新实例）
+        if (shuttingDown) {
+          noteHotReload({ outcome: "skipped", modules: changed, reason: "shutting down after fastfetch dispose" });
+          return false;
+        }
+      }
+      fastfetchManager = null;
+      purge("fastfetch-manager.cjs");
+      ok["fastfetch-manager.cjs"] = !!initFastfetchManager();
+      if (ok["fastfetch-manager.cjs"]) {
+        try { sysmonSync("invalidateGroup", "temp", { clearSample: false }); } catch (e) { fastfetchLog("hot reload invalidate temp failed:", e); }
+      }
+    }
+    if (changed.includes("mobile-relay.cjs")) {
+      purge("mobile-relay.cjs");
+      ok["mobile-relay.cjs"] = !!initMobileRelay();
+    }
+    if (changed.includes("python-runtime.cjs")) {   // 解析器换入后立即重探（缓存随旧实例清空）
+      purge("python-runtime.cjs");
+      ok["python-runtime.cjs"] = !!initPythonRuntime();
+    }
+    if (changed.includes("pet-library.cjs")) {   // v554：取消在途任务并释放句柄 → 清缓存 → 重建（initPetLibrary 内已做 disposeAll）
+      purge("pet-library.cjs");
+      ok["pet-library.cjs"] = !!initPetLibrary();
+    }
+    const updaterWanted = changed.filter((n) => n === "plugin-updater.cjs" || n === "plugin-release.cjs" || n === "plugin-storage.cjs");
+    // 顶部的忙态门之后可能跨过 await（Fastfetch 热换等旧实例退出）：更新链若在这期间转入忙态，这一轮不换它，留到空闲
+    const updaterGroup = updaterWanted.length && pluginUpdater && pluginUpdater.status().busy ? [] : updaterWanted;
+    deferred = updaterWanted.filter((n) => !updaterGroup.includes(n));   // 忙态推迟不是失败：不记 mtime、不销账，下一轮再换
+    if (deferred.length) LOG("hot reload deferred: updater busy (turned busy while the batch was waiting)");
+    if (updaterGroup.length) {
+      // updater 顶层解构捕获 release/storage 导出（CJS 加载期绑定）：单改依赖时也必须
+      // 让 updater 自身重求值，否则新实例仍绑旧导出、ok 传播与销账都会说谎。
+      for (const name of ["plugin-updater.cjs", ...updaterGroup]) purge(name);
+      ok["plugin-release.cjs"] = !!initReleaseNotes();
+      ok["plugin-updater.cjs"] = !!initPluginUpdater();
+      if (updaterGroup.includes("plugin-storage.cjs")) ok["plugin-storage.cjs"] = ok["plugin-updater.cjs"];
+    }
+  } catch (e) {
+    /* 装配炸（purge/重建同步抛出）：本批作废、mtime 不动，下轮重试；先补取证再原样上抛，
+     * 外层照旧 LOG——否则「语法过、装配炸」这种最该排查的批次不留任何盘面证据。
+     * 抛错前可能已有模块换入新实例（只是没记账），所以说「不记账」而不是「保留旧实例」。 */
+    noteHotReload({ outcome: "failed", modules: changed, reason: "装配抛错，整批不记账，下轮重试: " + ((e && e.message) || String(e)) });
+    throw e;
   }
   const succeeded = changed.filter((name) => ok[name]);
   const failed = changed.filter((name) => !ok[name]);   // 含忙态推迟的更新器组：它们的 mtime 与 _hotLoadedAt 都不动
@@ -2135,6 +2305,7 @@ async function hotReloadMainModulesOnce() {
   const deferredNote = deferred.length ? "（更新器忙，推迟到下一轮: " + deferred.join(", ") + "）" : "";
   if (!succeeded.length) {
     LOG("hot reload failed, keeping old instances:", failedReal.join(", ") + deferredNote);   // mtime 保留旧值：下轮重试
+    noteHotReload({ outcome: "failed", modules: failedReal, deferred: deferred });
     return Promise.resolve(false);
   }
   const hotAt = Date.now();
@@ -2149,6 +2320,7 @@ async function hotReloadMainModulesOnce() {
   }
   loadedHashes._hotLoadedAt = prevHot;
   LOG("hot reloaded main modules:", succeeded.join(", ") + (failedReal.length ? "（失败保留待重启: " + failedReal.join(", ") + "）" : "") + deferredNote);
+  noteHotReload({ outcome: "swapped", modules: succeeded, failed: failedReal, deferred: deferred });
   if (failed.length) {
     // 部分失败：不销账（marker 原样保留，重启兜底仍在），只广播让 UI 用上已换入的模块
     broadcastPluginState();
@@ -2850,6 +3022,8 @@ async function handleAccountHubKey(req, wc) {
     const snap = accountCore.loadSnapshot(id);
     const channel = accountCore.readChannel(accountCore.parseJsonText(snap.credentials));
     const planKey = accountCore.planKeyOf(channel);
+    // 已保存账号按快照记录的团队选择算（缺字段＝未切团队），不借用宿主当前登录账号的选择
+    const teamSel = accountQuota.snapshotTeamSelection(snap.teamSelection, channel.family);
     const signal = ahSignal();
     const checkCurrent = () => {
       if (signal.aborted || !ahEnabled() || accountCore.loadSnapshot(id).credentials !== snap.credentials) throw new Error("账号状态已更新，请重试");
@@ -2861,12 +3035,12 @@ async function handleAccountHubKey(req, wc) {
     } else {
       if (!planKey) throw new Error("无法确认套餐账号，请重新登录或检查账号关联");
       if (req.action === "account-hub-keyauto") {
-        const r = await accountQuota.withSignal(signal, () => accountQuota.resolveQueryCredential({ channel, force: true, retry: true }));
+        const r = await accountQuota.withSignal(signal, () => accountQuota.resolveQueryCredential({ channel, force: true, retry: true, sel: teamSel }));
         if (!r.ok) throw new Error(r.error);
         checkCurrent();
         message = "已获取「" + label + "」的查询凭据，有效至 " + ahClock(r.expiresAt);
       } else if (req.action === "account-hub-keycreate") {
-        const minted = await accountQuota.withSignal(signal, () => accountQuota.discoverProjectToken(channel, { createKey: true }));
+        const minted = await accountQuota.withSignal(signal, () => accountQuota.discoverProjectToken(channel, { createKey: true, sel: teamSel }));
         checkCurrent();
         accountCore.rememberToken(planKey, channel, minted);
         message = "已为「" + label + "」签发查询凭据，有效至 " + ahClock(minted.expiresAt);
@@ -2941,6 +3115,7 @@ function setHealSecondJumpEnabled(enabled, wc, requestId) { return settingsRoute
  * 这张登记表，方法名恒为 handleRequest。 */
 const DOMAIN_ACTION_PREFIXES = [
   ["quota-detail-", "quota-detail", { ok: false, status: "unavailable", reason: "restart_required" }, { ok: false, status: "unavailable", reason: "internal" }],
+  ["theme-", "theme", { ok: false, error: "unavailable", reason: "restart_required" }, { ok: false, error: "unavailable", reason: "internal" }],   // 主题域回执形状用 error 键（与 theme 客户端协议一致）；行序无语义，quota-detail 行保持首位（tests/inject-quota-detail.test.cjs S01 锁定）
   ["supporters-", "supporters", { ok: false, status: "unavailable", reason: "restart_required" }, { ok: false, status: "unavailable", reason: "internal" }],   // 前缀不与白名单动作重叠：supporters-get 是固定 action，supporters-<其它> 进域后按 invalid_request 拒
   ["perf-", "performance", { ok: false, status: "unavailable", reason: "restart_required" }, { ok: false, status: "unavailable", reason: "internal" }],   // HUD 性能快照：perf-snapshot 之外的前缀动作进域按 unsupported/unknown_action 裁决
 ];
@@ -3997,7 +4172,54 @@ function compileDomainSource(text, name) {
    * 域模块堆栈行号 = 文件行号 + 2。 */
   return new Function("module", "exports", "__dirname", "__filename", "require", "__zusageBind", text + "\n//# sourceURL=" + name);
 }
+/* Theme data is isolated in the host userData directory and never initialized
+ * on disk until an explicit apply. Missing files or userData fail closed.
+ * 信任根（theme-trust.cjs，运行目录文件）在此装配：占位态／test:true／形状不对一律
+ * 按通道未配置处理（configured:false），不抛错、不影响已安装主题离线运行（specs §4.3）。 */
+function loadThemeTrust() {
+  try {
+    const t = require("./theme-trust.cjs");
+    if (!isThemeTrustShaped(t) || t.placeholder === true || t.test === true) return { configured: false };
+    return { configured: true, trust: t };
+  } catch (e) { return { configured: false }; }
+}
+function isThemeTrustShaped(t) {
+  if (!t || typeof t !== "object" || t.schema !== 1 || typeof t.channel !== "string" || !t.channel) return false;
+  if (!Array.isArray(t.sources) || !t.sources.length) return false;
+  for (const s of t.sources) {
+    if (!s || typeof s !== "object" || typeof s.id !== "string" || !s.id) return false;
+    if (typeof s.catalog !== "string" || s.catalog.indexOf("https://") !== 0) return false;
+    if (typeof s.objects !== "string" || s.objects.indexOf("https://") !== 0) return false;
+    if (!Array.isArray(s.redirectHosts)) return false;
+  }
+  return true;
+}
+const themeServices = (() => {
+  try {
+    const contract = require("./theme-contract.cjs").zuThemeContract();
+    const themeJson = require("./theme-json.cjs");
+    const data = app.getPath("userData");
+    if (typeof data !== "string" || !path.isAbsolute(data)) return null;
+    const root = path.join(data, "raxbox-theme");
+    const store = require("./theme-store.cjs").createThemeStore({ root, contract, python: pythonArgv });
+    return { contract, store, assetsRoot: path.join(root, "assets"), trust: loadThemeTrust(), parseThemeJson: themeJson.parseThemeJson };
+  } catch (e) { return null; }
+})();
+function broadcastTheme(doc) {
+  const payload = JSON.stringify(doc).replace(/[\u2028\u2029]/g, c => c === "\u2028" ? "\\u2028" : "\\u2029");
+  for (const wc of webContents.getAllWebContents()) {
+    try {
+      if (!isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) continue;
+      Promise.resolve(wc.executeJavaScript("window.__zusageThemeSnapshot && window.__zusageThemeSnapshot(" + payload + ")", true)).catch(() => {});
+    } catch (e) { /* closed windows are ignored */ }
+  }
+}
 const MAIN_DOMAINS = [
+  { id: "theme", files: ["domain-theme.cjs"], services: ["LOG", "fs", "path", "zlib", "crypto", "https"], drainMs: 6000, drainTimeout: "defer",   // 按需交付域：下载/验签/锁/操作状态机全在域内（specs §8）；排水等在途操作走完（opTimeout 在排水期照常触发）
+    deps: { themeStore: themeServices && themeServices.store, themeContract: themeServices && themeServices.contract,
+      assetsRoot: themeServices && themeServices.assetsRoot, themeTrust: themeServices && themeServices.trust,
+      parseThemeJson: themeServices && themeServices.parseThemeJson, transport: undefined,   // transport 是下载通道注入点（测试替身）；生产缺省用 https 服务自建
+      deliverPluginRequest, broadcastTheme, themeExec, pushThemeEvent, onWebContentsGone, themeTakeRequests } },
   { id: "git", files: ["domain-git.cjs"], services: ["LOG", "fs", "path", "execFile"], drainMs: 800, drainTimeout: "fence",   // 只读域：排水超时不等在途 git 子进程
     deps: { isMainWindowState, isLocalHostPage, hasWindows, webContents } },
   { id: "turn-text", files: ["domain-turn-text.cjs"], services: ["LOG", "spawn"], drainMs: 1500, drainTimeout: "fence",   // 只读旁路查询：排水等在途查询回完（悬停富文本是短查询）；超时仍在途的随旧代回收，渲染端限流重试
@@ -4073,7 +4295,7 @@ function syncDomainHashes(ev) {   // 重启契约只认各域在用代真正持�
 try {
   mainRuntime = require("./main-supervisor.cjs").createMainRuntime({
     here: HERE, fs, log: LOG, compile: compileDomainSource,
-    services: { LOG, fs, path, execFile, spawn, app, BrowserWindow, originalFs, createHash, dialog },
+    services: { LOG, fs, path, execFile, spawn, app, BrowserWindow, originalFs, createHash, dialog, zlib: themeKernelLibs.zlib, crypto: themeKernelLibs.crypto, https: themeKernelLibs.https, vm: themeKernelLibs.vm },
     timers: { setTimeout, clearTimeout, setInterval, clearInterval },
     identity: () => ({ pid: process.pid, startedAt: loadedHashes._loadedAt }),
     /* 忙态：安装/更新、Fastfetch 事务、已武装的账号切换、退出流程——任一在途就不换代（会写运行目录或有
@@ -4151,8 +4373,10 @@ function injectOverlay(wc, reload = false, track = true) {
    * 它不记账，同文档随后的 dom-ready 照旧注入——既有的「dom-ready 注入」断言与行为都不变。 */
   if (track && !reload && overlaySentByWc.get(wc.id)) { Promise.resolve().then(afterInject).catch(() => { }); return; }
   if (track) overlaySentByWc.set(wc.id, true);   // 同步记账：不能等 executeJavaScript 完成
+  /* 核心串只含 turn-stats + overlay：主题代码不再由冷层交付——按需下载的主题包在隔离世界
+   * 由 theme 域经 themeExec 交付（specs §8）；native 用户全程零读取零执行。 */
   wc.executeJavaScript((reload ? cleanup : "") + turnStatsSrc + "\n" + overlaySrc + "\n//# sourceURL=zusage-overlay.js\n", true)
-    .then(afterInject)
+    .then(() => { afterInject(); })
     .catch(() => { overlaySentByWc.delete(wc.id); });   // 注入失败：清记录，之后的装载事件能重试。失败来得比 did-finish-load 还晚时本文档已无装载事件，要等下一次导航
 }
 
@@ -4165,6 +4389,7 @@ const hook = (wc) => {
     /* 规则 27/28：随窗口销毁释放本窗的 rev 记录、wants 缓存与窗口事件挂载标记 */
     sentRevByWc.delete(wc.id);
     overlaySentByWc.delete(wc.id);   // issue #926 T3：本窗的注入记账随窗释放
+    themeWindowGone(wc);   // 主题按需交付：本窗的操作令牌、订阅与载入记账随窗释放（域在 activate 时登记回调）
     invalidateWindowPush(wc.id);
     invalidateWants(wc.id);
     activityHooked.delete(wc.id);
@@ -4196,7 +4421,7 @@ const hook = (wc) => {
   });
   /* 规则 27/28：主文档导航完成（整页重载 / 跳转；SPA 的 pushState 属 did-navigate-in-page，不触发）。
    * did-start-navigation 后导航被取消时这里多删一次记录，代价只是下一帧全量，安全方向。 */
-  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); overlaySentByWc.delete(wc.id); });
+  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); overlaySentByWc.delete(wc.id); themeWindowGone(wc); });   // 主题按需交付：新文档使旧文档的试用实例与载入记账失效
   hookHostWindowActivity(wc);   // 规则 28：窗口可见性/焦点事件（句柄未就绪时由 injectOverlay 重试）
   /* dom-ready 即注入（v13）：did-finish-load 要等全部子资源（图片/字体/懒加载）结束才
    * 触发，重启后条晚出现数秒；dom-ready 在 DOM 可用时到达，overlay 自带输入框轮询等待，
@@ -4217,6 +4442,8 @@ app.on("browser-window-focus", onHostWindowActivity);
 /* 测试接缝：vm 沙箱加载后取内部引用复现真实控制流；生产加载方（asar 动态 import）不用它。 */
 if (typeof module === "object" && module && module.exports) {
   module.exports.__zusageTest = {
+    themeExec, pushThemeEvent, themeTakeRequests, themeWindowGone,   // 主题按需交付：冷层执行原语（隔离世界交付链的测试入口）
+    themeWorldId: THEME_WORLD_ID,
     handlePayload, maybeSpawn, isRemoteSid,   // 常驻查询泵：内核留的是同名转发函数
     remoteSids: () => pumpSync("remoteSids"), pendingSids: () => pumpSync("pendingSids"),   // 活的 Map（在 stats-pump 域里）
     targetByIdentity: () => pumpSync("targetByIdentity"),

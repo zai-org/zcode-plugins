@@ -74,10 +74,11 @@ from runtime_lock import (
 # test_plugin_package 按此不变量守护）
 RUNTIME_FILES = [
     "inject-main.cjs",
-    "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs",
+    "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs", "domain-theme.cjs", "theme-contract.cjs", "theme-json.cjs", "theme-store.cjs", "theme-store-worker.py",
     "account-core.cjs", "account-quota.cjs", "account-remote.cjs",
     "mobile-relay.cjs",
     "overlay.js",
+    "theme-trust.cjs",
     "zusage.py",
     "patch_install.py",
     "install_monitor.py",
@@ -556,7 +557,17 @@ def _atomic_write(dst, data, src=None):
                 shutil.copymode(src, temporary)
                 stamp = max(time.time_ns(), previous_stat.st_mtime_ns + 1000000)
                 os.utime(temporary, ns=(temporary.stat().st_atime_ns, stamp))
-        os.replace(temporary, dst)
+        # 2.1 A08-03：Windows 上目标被并发读者（杀软/主进程 fs 句柄）短暂打开时 os.replace
+        # 抛 PermissionError——同 runtime_lock._replace_retrying 口径重试（20×10ms≈190ms 后
+        # 上抛同一异常，journal 兜底自愈不变），降低更新中断概率。
+        for attempt in range(20):
+            try:
+                os.replace(temporary, dst)
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.01)
     finally:
         try:
             temporary.unlink()
@@ -973,7 +984,7 @@ def _sync_runtime_locked(runtime, verify=lambda: None):
     result = {"changed": changed, "skipped": skipped, "preserved": preserved,
               "version": version, "plugin_root": plugin_root, "hashes": hashes,
               "restartRecorded": True}
-    cold_files = {"inject-main.cjs", "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs", "account-core.cjs", "account-quota.cjs", "account-remote.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "sysmon-client.cjs", "python-runtime.cjs", "pet-library.cjs"}
+    cold_files = {"inject-main.cjs", "main-supervisor.cjs", "domain-git.cjs", "domain-turn-text.cjs", "domain-release-notes.cjs", "domain-usage-detail.cjs", "domain-project-icons.cjs", "domain-market-settings.cjs", "domain-resmon.cjs", "domain-enhance.cjs", "domain-quota-detail.cjs", "domain-settings.cjs", "domain-sysmon.cjs", "domain-supporters.cjs", "domain-stats-pump.cjs", "domain-performance.cjs", "domain-theme.cjs", "theme-contract.cjs", "theme-json.cjs", "theme-store.cjs", "theme-store-worker.py", "theme-trust.cjs", "account-core.cjs", "account-quota.cjs", "account-remote.cjs", "plugin-updater.cjs", "plugin-release.cjs", "plugin-storage.cjs", "quota-client.cjs", "model-puller.cjs", "engine-patch.cjs", "sysmon-client.cjs", "python-runtime.cjs", "pet-library.cjs"}
 
     if (load_runtime_config(runtime) or {}).get("hot_reload") is False:
         cold_files.update(("overlay.js", "zusage.py", "mobile-relay.cjs", "fastfetch-manager.cjs"))
@@ -1734,6 +1745,9 @@ def _sync_launchd_watcher(runtime, pi, *, enabled=True):
             if hasattr(pi, "remove_asar_watcher"):
                 pi.remove_asar_watcher(runtime_path=runtime, quiet=True)
             elif hasattr(pi, "remove_launchd_watcher") and sys.platform == "darwin":
+                # 只在 pi 缺 remove_asar_watcher 时可达——本仓任何版本都不会走到（两者由同一个提交 e7ad8a7b
+                # 引入，缺 remove_asar_watcher 的版本连 remove_launchd_watcher 也没有），只可能是来历不明的
+                # 旧模块；这类模块同样不认 runtime_path 形参，传了反而 TypeError 让卸载落空，所以保持原样
                 pi.remove_launchd_watcher(quiet=True)
     except Exception:
         pass
@@ -1945,6 +1959,76 @@ def _doctor_json(path):
     except (OSError, ValueError) as e:
         return None, f"无法解析（{e.__class__.__name__}）"
     return (value, None) if isinstance(value, dict) else (None, "不是 JSON 对象")
+
+
+# 监听没注册成的原因留痕（patch_install._record_watch_register 写，三平台注册链都会写）。
+WATCH_REGISTER_NAME = "asar-watcher-register.json"
+# 留痕会写的原因全集＝patch_install 各注册链「没注册成」的分支；两边要一起改。
+WATCH_REGISTER_REASONS = ("create_failed", "no_asar", "no_pythonw", "asar_not_writable", "no_systemd", "stage_failed")
+# 留痕里的 error 是外部工具输出 / 异常文本，拼进行内说明前压成单行：换行与控制符能在体检输出里伪造第二条目，
+# bidi / 零宽字符能在单行内做视觉伪装（与 patch_install._watch_oneline 同一份字符类，两边要一起改）
+_WATCH_TEXT_NOISE = re.compile(r"[\s\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]+")
+_WATCH_COUNT_MAX = 10 ** 6   # 留痕可被本地改写：次数只用来显示，钳住量级免得拼出超长说明
+# 同上：error 只保留写盘侧同样的上限（patch_install._record_watch_register 里 `_watch_oneline(error)[:300]` 的那个数）
+# 两处分属不同模块、没有可共享的导入点，由 tests/test_zusage_doctor.py 的一致性守卫钉住相等
+_WATCH_ERROR_MAX = 300
+
+
+def _watch_oneline(text):
+    return _WATCH_TEXT_NOISE.sub(" ", str(text or "")).strip()
+
+
+def _watch_register_failure(note, platform=None):
+    """注册失败留痕 → (级别, 说明, 建议动作)；没有留痕、或原因不认识（未来版本的新原因按未注册的常规文案走）返回 None。
+
+    级别看用户能不能处理：报错、缺文件、没权限是 WARN；环境本身没有 systemd（no_systemd）是 OK——它不是
+    故障，但同样不再承诺「下次会话会自动补注册」。说明只转述留痕里的报错（压成单行的引用数据），与平台
+    无关；带平台字样的有三处，都按 platform 取（不传按运行平台）：建议动作里 Windows 的
+    「拒绝访问／安全软件／管理员」一段、asar_not_writable 的建议动作（macOS 授权提示／Linux 以 root 身份
+    运行／其它只说运行）、没写 error 时的兜底说明。"""
+    if not isinstance(note, dict):
+        return None
+    reason = note.get("reason")
+    if reason not in WATCH_REGISTER_REASONS:
+        return None
+    platform = sys.platform if platform is None else platform
+    error = _watch_oneline(note.get("error"))[:_WATCH_ERROR_MAX]
+    try:
+        count = min(max(int(note.get("count")), 0), _WATCH_COUNT_MAX)
+    except (TypeError, ValueError):
+        count = 1
+    try:
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(note.get("at"))))
+    except (TypeError, ValueError, OSError, OverflowError):
+        when = ""
+    stamp = f"（{when}）" if when else ""
+    if reason == "create_failed":
+        windows = ""
+        if platform == "win32":
+            windows = "若持续「拒绝访问」：检查安全软件是否拦截计划任务创建，或以管理员身份运行一次 /install-overlay；"
+        fallback = "schtasks /Create 失败" if platform == "win32" else "注册命令失败"
+        return (
+            "WARN",
+            f"未注册：{'已连续失败 %d 次' % count if count > 1 else '上次注册失败'}{stamp}——{error or fallback}",
+            "后台自愈监听不可用：每次会话启动会自动重试；运行 /install-overlay 可看到完整报错。"
+            + windows
+            + "期间 ZCode 升级后由会话启动钩子补排定替换包，需完全退出 ZCode 再打开",
+        )
+    if reason == "no_systemd":
+        return ("OK", "未注册（当前 Linux 环境没有可用的 systemd，属预期，不影响主功能）", None)
+    what, tail, fix = {
+        "no_pythonw": ("找不到无窗口 pythonw.exe", "已跳过注册",
+                       "确认已安装带 pythonw.exe 的 Python 后重跑 /install-overlay"),
+        "no_asar": ("未找到 app.asar", "已跳过注册", "确认 ZCode 安装路径后重跑 /install-overlay"),
+        "asar_not_writable": ("app.asar 对当前用户不可写", "已跳过注册",
+                              "非 root 运行且 app.asar 不可写时自动注册会一直跳过；需要后台自愈时"
+                              + ("运行 /install-overlay，提示需要权限时按提示授权" if platform == "darwin"
+                                 else "以 root 身份运行 /install-overlay" if platform.startswith("linux")
+                                 else "运行 /install-overlay")),
+        "stage_failed": ("系统级自愈脚本副本（root 属主）写入失败", "已放弃注册",
+                         "确认 /usr/lib/raxbox 可写且属主为 root 后，以 root 重跑 /install-overlay"),
+    }[reason]
+    return ("WARN", f"未注册：{what}，{tail}{stamp}", f"后台自愈监听不可用：{fix}")
 
 
 # 开发部署备份积压提示阈值（zusage-doctor.md（git 历史） 检查项「开发部署备份」）：保留策略的稳态是
@@ -2535,6 +2619,7 @@ def doctor(runtime, pi):
         elif sys.platform == "win32" and hasattr(pi, "schtasks_task_exists"):
             alive = pi.schtasks_task_exists()
             registered = bool(alive) if alive is not None else (runtime / "asar-watcher-task.sha256").is_file()
+        register_failure = None
         if registered:
             detail = "已就绪"
         elif pi.pending_operation() == "remove":
@@ -2542,12 +2627,26 @@ def doctor(runtime, pi):
             detail = "未注册（卸载待收尾，属预期）"
         elif optout_marker(runtime).exists():
             detail = "未注册（已豁免自动安装，属预期）"
-        elif facts.get("staged") or facts.get("injected"):
-            # 安装器当场注册（issue #847）；旧版本排定的待收尾包与已注入的安装由 SessionStart 安装链补
-            detail = "未注册（下次会话启动会自动补注册，也可运行 /install-overlay 立即注册）"
         else:
-            detail = "未注册（可运行 /install-overlay 注册；状态条装上后每次会话启动也会自动补注册）"
-        add("OK", "自愈监听", detail)
+            # issue #955：安装链静默调注册，没注册成只留痕在 asar-watcher-register.json。读到留痕就如实给出
+            # 结论与处理动作——在注册总被拒的机器上，「下次会话启动会自动补注册」不成立。
+            note, note_err = _doctor_json(runtime / WATCH_REGISTER_NAME)
+            register_failure = _watch_register_failure(note)
+            if register_failure is None and note_err:
+                # 留痕读不懂同样说明没注册成：一行 WARN 说清，不再另落一行同名的「OK＋自动补注册」
+                register_failure = ("WARN", f"未注册；注册失败留痕 {WATCH_REGISTER_NAME} {note_err}",
+                                    "下次会话启动会重试注册并覆盖该留痕；也可运行 /install-overlay 立即重试")
+            if register_failure is None:
+                if facts.get("staged") or facts.get("injected"):
+                    # 安装器当场注册（issue #847）；旧版本排定的待收尾包与已注入的安装由 SessionStart 安装链补
+                    detail = "未注册（下次会话启动会自动补注册，也可运行 /install-overlay 立即注册）"
+                else:
+                    detail = "未注册（可运行 /install-overlay 注册；状态条装上后每次会话启动也会自动补注册）"
+        if register_failure:
+            level, what, action = register_failure
+            add(level, "自愈监听", what, action)
+        else:
+            add("OK", "自愈监听", detail)
         add("OK", "性能体检", "如遇界面卡顿，可打开状态条 ⚙ 设置面板点击「武装 10s 性能体检」并复制脱敏摘要")
 
     lines.append(f"zcode-token-usage-statusbar 体检（只读）  {time.strftime('%Y-%m-%d %H:%M:%S')}")

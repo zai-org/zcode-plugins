@@ -2290,6 +2290,7 @@ SYSTEMD_UNIT_STEM = "raxbox-asar-watcher"
 SCHTASKS_TASK_NAME = "RaxBoxAsarWatcher"
 SCHTASKS_SIG_NAME = "asar-watcher-task.sha256"
 WATCH_STATE_NAME = "asar-watch-state.json"
+WATCH_REGISTER_NAME = "asar-watcher-register.json"   # 最近一次「监听没注册成」的原因，三平台注册链都会写（体检据此如实告警，issue #955）
 OPTOUT_MARKER_NAME = ".plugin-overlay-optout"
 WATCH_COOLDOWN_SEC = 30.0
 WATCH_LOG_MAX_BYTES = 512 * 1024
@@ -3210,6 +3211,17 @@ def install_launchd_watcher(asar_path=None, runtime_path=None, home_dir=None, la
             print(L("[watch] macOS launchd 监听仅支持 macOS 平台。",
                     "[watch] macOS launchd watcher is only supported on macOS."))
         return False
+    try:
+        return _write_and_load_launchd_watcher(
+            asar_path=asar_path, runtime_path=runtime_path, home_dir=home_dir, label=label, quiet=quiet)
+    except Exception as e:  # noqa: BLE001 —— 异常照旧上抛，只是先留痕
+        # issue #955 跟进：安装链以 except Exception: pass 调到这里，落盘异常（~/Library 不可写、磁盘满…）
+        # 原先零留痕，体检照旧「OK，下次会话启动会自动补注册」。
+        _record_watch_register(runtime_path, "create_failed", f"{e.__class__.__name__}: {e}")
+        raise
+
+
+def _write_and_load_launchd_watcher(asar_path, runtime_path, home_dir, label, quiet):
     plist, log_path, xml_text = _prepare_launchd_spec(
         asar_path=asar_path, runtime_path=runtime_path, home_dir=home_dir, label=label)
     plist_parent_existed = plist.parent.exists()
@@ -3251,12 +3263,16 @@ def install_launchd_watcher(asar_path=None, runtime_path=None, home_dir=None, la
                     os.unlink(plist)
                 except OSError:
                     pass
+                # 失败原因不论 quiet 与否都留痕（issue #955 跟进，与 schtasks 同口径）
+                _record_watch_register(runtime_path, "create_failed",
+                                       f"launchctl load rc={res2.returncode}: {err or '（无报错输出）'}")
                 if not quiet:
                     print(L(f"[watch] launchctl 注册失败：{err}", f"[watch] launchctl registration failed: {err}"))
                 return False
     if not quiet:
         print(L(f"[watch] 已启用 app.asar 更新自愈监听：{plist}",
                 f"[watch] Enabled app.asar update auto-heal watcher: {plist}"))
+    _clear_watch_register(runtime_path)
     return True
 
 
@@ -3282,11 +3298,13 @@ def schtasks_task_exists(task_name=SCHTASKS_TASK_NAME):
 
 
 def launchd_watcher_alive(label=LAUNCHD_LABEL):
-    """launchctl print 探测 label 是否仍加载（v670 审查修复）；launchctl 不可用返回 None。"""
+    """launchctl print 探测 label 是否仍加载（v670 审查修复）；launchctl 不可用返回 None。
+    域按真实用户取（与 bootout / unload 同一个 _launchctl_domain）：sudo 安装后由 root 卸载时，按 os.getuid()
+    会去探 root 的 gui 域，把真实用户域里仍加载的 job 当成已卸载。"""
     if not shutil.which("launchctl") or not hasattr(os, "getuid"):
         return None
     try:
-        res = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{label}"], check=False,
+        res = subprocess.run(["launchctl", "print", f"{_launchctl_domain()}/{label}"], check=False,
                              capture_output=True, timeout=10)
         return res.returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -3323,10 +3341,13 @@ def ensure_launchd_watcher(asar_path=None, runtime_path=None, home_dir=None, lab
         return False
     raw_asar = asar_path if asar_path is not None else ASAR
     if not raw_asar:
+        _record_watch_register(runtime_path, "no_asar")
         return False
     target_asar = Path(raw_asar)
     if not is_test_home and hasattr(os, "geteuid") and os.geteuid() != 0:
         if target_asar.exists() and not _target_user_writable_posix(target_asar):
+            # issue #955 跟进：非 root 且 app.asar 不可写时每次 ensure 都在这里跳过——留痕让体检如实说原因
+            _record_watch_register(runtime_path, "asar_not_writable")
             return False
     plist, _, expected_xml = _prepare_launchd_spec(
         asar_path=target_asar, runtime_path=runtime_path, home_dir=home_dir, label=label)
@@ -3341,7 +3362,7 @@ def ensure_launchd_watcher(asar_path=None, runtime_path=None, home_dir=None, lab
         asar_path=target_asar, runtime_path=runtime_path, home_dir=home_dir, label=label, quiet=quiet)
 
 
-def remove_launchd_watcher(home_dir=None, label=LAUNCHD_LABEL, quiet=False):
+def remove_launchd_watcher(home_dir=None, label=LAUNCHD_LABEL, quiet=False, runtime_path=None):
     if sys.platform != "darwin" and home_dir is None and not os.environ.get("RAXBOX_LAUNCHD_HOME"):
         return True
     plist = launchd_plist_path(home_dir, label=label)
@@ -3359,6 +3380,10 @@ def remove_launchd_watcher(home_dir=None, label=LAUNCHD_LABEL, quiet=False):
         plist.unlink()
     except FileNotFoundError:
         pass
+    # 确认 plist 已不在才销账；unlink 被拒（异常照旧上抛）时留痕留着。bootout / unload 的结果上面被吞掉了：
+    # plist 删了但 job 还加载着（孤儿）不算卸载完成，探得仍加载时同样不销账（与 systemd 的 left_behind 同构）
+    if not plist.exists() and launchd_watcher_alive(label=label) is not True:
+        _clear_watch_register(runtime_path)
     if not quiet:
         if existed:
             print(L(f"[watch] 已卸载 app.asar 更新自愈监听：{plist}",
@@ -3611,14 +3636,26 @@ def install_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None, st
             print(L("[watch] systemd 监听仅支持 Linux 平台。",
                     "[watch] systemd watcher is only supported on Linux."))
         return False
+    try:
+        return _write_and_enable_systemd_watcher(
+            asar_path=asar_path, runtime_path=runtime_path, home_dir=home_dir, stem=stem, quiet=quiet)
+    except Exception as e:  # noqa: BLE001 —— 异常照旧上抛，只是先留痕（与 launchd / schtasks 同口径，issue #955）
+        _record_watch_register(runtime_path, "create_failed", f"{e.__class__.__name__}: {e}")
+        raise
+
+
+def _write_and_enable_systemd_watcher(asar_path, runtime_path, home_dir, stem, quiet):
+    is_test_home = home_dir is not None or bool(os.environ.get("RAXBOX_LAUNCHD_HOME"))
     path_file, svc_file, is_sys, path_txt, svc_txt = _prepare_systemd_spec(
         asar_path=asar_path, runtime_path=runtime_path, home_dir=home_dir, stem=stem)
     if path_txt is None or svc_txt is None:
+        _record_watch_register(runtime_path, "stage_failed")   # fail-closed 的放弃注册同样是「没注册成」
         if not quiet:
             print(L("[watch] 系统级自愈脚本副本（root 属主）写入失败，已放弃注册 systemd 监听。",
                     "[watch] Failed to stage the root-owned watch script; refusing to register the systemd watcher."))
         return False
     if sys.platform.startswith("linux") and not is_test_home and not _is_redirected_posix_home(home_dir) and not _systemctl_available(is_sys):
+        _record_watch_register(runtime_path, "no_systemd")
         if not quiet:
             print(L("[watch] 当前 Linux 环境无可用 systemd，已跳过后台 app.asar 监听（不影响主功能）。",
                     "[watch] systemd is unavailable in this Linux environment; skipping background watcher."))
@@ -3649,8 +3686,11 @@ def install_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None, st
         subprocess.run([*base_cmd, "enable", svc_file.name], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if res.returncode != 0:
+            err = (res.stderr or "").strip()
+            # 失败原因不论 quiet 与否都留痕（issue #955 跟进，与 schtasks 同口径）
+            _record_watch_register(runtime_path, "create_failed",
+                                   f"systemctl enable rc={res.returncode}: {err or '（无报错输出）'}")
             if not quiet:
-                err = (res.stderr or "").strip()
                 print(L(f"[watch] systemd 单元启用失败：{err}",
                         f"[watch] Failed to enable systemd watcher unit: {err}"))
             return False
@@ -3658,6 +3698,7 @@ def install_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None, st
         scope_label = "system" if is_sys else "user"
         print(L(f"[watch] 已启用 Linux systemd ({scope_label}) app.asar 更新自愈监听：{path_file}",
                 f"[watch] Enabled Linux systemd ({scope_label}) app.asar auto-heal watcher: {path_file}"))
+    _clear_watch_register(runtime_path)
     return True
 
 
@@ -3670,6 +3711,7 @@ def ensure_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None,
         return False
     raw_asar = asar_path if asar_path is not None else ASAR
     if not raw_asar:
+        _record_watch_register(runtime_path, "no_asar")
         return False
     target_asar = Path(raw_asar)
     euid = os.geteuid() if hasattr(os, "geteuid") else 0
@@ -3679,6 +3721,8 @@ def ensure_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None,
         if sys_path.is_file():
             return True
         if target_asar.exists() and not _target_user_writable_posix(target_asar):
+            # issue #955 跟进：非 root 且 app.asar 不可写时每次 ensure 都在这里跳过——留痕让体检如实说原因
+            _record_watch_register(runtime_path, "asar_not_writable")
             return False
     path_file, svc_file, is_sys, path_txt, svc_txt = _prepare_systemd_spec(
         asar_path=target_asar, runtime_path=runtime_path, home_dir=home_dir, stem=stem)
@@ -3695,7 +3739,8 @@ def ensure_systemd_watcher(asar_path=None, runtime_path=None, home_dir=None,
         asar_path=target_asar, runtime_path=runtime_path, home_dir=home_dir, stem=stem, quiet=quiet)
 
 
-def remove_systemd_watcher(home_dir=None, stem=SYSTEMD_UNIT_STEM, quiet=False, sys_unit_dir=None):
+def remove_systemd_watcher(home_dir=None, stem=SYSTEMD_UNIT_STEM, quiet=False, sys_unit_dir=None,
+                           runtime_path=None):
     is_test_home = home_dir is not None or bool(os.environ.get("RAXBOX_LAUNCHD_HOME"))
     if not sys.platform.startswith("linux") and not is_test_home:
         return True
@@ -3704,6 +3749,7 @@ def remove_systemd_watcher(home_dir=None, stem=SYSTEMD_UNIT_STEM, quiet=False, s
     if not is_test_home and euid == 0:
         scopes.append(True)
     removed_any = []
+    left_behind = False
     for is_sys in scopes:
         path_file, svc_file, _ = systemd_unit_paths(
             home_dir=home_dir, stem=stem, system_scope=is_sys, sys_unit_dir=sys_unit_dir)
@@ -3721,6 +3767,8 @@ def remove_systemd_watcher(home_dir=None, stem=SYSTEMD_UNIT_STEM, quiet=False, s
                     removed_any.append(str(f))
             except OSError:
                 pass
+        if path_file.exists() or svc_file.exists():   # unlink 被吞掉的失败：unit 还在盘上
+            left_behind = True
         if existed and sys.platform.startswith("linux") and not is_test_home and shutil.which("systemctl"):
             base_cmd = ["systemctl"] if is_sys else ["systemctl", "--user"]
             subprocess.run([*base_cmd, "daemon-reload"], check=False,
@@ -3746,6 +3794,8 @@ def remove_systemd_watcher(home_dir=None, stem=SYSTEMD_UNIT_STEM, quiet=False, s
         else:
             print(L("[watch] 未安装 Linux systemd app.asar 自愈监听，无需清理。",
                     "[watch] Linux systemd app.asar watcher is not installed."))
+    if not left_behind:   # 确认 unit 都已不在才销账；系统级监听还在（上面已报失败）或删不掉时留痕留着
+        _clear_watch_register(runtime_path)
     return True
 
 
@@ -3958,6 +4008,64 @@ def _schtasks_sig_path(runtime_path=None):
     return (Path(runtime_path) if runtime_path else RUNTIME) / SCHTASKS_SIG_NAME
 
 
+def _watch_register_path(runtime_path=None):
+    return (Path(runtime_path) if runtime_path else RUNTIME) / WATCH_REGISTER_NAME
+
+
+def _watch_oneline(text):
+    """外部工具输出 / 异常文本压成单行。留痕里的 error 会被体检整段转述：换行与控制符能在体检输出里
+    伪造出第二条目，bidi / 零宽字符能在单行内做视觉伪装，一并压成空格。"""
+    return re.sub(r"[\s\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]+", " ", str(text)).strip()
+
+
+def _record_watch_register(runtime_path, reason, error=""):
+    """注册没成的原因留痕，供 /zusage-doctor 如实展示（issue #955：安装链静默调注册 quiet=True，
+    失败原先零留痕，体检照旧报「OK，下次会话启动会自动补注册」）。尽力而为：写不进去不影响调用方；
+    同一原因再次失败只累加次数。注册成功或卸载监听时由 _clear_watch_register 清掉。
+    三平台注册链共用（schtasks / launchd / systemd）；reason 的取值全集在
+    overlay_install.WATCH_REGISTER_REASONS，两边要一起改。"""
+    try:
+        path = _watch_register_path(runtime_path)
+        try:
+            prev = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):   # 病态嵌套的旧留痕也算「读不出」
+            prev = None
+        try:
+            count = int(prev.get("count", 0)) + 1 if isinstance(prev, dict) and prev.get("reason") == reason else 1
+        except (TypeError, ValueError):
+            count = 1
+        payload = (json.dumps({"reason": reason, "error": _watch_oneline(error)[:300], "count": count, "at": time.time()},
+                              ensure_ascii=False) + "\n").encode("utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = bounded_mkstemp(prefix=".asar-watch-", suffix=".tmp", dir=path.parent)
+        try:
+            os.write(fd, payload)
+        finally:
+            os.close(fd)
+        try:
+            _replace_retrying(tmp, path)   # 体检进程可能正读着旧留痕：Windows 上并发读者会让替换被拒
+        except OSError:
+            try:
+                Path(tmp).unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+    except Exception:  # noqa: BLE001 —— 尽力而为的留痕：它自己的任何异常都不能顶替注册链原本的返回值或异常
+        pass
+
+
+def _clear_watch_register(runtime_path=None):
+    try:
+        _watch_register_path(runtime_path).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _watch_spec_missing_reason(asar_path):
+    """计划任务定义造不出来时的留痕原因：没找到 app.asar，还是找不到无窗口 pythonw.exe。"""
+    return "no_asar" if not (asar_path if asar_path is not None else ASAR) else "no_pythonw"
+
+
 def _prepare_schtasks_spec(asar_path=None, runtime_path=None, python_exe=None):
     raw_asar = asar_path if asar_path is not None else ASAR
     target_runtime = Path(runtime_path) if runtime_path else RUNTIME
@@ -3986,6 +4094,7 @@ def install_schtasks_watcher(asar_path=None, runtime_path=None, python_exe=None,
     target_runtime, xml_text, sig, tr_cmd = _prepare_schtasks_spec(
         asar_path=asar_path, runtime_path=runtime_path, python_exe=python_exe)
     if not xml_text:
+        _record_watch_register(target_runtime, _watch_spec_missing_reason(asar_path))
         if not quiet:
             print(L("[watch] 未找到无窗口 pythonw.exe，为避免弹窗闪烁已跳过 Windows 计划任务注册。",
                     "[watch] Windowless pythonw.exe not found; skipping Windows scheduled task to avoid console flashes."))
@@ -4018,12 +4127,15 @@ def install_schtasks_watcher(asar_path=None, runtime_path=None, python_exe=None,
                 if res2.returncode == 0:
                     res = res2
             if res.returncode != 0:
+                # 失败原因不论 quiet 与否都留痕（issue #955）：体检据此告警，而不是照旧承诺「下次会话自动补注册」
+                err = (res.stderr or res.stdout or b"").decode("gbk", "replace").strip()
+                _record_watch_register(target_runtime, "create_failed", f"schtasks /Create rc={res.returncode}: {err}")
                 if not quiet:
-                    err = (res.stderr or res.stdout or b"").decode("gbk", "replace").strip()
                     print(L(f"[watch] Windows 计划任务注册失败：{err}",
                             f"[watch] Windows scheduled task registration failed: {err}"))
                 return False
     except (OSError, subprocess.SubprocessError) as e:
+        _record_watch_register(target_runtime, "create_failed", f"{e.__class__.__name__}: {e}")
         if not quiet:
             print(L(f"[watch] Windows 计划任务注册失败：{e}",
                     f"[watch] Windows scheduled task registration failed: {e}"))
@@ -4034,6 +4146,7 @@ def install_schtasks_watcher(asar_path=None, runtime_path=None, python_exe=None,
         except OSError:
             pass
 
+    _clear_watch_register(target_runtime)
     try:
         _schtasks_sig_path(target_runtime).write_text(sig + "\n", encoding="utf-8")
     except OSError:
@@ -4054,6 +4167,7 @@ def ensure_schtasks_watcher(asar_path=None, runtime_path=None, python_exe=None,
     target_runtime, xml_text, sig, _ = _prepare_schtasks_spec(
         asar_path=asar_path, runtime_path=runtime_path, python_exe=python_exe)
     if not xml_text:
+        _record_watch_register(target_runtime, _watch_spec_missing_reason(asar_path))
         return False
     sig_file = _schtasks_sig_path(target_runtime)
     try:
@@ -4108,6 +4222,7 @@ def remove_schtasks_watcher(runtime_path=None, task_name=SCHTASKS_TASK_NAME, qui
         sig_file.unlink(missing_ok=True)   # 仅在确认任务已不在（或本就没有）后清 sig
     except OSError:
         pass
+    _clear_watch_register(runtime_path)
     if not quiet:
         if removed:
             print(L(f"[watch] 已卸载 Windows 计划任务 app.asar 自愈监听：{task_name}",
@@ -4164,9 +4279,9 @@ def ensure_asar_watcher(asar_path=None, runtime_path=None, home_dir=None, quiet=
 
 def remove_asar_watcher(home_dir=None, runtime_path=None, quiet=False):
     if sys.platform == "darwin":
-        return remove_launchd_watcher(home_dir=home_dir, quiet=quiet)
+        return remove_launchd_watcher(home_dir=home_dir, quiet=quiet, runtime_path=runtime_path)
     if sys.platform.startswith("linux"):
-        return remove_systemd_watcher(home_dir=home_dir, quiet=quiet)
+        return remove_systemd_watcher(home_dir=home_dir, quiet=quiet, runtime_path=runtime_path)
     if sys.platform == "win32":
         return remove_schtasks_watcher(runtime_path=runtime_path, quiet=quiet)
     return True
