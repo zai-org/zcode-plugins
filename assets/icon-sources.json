@@ -2619,5 +2619,13 @@
     "mimeType": "image/png",
     "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
     "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "kling-ai",
+    "icon": "kling-ai/icon.png",
+    "source": "https://raw.githubusercontent.com/klingai-tech/claude-plugin-cn/main/.claude-plugin/icon.png",
+    "homepage": "https://kling.ai",
+    "mimeType": "image/png",
+    "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
   }
 ]
