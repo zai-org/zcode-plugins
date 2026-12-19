@@ -1,0 +1,20 @@
+{
+  "name": "dsh-quest",
+  "description": "Turn long AI tasks into a verifiable workflow: task DAG, detached background runs, machine-checked verdicts, receipts and a ledger.",
+  "description_i18n": {
+    "en": "Turn long AI tasks into a verifiable workflow: task DAG, detached background runs, machine-checked verdicts, receipts and a ledger.",
+    "zh-CN": "把 AI 的长任务变成可验收、可留痕的任务工作流：任务线 DAG、后台独立进程、机器判据验收、回执与账本。"
+  },
+  "version": "0.9.7",
+  "author": {
+    "name": "Amano-Tooko",
+    "url": "https://github.com/Amano-Tooko"
+  },
+  "keywords": [
+    "mcp",
+    "workflow",
+    "task-orchestration",
+    "background-jobs",
+    "long-running-tasks"
+  ]
+}
