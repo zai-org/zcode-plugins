@@ -1,0 +1,24 @@
+{
+  "name": "health-vietnam",
+  "description": "Zero-auth remote MCP plugin for evidence-based medical guides, ICD-10 and WHO ATC hubs, 41 clinical calculators, and 84,000+ Vietnam healthcare facilities.",
+  "description_i18n": {
+    "en": "Zero-auth remote MCP plugin for evidence-based medical guides, ICD-10 and WHO ATC hubs, 41 clinical calculators, and 84,000+ Vietnam healthcare facilities.",
+    "zh-CN": "免鉴权远程 MCP 插件，提供循证医学指南、ICD-10 与 WHO ATC 词条检索、41 项临床计算器及 84,000+ 越南医疗机构目录。"
+  },
+  "version": "1.0.0",
+  "author": {
+    "name": "Health Vietnam",
+    "url": "https://healthvietnam.com"
+  },
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "healthcare",
+    "medical",
+    "clinical-calculators",
+    "icd-10",
+    "vietnam",
+    "mcp",
+    "医疗健康",
+    "临床计算器"
+  ]
+}
