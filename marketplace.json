@@ -14,6 +14,29 @@
   ],
   "plugins": [
     {
+      "name": "simple-muscle",
+      "source": "./external_plugins/simple-muscle",
+      "displayName": "Simple Muscle",
+      "description": "Create strength-training plans and review workouts logged with Simple Muscle.",
+      "description_i18n": {
+        "en": "Create strength-training plans and review workouts logged with Simple Muscle.",
+        "zh-CN": "制定力量训练计划，查看通过 Simple Muscle 记录的训练。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Creafex Lab",
+        "url": "https://creafexlab.com/"
+      },
+      "homepage": "https://simplemuscle.ai/",
+      "icon": "https://simplemuscle.ai/android-chrome-512x512.png",
+      "category": "productivity",
+      "keywords": [
+        "fitness",
+        "strength-training",
+        "mcp"
+      ]
+    },
+    {
       "name": "cloudbase-skills",
       "source": "./plugins/cloudbase-skills",
       "description": "CloudBase development skills and MCP integration for building, deploying, and troubleshooting Web, WeChat Mini Program, database, cloud function, CloudRun, storage, and AI projects.",
