@@ -1,0 +1,19 @@
+{
+  "name": "simplepost",
+  "version": "1.0.0",
+  "description": "Preview, draft, schedule, and publish social posts to connected accounts.",
+  "description_i18n": {
+    "en": "Preview, draft, schedule, and publish social posts to connected accounts.",
+    "zh-CN": "预览、起草、定时安排及发布社交媒体帖子到已连接的账号。"
+  },
+  "author": {
+    "name": "Creafex Lab",
+    "url": "https://creafexlab.com/"
+  },
+  "homepage": "https://simplepost.social/",
+  "keywords": [
+    "social-media",
+    "scheduling",
+    "mcp"
+  ]
+}
