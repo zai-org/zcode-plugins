@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "health-vietnam": {
+      "type": "http",
+      "url": "https://healthvietnam.com/mcp",
+      "enabled": true,
+      "timeoutMs": 60000
+    }
+  }
+}
