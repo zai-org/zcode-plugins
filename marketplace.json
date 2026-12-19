@@ -14,6 +14,29 @@
   ],
   "plugins": [
     {
+      "name": "simple-photo-gallery",
+      "source": "./external_plugins/simple-photo-gallery",
+      "displayName": "Simple Photo Gallery",
+      "description": "Organize photos and videos into draft galleries, then choose who can view them.",
+      "description_i18n": {
+        "en": "Organize photos and videos into draft galleries, then choose who can view them.",
+        "zh-CN": "将照片和视频整理成相册草稿，再选择可以查看相册的人。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Creafex Lab",
+        "url": "https://creafexlab.com/"
+      },
+      "homepage": "https://simple.photo/",
+      "icon": "https://simple.photo/android-chrome-512x512.png",
+      "category": "productivity",
+      "keywords": [
+        "photography",
+        "galleries",
+        "mcp"
+      ]
+    },
+    {
       "name": "cloudbase-skills",
       "source": "./plugins/cloudbase-skills",
       "description": "CloudBase development skills and MCP integration for building, deploying, and troubleshooting Web, WeChat Mini Program, database, cloud function, CloudRun, storage, and AI projects.",

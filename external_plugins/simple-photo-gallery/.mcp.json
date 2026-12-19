@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "simple-photo-gallery": {
+      "type": "http",
+      "url": "https://app.simple.photo/api/mcp"
+    }
+  }
+}
