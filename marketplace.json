@@ -2209,6 +2209,32 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "agenteca",
+      "source": "./external_plugins/agenteca",
+      "description": "Search, inspect, install and update AI agent packages (skills, agents, commands, hooks, MCP servers) from the Agenteca catalog. Every change is shown as a plan before anything is written.",
+      "description_i18n": {
+        "en": "Search, inspect, install and update AI agent packages (skills, agents, commands, hooks, MCP servers) from the Agenteca catalog. Every change is shown as a plan before anything is written.",
+        "zh-CN": "从 Agenteca 目录中搜索、查看、安装和更新 AI 智能体包（技能、智能体、命令、钩子、MCP 服务器）。任何改动在写入之前都会先以计划的形式展示。"
+      },
+      "version": "0.1.8",
+      "author": {
+        "name": "Agenteca",
+        "url": "https://agenteca.org"
+      },
+      "license": "Apache-2.0",
+      "homepage": "https://agenteca.org",
+      "repository": "https://github.com/Agenteca/agenteca-zcode",
+      "keywords": [
+        "agents",
+        "skills",
+        "mcp",
+        "catalog",
+        "package-manager"
+      ],
+      "category": "developer-tools",
+      "displayName": "Agenteca"
     }
   ]
 }
