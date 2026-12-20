@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>2027 跨年桌面摆件</title>
+<style>
+:root{
+  --bg1:#090b1a;--bg2:#14122d;--bg3:#070812;
+  --accent:#f3d68a;--accent2:#ff9a76;
+  --text:#f5efe4;--muted:rgba(245,239,228,.64);
+  --glass:rgba(16,18,40,.62);--line:rgba(243,214,138,.26);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --num:"Segoe UI Variable","SF Pro Display","DIN Alternate","Segoe UI",sans-serif;
+}
+body[data-skin="aurora"]{
+  --bg1:#061322;--bg2:#0d2842;--bg3:#040c16;
+  --accent:#72f2eb;--accent2:#8fb4ff;
+  --glass:rgba(8,26,46,.62);--line:rgba(114,242,235,.26);
+}
+body[data-skin="cyber"]{
+  --bg1:#12071f;--bg2:#270d3e;--bg3:#090412;
+  --accent:#ff6fd8;--accent2:#5be9ff;
+  --glass:rgba(28,10,46,.62);--line:rgba(255,111,216,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--bg2),var(--bg1) 58%,var(--bg3));color:var(--text);font-family:var(--font);user-select:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:14px 16px 12px;gap:10px;border-radius:20px;border:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-size:12px;letter-spacing:.14em;color:var(--accent);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.skins{display:flex;gap:2px;background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:999px;padding:2px;backdrop-filter:blur(12px)}
+.skins button{font-family:var(--font);font-size:11px;color:var(--muted);background:transparent;border:0;border-radius:999px;padding:4px 9px;cursor:pointer;transition:.2s;white-space:nowrap}
+.skins button.on{background:rgba(255,255,255,.15);color:var(--accent);font-weight:600}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px 14px;border-radius:22px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 48px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.09)}
+.date{font-size:12px;letter-spacing:.22em;color:var(--muted);text-align:center;padding-left:.22em}
+.clock{display:flex;align-items:baseline;justify-content:center;font-family:var(--num);font-weight:200;font-size:clamp(48px,16vw,76px);line-height:1.02;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 28px rgba(255,255,255,.26);margin:4px 0 8px}
+.clock s{text-decoration:none;opacity:.45;margin:0 .03em}
+.clock small{font-size:.36em;opacity:.72;margin-left:.14em;color:var(--accent)}
+.cd-box{padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.06);text-align:center}
+.cd-title{font-size:11px;letter-spacing:.16em;color:var(--muted);margin-bottom:6px;padding-left:.16em}
+.cd{display:flex;align-items:flex-start;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
+.cd .cell{min-width:44px;text-align:center}
+.cd .cell b{display:block;font-family:var(--num);font-size:clamp(22px,6.5vw,30px);font-weight:400;line-height:1.05;color:var(--accent)}
+.cd .cell i{display:block;font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--muted);margin-top:3px;padding-left:.14em}
+.cd s{text-decoration:none;font-size:18px;opacity:.35;padding-top:3px}
+.ow{padding:12px 14px 10px;border-radius:14px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.07)}
+.ow-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.ow-head b,.ow-foot b{color:var(--accent);font-weight:600;cursor:pointer;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums;padding:0 2px}
+.ow-foot b{color:var(--muted);font-weight:400}
+.ow input[type=time]{font:inherit;font-size:12px;color:var(--accent);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:6px;padding:1px 5px;outline:none}
+.ow-left{font-family:var(--num);font-weight:300;font-size:clamp(20px,5.8vw,25px);letter-spacing:.03em;margin:6px 0 8px;font-variant-numeric:tabular-nums;color:#fff}
+.bar{height:7px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 12px var(--accent);transition:width .5s ease}
+.ow-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:6px}
+.memo-wrap{display:flex;flex-direction:column;gap:4px}
+.memo-label{font-size:11px;letter-spacing:.1em;color:var(--muted);display:flex;justify-content:space-between}
+.memo{width:100%;font-family:var(--font);font-size:13px;line-height:1.5;color:var(--text);background:rgba(0,0,0,.2);border:1px dashed var(--line);border-radius:10px;padding:7px 10px;outline:none;resize:none;height:52px;user-select:text}
+.memo:focus{border-style:solid;border-color:var(--accent)}
+.memo::placeholder{color:rgba(245,239,228,.34)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.act{flex:1;font-family:var(--font);font-size:12px;font-weight:500;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 10px;cursor:pointer;backdrop-filter:blur(12px);transition:.2s;text-align:center;white-space:nowrap}
+.act:hover{border-color:var(--accent);background:rgba(255,255,255,.1)}
+.act:active{transform:scale(.97)}
+.act.gold{color:#351f00;font-weight:600;border:0;background:linear-gradient(180deg,#f7dc94,#e6b35a);box-shadow:0 6px 18px rgba(230,179,90,.28)}
+.hide{display:none!important}
+#fpop{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,6,18,.78);backdrop-filter:blur(12px)}
+#fpop.open{display:flex}
+.fbox{width:100%;max-width:320px;padding:20px 18px 16px;border-radius:20px;background:linear-gradient(160deg,#6b111b,#3b0811);border:1px solid rgba(243,214,138,.55);box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 36px rgba(243,214,138,.18);text-align:center}
+.fbox small{font-size:11px;letter-spacing:.2em;color:rgba(243,214,138,.8)}
+.fbox h3{font-size:22px;color:#ffe6a3;margin:6px 0 10px;letter-spacing:.12em}
+.fbox p{font-size:14px;line-height:1.8;color:#fff2d6;margin-bottom:10px}
+.fbox .yi{font-size:12px;color:rgba(255,232,184,.84);padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);margin-bottom:14px}
+.fbox button{font-family:var(--font);font-size:12px;font-weight:600;color:#351f00;background:linear-gradient(180deg,#f7dc94,#e6b35a);border:0;border-radius:999px;padding:8px 22px;cursor:pointer}
+.tray-tip{font-size:10px;letter-spacing:.06em;color:rgba(245,239,228,.45);text-align:center}
+</style>
+</head>
+<body data-skin="gold">
+<canvas id="fx"></canvas>
+<main class="wrap">
+  <header class="top">
+    <div class="brand">✨ 2027 桌面摆件</div>
+    <div class="skins" id="skins">
+      <button type="button" data-skin="gold" class="on">黑金</button>
+      <button type="button" data-skin="aurora">极光</button>
+      <button type="button" data-skin="cyber">赛博</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div>
+      <div class="date" id="deskDate">加载中…</div>
+      <div class="clock"><span id="ckH">00</span><s>:</s><span id="ckM">00</span><small id="ckS">00</small></div>
+    </div>
+
+    <div class="cd-box">
+      <div class="cd-title" id="cdTitle">距离 2027 年元旦（1月1日）</div>
+      <div class="cd">
+        <div class="cell"><b id="cdD">-</b><i>天</i></div><s>:</s>
+        <div class="cell"><b id="cdH">--</b><i>时</i></div><s>:</s>
+        <div class="cell"><b id="cdM">--</b><i>分</i></div><s>:</s>
+        <div class="cell"><b id="cdS">--</b><i>秒</i></div>
+      </div>
+    </div>
+
+    <div class="ow">
+      <div class="ow-head">
+        <span>今日下班倒计时</span>
+        <span>下班 <b id="owTime" title="点击修改下班时间">18:00</b><input type="time" id="owInput" class="hide"></span>
+      </div>
+      <div class="ow-left" id="owLeft">计算中…</div>
+      <div class="bar"><i id="owBar"></i></div>
+      <div class="ow-foot">
+        <span>上班 <b id="owStart" title="点击修改上班时间">09:00</b><input type="time" id="wsInput" class="hide"></span>
+        <span id="owPct">0%</span>
+      </div>
+    </div>
+
+    <div class="memo-wrap">
+      <div class="memo-label"><span>📝 今日待办 / 摸鱼备忘</span><span id="memoSaved">自动保存</span></div>
+      <textarea id="memo" class="memo" maxlength="120" placeholder="写点今天要搞定的事，随时可改…"></textarea>
+    </div>
+  </section>
+
+  <div>
+    <div class="foot">
+      <button type="button" class="act" id="btnBoom">🎆 放一朵烟花</button>
+      <button type="button" class="act gold" id="btnFortune">🧧 抽今日上上签</button>
+    </div>
+    <div class="tray-tip">右键右下角星星图标：调透明度 · 显隐边框 · 置顶 · 鼠标穿透 · 开机自启</div>
+  </div>
+</main>
+
+<div id="fpop" aria-hidden="true">
+  <div class="fbox">
+    <small id="fNo">2027 · 上上签</small>
+    <h3 id="fName">带薪顺遂签</h3>
+    <p id="fPoem"></p>
+    <div class="yi" id="fYi"></div>
+    <button type="button" id="fClose">开心收下</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const TARGET = new Date(2027, 0, 1, 0, 0, 0).getTime();
+  const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  };
+
+  /* 皮肤切换 */
+  function setSkin(s){
+    document.body.dataset.skin = s;
+    store.set('w27.skin', s);
+    document.querySelectorAll('#skins button').forEach(b => b.classList.toggle('on', b.dataset.skin === s));
+  }
+  setSkin(store.get('w27.skin', 'gold'));
+  document.querySelectorAll('#skins button').forEach(b => b.addEventListener('click', () => setSkin(b.dataset.skin)));
+
+  /* 上下班时间配置 */
+  let startStr = store.get('w27.start', '09:00');
+  let offStr = store.get('w27.off', '18:00');
+  let offCelebratedDay = '';
+  $('owStart').textContent = startStr;
+  $('owTime').textContent = offStr;
+  function parseHM(s, fb){
+    const m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
+    return m ? (Math.min(23, +m[1]) * 60 + Math.min(59, +m[2])) : fb;
+  }
+  function bindTime(labelId, inputId, key, onChange){
+    const lb = $(labelId), inp = $(inputId);
+    lb.addEventListener('click', () => {
+      inp.value = lb.textContent.trim();
+      lb.classList.add('hide'); inp.classList.remove('hide'); inp.focus();
+    });
+    const done = () => {
+      const v = inp.value || lb.textContent.trim();
+      lb.textContent = v; store.set(key, v); onChange(v);
+      inp.classList.add('hide'); lb.classList.remove('hide');
+      tickClock();
+    };
+    inp.addEventListener('blur', done);
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter') inp.blur(); });
+  }
+  bindTime('owTime', 'owInput', 'w27.off', v => { offStr = v; });
+  bindTime('owStart', 'wsInput', 'w27.start', v => { startStr = v; });
+
+  /* 备忘录自动保存 */
+  const memo = $('memo'), memoSaved = $('memoSaved');
+  memo.value = store.get('w27.memo', '');
+  let mTid = 0;
+  memo.addEventListener('input', () => {
+    store.set('w27.memo', memo.value);
+    memoSaved.textContent = '已保存 ✓';
+    clearTimeout(mTid);
+    mTid = setTimeout(() => { memoSaved.textContent = '自动保存'; }, 1200);
+  });
+
+  /* 超省 CPU 星空 + 点击烟花粒子引擎（闲置时自动降帧，全天挂桌几乎零占用） */
+  const canvas = $('fx'), ctx = canvas.getContext('2d');
+  let dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0;
+  const stars = [], sparks = [];
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars.length = 0;
+    for(let i = 0; i < 48; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.4 });
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function burst(x, y){
+    const hues = [42, 34, 185, 322, 50];
+    const h = hues[Math.floor(Math.random() * hues.length)];
+    for(let i = 0; i < 42; i++){
+      const a = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.14;
+      const sp = 1.4 + Math.random() * 3.8;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6, life: 1, decay: 0.015 + Math.random() * 0.014, hue: h + (Math.random() - 0.5) * 18, sz: 1.5 + Math.random() * 2 });
+    }
+  }
+  function celebrate(){
+    burst(W * 0.3, H * 0.28);
+    setTimeout(() => burst(W * 0.72, H * 0.25), 280);
+    setTimeout(() => burst(W * 0.5, H * 0.36), 560);
+  }
+  $('btnBoom').addEventListener('click', () => burst(W * (0.25 + Math.random() * 0.5), H * (0.18 + Math.random() * 0.32)));
+  document.addEventListener('click', e => {
+    if(e.target.closest('button,input,textarea,.fbox,.ow b')) return;
+    burst(e.clientX, e.clientY);
+  });
+
+  let lastFrame = 0;
+  function loop(ts){
+    requestAnimationFrame(loop);
+    const interval = sparks.length ? 22 : 120;   // 有烟花时 45fps，静置挂桌面时 8fps 极致省电
+    if(ts - lastFrame < interval) return;
+    lastFrame = ts;
+    ctx.clearRect(0, 0, W, H);
+    const t = ts * 0.001;
+    for(const st of stars){
+      const a = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(t * st.s + st.p));
+      ctx.fillStyle = 'rgba(255,244,214,' + a.toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for(let i = sparks.length - 1; i >= 0; i--){
+      const p = sparks[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.06; p.life -= p.decay;
+      if(p.life <= 0){ sparks.splice(i, 1); continue; }
+      ctx.fillStyle = 'hsla(' + p.hue + ',95%,72%,' + p.life.toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * p.life, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  requestAnimationFrame(loop);
+
+  /* 实时时钟与双倒计时 */
+  function tickClock(){
+    const now = new Date(), ts = now.getTime();
+    $('deskDate').textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · ' + WEEK[now.getDay()];
+    $('ckH').textContent = pad(now.getHours());
+    $('ckM').textContent = pad(now.getMinutes());
+    $('ckS').textContent = pad(now.getSeconds());
+
+    const rem = Math.max(0, TARGET - ts);
+    if(rem === 0){
+      $('cdTitle').textContent = '🎉 2027 新年快乐，万事顺遂！';
+      $('cdD').textContent = '0'; $('cdH').textContent = '00'; $('cdM').textContent = '00'; $('cdS').textContent = '00';
+    }else{
+      const sec = Math.floor(rem / 1000);
+      $('cdD').textContent = Math.floor(sec / 86400);
+      $('cdH').textContent = pad(Math.floor((sec % 86400) / 3600));
+      $('cdM').textContent = pad(Math.floor((sec % 3600) / 60));
+      $('cdS').textContent = pad(sec % 60);
+    }
+
+    const startMin = parseHM(startStr, 540), offMin = parseHM(offStr, 1080);
+    const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const sSec = startMin * 60, oSec = offMin > startMin ? offMin * 60 : (offMin + 1440) * 60;
+    const adjCur = curSec < sSec && offMin <= startMin ? curSec + 86400 : curSec;
+    const total = Math.max(60, oSec - sSec);
+    const dayKey = now.toDateString();
+
+    if(adjCur < sSec){
+      const left = sSec - adjCur;
+      $('owLeft').textContent = '距上班 ' + pad(Math.floor(left / 3600)) + ':' + pad(Math.floor((left % 3600) / 60)) + ':' + pad(left % 60);
+      $('owBar').style.width = '0%';
+      $('owPct').textContent = '还没打卡';
+    }else if(adjCur >= oSec){
+      $('owLeft').textContent = '🎉 已到下班时间，快溜！';
+      $('owBar').style.width = '100%';
+      $('owPct').textContent = '100%';
+      if(offCelebratedDay !== dayKey){
+        offCelebratedDay = dayKey;
+        celebrate();
+      }
+    }else{
+      const left = oSec - adjCur;
+      const pct = Math.min(100, Math.max(0, ((adjCur - sSec) / total) * 100));
+      $('owLeft').textContent = pad(Math.floor(left / 3600)) + ' 时 ' + pad(Math.floor((left % 3600) / 60)) + ' 分 ' + pad(left % 60) + ' 秒';
+      $('owBar').style.width = pct.toFixed(1) + '%';
+      $('owPct').textContent = '已完成 ' + pct.toFixed(1) + '%';
+    }
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* 今日上上签（轻量无迷信开心文案） */
+  const FORTUNES = [
+    { n:'带薪顺遂签', p:'晨会短到一句话，需求清楚不改啦；同事和气互相帮，下班铃响不拖沓。', yi:'宜：准时下班、喝杯热饮、奖励自己' },
+    { n:'效率翻倍签', p:'难题一秒找思路，文档顺手一遍过；今天状态稳得很，轻轻松松把活做。', yi:'宜：先攻一件小事、早点收工' },
+    { n:'暴富不加班签', p:'钱包悄悄鼓起来，加班名单没有你；副业灵感遍地开，存款数字节节高。', yi:'宜：记账攒钱、多夸夸自己' },
+    { n:'元气满满签', p:'早睡早起精神爽，一杯热茶暖到心；走路带风笑容甜，能量满格不内耗。', yi:'宜：起身伸个懒腰、看会儿窗外' },
+    { n:'心想事成签', p:'心中小目标明确，脚下每一步踏实；好运总会准时到，想做的事都能成。', yi:'宜：写下 2027 一个小目标' },
+    { n:'摸鱼平安签', p:'屏幕切得比风快，汇报说得头头是道；劳逸结合懂节奏，稳稳当当迎新年。', yi:'宜：喝水 500ml、放松肩颈' }
+  ];
+  $('btnFortune').addEventListener('click', () => {
+    const f = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+    $('fNo').textContent = '2027 · 今日开心签（仅供娱乐）';
+    $('fName').textContent = f.n;
+    $('fPoem').textContent = f.p;
+    $('fYi').textContent = f.yi;
+    $('fpop').classList.add('open');
+    burst(W / 2, H * 0.28);
+  });
+  $('fClose').addEventListener('click', () => $('fpop').classList.remove('open'));
+  $('fpop').addEventListener('click', e => { if(e.target === $('fpop')) $('fpop').classList.remove('open'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "newyear-2027-gift",
+  "version": "0.3.0",
+  "description": "Haimeng 2027 New Year Gift: one sentence customizes the recipient, signature, greeting and photos, then generates a single-file 2027 3D galaxy-fireworks greeting page that opens straight from WeChat (7 webcam hand gestures on desktop, a memory wall, fortune slips and a poster export) plus a frameless translucent countdown widget for the Windows desktop.",
+  "description_i18n": {
+    "en": "Haimeng 2027 New Year Gift: one sentence customizes the recipient, signature, greeting and photos, then generates a single-file 2027 3D galaxy-fireworks greeting page that opens straight from WeChat (7 webcam hand gestures on desktop, a memory wall, fortune slips and a poster export) plus a frameless translucent countdown widget for the Windows desktop.",
+    "zh-CN": "海梦2027跨年礼物：一句话定制收件人、落款、祝福语和照片，生成可直接发微信点开的 2027 跨年 3D 星河烟花单文件网页（电脑端支持 7 种隔空手势，含回忆墙、抽上上签、朋友圈海报），以及 Windows 无边框透明倒计时桌面摆件。"
+  },
+  "author": {
+    "name": "海梦",
+    "url": "https://github.com/mengchenshi9-boop"
+  },
+  "license": "MIT",
+  "keywords": [
+    "海梦",
+    "haimeng",
+    "2027",
+    "跨年",
+    "跨年礼物",
+    "礼物",
+    "元旦",
+    "新年",
+    "new year",
+    "烟花",
+    "fireworks",
+    "倒数",
+    "countdown",
+    "手势",
+    "gesture",
+    "桌面摆件",
+    "desktop widget",
+    "微信"
+  ],
+  "skills": "./skills"
+}

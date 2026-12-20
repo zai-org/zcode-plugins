@@ -2619,5 +2619,15 @@
     "mimeType": "image/png",
     "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
     "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "newyear-2027-gift",
+    "icon": "newyear-2027-gift/icon.png",
+    "source": "Original artwork drawn for this plugin: a gold firework burst and the numerals 2027 on a night-sky gradient with stars; drawn procedurally with Pillow, no third-party imagery.",
+    "matchedBy": "original-artwork",
+    "license": "MIT",
+    "mimeType": "image/png",
+    "sha256": "0ebe8074bef8493fd59ee47733740e5dd07c0c1159baf17109ef113b18fcecf8",
+    "transformation": "Rendered at 1024x1024 and downsampled to a solid 512x512 RGB PNG; no baked corner radius."
   }
 ]
