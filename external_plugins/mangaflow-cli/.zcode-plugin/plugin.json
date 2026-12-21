@@ -1,0 +1,11 @@
+{
+  "name": "mangaflow-cli",
+  "version": "1.32.0",
+  "description": "Operate MangaFlow canvases, episodes and the film center through the official CLI: model and point quotes, lowest-cost media generation, automatic editing, timeline and subtitle edits, voice changes and rereads, shot candidates, AI film review, review links and exports.",
+  "description_i18n": {
+    "en": "Operate MangaFlow canvases, episodes and the film center through the official CLI: model and point quotes, lowest-cost media generation, automatic editing, timeline and subtitle edits, voice changes and rereads, shot candidates, AI film review, review links and exports.",
+    "zh-CN": "通过官方 CLI 操作 MangaFlow 画布、剧集与成片中心：模型与积分报价、最低成本媒体生成、自动剪辑、时间轴与字幕编辑、配音改音与重读、镜头候选、AI 审片、审阅链接与导出。"
+  },
+  "author": { "name": "MangaFlow" },
+  "skills": "./skills"
+}
