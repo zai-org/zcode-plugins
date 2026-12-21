@@ -1,0 +1,110 @@
+{
+  "source_url": "https://jiagu.360.cn/#/global/api/center",
+  "data_source": {
+    "url": "https://jiagu.360.cn/api/protect/doc",
+    "method": "POST",
+    "body": {},
+    "purpose": "public documentation data, not a product business endpoint"
+  },
+  "checked_at": "2026-12-03",
+  "common_page_resource": {
+    "url": "https://s0.ssl.qhimg.com/static/2b96660c8b34d97d.js",
+    "sha256": "ed97dda1ca672b3ba3186a5111650f9aa0a925630c65d44a35e7eb514a6ba1f7"
+  },
+  "images": [
+    {
+      "file": "assets/key-management.png",
+      "url": "https://p0.qhimg.com/t11098f6bcd75805e2de476e063.png",
+      "sha256": "edfea43491976ee104c95403f04f614f792eb733a0e582b400df6d4b7239deb4",
+      "bytes": 428820,
+      "width": 1616,
+      "height": 824
+    },
+    {
+      "file": "assets/signing-environment.png",
+      "url": "https://p0.qhimg.com/t11098f6bcd9ac1591f4fed1a2e.png",
+      "sha256": "b8d53617b9b0ff2f22679b6ade7707455da38607964bf2a7b9d99728ae994068",
+      "bytes": 25298,
+      "width": 676,
+      "height": 620
+    },
+    {
+      "file": "assets/signing-headers.png",
+      "url": "https://p0.qhimg.com/t11098f6bcd3e2f0e6ab0cffac6.png",
+      "sha256": "6089335683c2a60bb8e6b81faf977c601eab4411f7418722ebfe1899acfaca73",
+      "bytes": 60878,
+      "width": 834,
+      "height": 556
+    },
+    {
+      "file": "assets/signing-script.png",
+      "url": "https://p0.qhimg.com/t11098f6bcdb02735f12cbfe13f.png",
+      "sha256": "a5cec2a7515e02b0ae8a2d94b851c03bbcbfec5be81332b5e0ac17ad5bad466d",
+      "bytes": 81166,
+      "width": 844,
+      "height": 778
+    },
+    {
+      "file": "assets/hardening-sequence.png",
+      "url": "https://p0.qhimg.com/t11098f6bcd3a7e2f030abeb04b.png",
+      "sha256": "ed49051bcab7e2da7c32025ce0fdded1eceb147d973bca748e91851e9eedd923",
+      "bytes": 251874,
+      "width": 772,
+      "height": 841
+    },
+    {
+      "file": "assets/detection-sequence.png",
+      "url": "https://p0.qhimg.com/t11098f6bcd70d65e51089ccec5.png",
+      "sha256": "4d956a106a06f0192851ba55708d5aee2f890df10211741001604cb16de08fef",
+      "bytes": 92055,
+      "width": 783,
+      "height": 852
+    }
+  ],
+  "static_sections": [
+    {
+      "online_section": "API description",
+      "local_files": [
+        "references/credentials.md"
+      ]
+    },
+    {
+      "online_section": "API overview",
+      "local_files": [
+        "references/hardening/index.md",
+        "references/detection/index.md"
+      ]
+    },
+    {
+      "online_section": "Key management",
+      "local_files": [
+        "references/credentials.md",
+        "assets/key-management.png"
+      ]
+    },
+    {
+      "online_section": "HTTP specification",
+      "local_files": [
+        "references/openapi.md"
+      ]
+    },
+    {
+      "online_section": "Signing guide",
+      "local_files": [
+        "references/signing.md",
+        "references/examples/postman-pre-request.js",
+        "assets/signing-environment.png",
+        "assets/signing-headers.png",
+        "assets/signing-script.png",
+        "references/examples/signing-values.md"
+      ]
+    },
+    {
+      "online_section": "Common response and error codes",
+      "local_files": [
+        "references/openapi.md",
+        "references/errors.md"
+      ]
+    }
+  ]
+}
