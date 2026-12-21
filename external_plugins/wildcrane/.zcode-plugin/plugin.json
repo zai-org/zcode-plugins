@@ -1,0 +1,17 @@
+{
+  "name": "wildcrane",
+  "version": "0.1.28",
+  "description": "Write ~50 lines of STUDIO.md to build a Personal AI Studio—review real outputs, refine in chat, and run ZCode across desktop and phone.",
+  "description_i18n": {
+    "en": "Write ~50 lines of STUDIO.md to build a Personal AI Studio—review real outputs, refine in chat, and run ZCode across desktop and phone.",
+    "zh-CN": "约 50 行 STUDIO.md 就能搭出个人 AI 工作室——随时看预览、对话精调，跨电脑与手机使用本地 ZCode。"
+  },
+  "author": {
+    "name": "WildCrane",
+    "url": "https://wildcrane.ai/"
+  },
+  "homepage": "https://wildcrane.ai/",
+  "repository": "https://github.com/wildcrane-ai/wildcrane",
+  "license": "Apache-2.0",
+  "keywords": ["wildcrane", "ai-studio", "studio-md", "personal-ai", "agent-skills", "previews"]
+}
