@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "aifroi": {
+      "type": "http",
+      "url": "https://aifroi.com/mcp",
+      "timeoutMs": 120000
+    }
+  }
+}
