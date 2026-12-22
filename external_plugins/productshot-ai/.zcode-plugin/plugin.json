@@ -1,0 +1,25 @@
+{
+  "name": "productshot-ai",
+  "version": "1.0.0",
+  "description": "Create detail-locked white-background hero shots, studio-lit visuals, lifestyle scenes, fashion model showcases, and upscaled e-commerce product photos via ProductShot AI Remote MCP.",
+  "description_i18n": {
+    "en": "Create detail-locked white-background hero shots, studio-lit visuals, lifestyle scenes, fashion model showcases, and upscaled e-commerce product photos via ProductShot AI Remote MCP.",
+    "zh-CN": "通过 ProductShot AI 远程 MCP 在不破坏商品轮廓、材质与包装文字的前提下，一键生成纯白底主图、影棚布光图、生活方式场景图、模特展示图与高清放大图。"
+  },
+  "author": {
+    "name": "ProductShot AI",
+    "email": "support@productshotai.app",
+    "url": "https://productshotai.app"
+  },
+  "homepage": "https://productshotai.app",
+  "repository": "https://github.com/1sadjlk/productshot-ai-mcp",
+  "license": "MIT",
+  "keywords": [
+    "product-photography",
+    "ecommerce",
+    "white-background",
+    "studio-shot",
+    "image-upscale",
+    "mcp"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "productshot-ai": {
+      "type": "http",
+      "url": "https://productshotai.app/mcp"
+    }
+  }
+}
