@@ -10,6 +10,12 @@ Thank you for improving the ZCode Plugins Marketplace. Use GitHub Issues for pro
 - For a new plugin, start from [`plugins/example-plugin/`](./plugins/example-plugin) and read its [development tutorial](./docs/PLUGIN_DEVELOPMENT.md).
 - Keep one pull request focused on one plugin or one repository topic.
 
+### If a repository check fails
+
+Run the same check on the latest `main`. If it also fails there, open an issue with the command, operating system, tool versions, and relevant output. Remove private paths and credentials from the output.
+
+External pull requests can change plugin content, `marketplace.json`, and documentation. The ZCode team maintains the top-level `.github/`, `scripts/`, `tests/`, `.gitignore`, `.gitattributes`, and `AGENTS.md`. Changes to these paths block external validation, even when the plugin itself passes locally.
+
 ## Plugin contract
 
 Every plugin must:

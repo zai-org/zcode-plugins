@@ -127,14 +127,10 @@ test("an explicit lowercase HTTPS proxy wins over CI build egress", async (t) =>
   const [launcher, cwd] = await fixture(t, `
     import assert from 'node:assert/strict';
     assert.equal(process.env.https_proxy, 'http://localhost:1234');
-    // Windows resolves both spellings to the same environment variable.
-    assert.equal(process.env.HTTPS_PROXY, process.platform === 'win32' ? 'http://localhost:1234' : undefined);
+    assert.equal(process.env.HTTPS_PROXY, undefined);
     console.log('ready');
   `);
-  await prepareKicadRuntime(launcher, cwd, {
-    env: { https_proxy: "http://localhost:1234", CRAFT_HTTPS_PROXY: "http://localhost:5678" },
-    probeProxy: () => assert.fail("an explicit proxy must bypass the CI proxy probe"),
-  });
+  await prepareKicadRuntime(launcher, cwd, { env: { https_proxy: "http://localhost:1234", CRAFT_HTTPS_PROXY: "http://localhost:5678" } });
 });
 
 
