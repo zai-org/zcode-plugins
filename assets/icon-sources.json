@@ -2300,9 +2300,9 @@
     "name": "wind",
     "icon": "wind/icon.png",
     "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wind/icon.png",
-    "sha256": "34ed4aebf7faa6732b79089ece13217e75b1b1295fdaf5b85e90fc5f310146b0",
+    "sha256": "27a773abf4d38a4e60753c5c0e37e88f57443bad00b6b5fc725227dd8f55895d",
     "mimeType": "image/png",
-    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+    "transformation": "Solid Wind red (#da281e) background, 512x512 PNG; removed outer border and baked corner radius"
   },
   {
     "name": "zcode-guide",
