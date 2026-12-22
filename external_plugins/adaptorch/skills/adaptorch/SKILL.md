@@ -23,8 +23,10 @@ Tell the user:
    in the same settings. Leave all three empty for read-only queries. The current chat model
    is not automatically available to the hosted service.
 
-If the tools disappear after a key is entered, the service rejected that key. Ask the user
-to check it in the plugin settings.
+If the tools disappear after a key is entered, the MCP server could not start. Ask the user
+to check two things in the plugin settings and then to start a new session: the AdaptOrch
+key, which the service may have rejected, and the three model fields, which must be all
+filled in or all empty.
 
 Never ask the user to paste either key into chat, tool arguments or a committed file.
 
@@ -33,18 +35,20 @@ Never ask the user to paste either key into chat, tool arguments or a committed 
 | Tool | Use it to |
 |---|---|
 | `adaptorch_run` | Submit a task. Pass `prompt` for a single task, or `payload` with `subtasks` (and optional `dependencies` as `from`/`to` pairs) when the work has parts |
-| `adaptorch_get_run` | Read a run's status and summary by `run_id` |
+| `adaptorch_get_run` | Read a run's status and summary by `run_id`. Set `include_output` to `true` to get the answer |
 | `adaptorch_list_runs` | List recent runs, newest first |
-| `adaptorch_get_artifacts` | Fetch a run's artifacts by `run_id` |
+| `adaptorch_get_artifacts` | List the files a run published, by `run_id`, with their download URLs |
 | `adaptorch_cancel_run` | Request cancellation of a run that is still in flight |
 | `adaptorch_capabilities` | List the synthesis modes and options the service accepts right now |
 | `adaptorch_usage` | Show the plan, period, runs used and runs remaining |
-| `adaptorch_plan_catalog` | Show the current plans |
-| `adaptorch_server_metrics` | Show call counts and latency for this MCP server |
+| `adaptorch_plan_catalog` | Show the current plans. Take prices only from the result of this call or from https://adaptorch.com/pricing, never from the tool description |
+| `adaptorch_server_metrics` | Show call counts and latency on the hosted AdaptOrch server |
+| `adaptorch_route_topology` | Get advice on the order of subtasks. It calls no model and uses no quota |
+| `adaptorch_navigate_evidence` | Turn source texts into a graph file for the AdaptOrch dashboard. The texts go to the service and the result contains them in full, so ask the user first |
 
-The service may also advertise `adaptorch_verify_candidate` and
-`adaptorch_get_verification_report`, which run checks against a candidate patch. Use them
-only when they appear in the tool list.
+The service may also advertise `adaptorch_verify_candidate`, which runs approved checks on
+an existing commit of a registered repository, and `adaptorch_get_verification_report`,
+which reads the stored report. Use them only when they appear in the tool list.
 
 ## Running a task
 
@@ -54,6 +58,8 @@ only when they appear in the tool list.
 - Keep secrets, credentials and private keys out of `prompt`, `context` and `payload`.
 - Check `adaptorch_capabilities` before setting `synthesis_mode` or `output_extractor`
   instead of guessing values.
+- Leave `timeout_seconds` at 120 or less. This client stops waiting after 130 seconds and
+  then reports an error although the run continues.
 - For long work, set `wait_for_terminal` to `false`, then poll `adaptorch_get_run`. Use
   `adaptorch_cancel_run` if the user wants to stop.
 - Do not blindly resubmit after a timeout: the original submission may have succeeded.

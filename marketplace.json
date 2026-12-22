@@ -1941,6 +1941,7 @@
     },
     {
       "name": "adaptorch",
+      "displayName": "AdaptOrch",
       "source": "./external_plugins/adaptorch",
       "description": "Hand multi-step coding tasks to the hosted AdaptOrch service from ZCode, then check status, artifacts and the run record by ID. Needs an AdaptOrch account and API key. Model-backed runs also use your own provider key.",
       "description_i18n": {
@@ -1953,6 +1954,8 @@
         "url": "https://adaptorch.com"
       },
       "homepage": "https://adaptorch.com",
+      "privacyPolicy": "https://adaptorch.com/privacy",
+      "termsOfService": "https://adaptorch.com/terms",
       "repository": "https://github.com/dmae97/Adaptorch-MCP",
       "license": "LicenseRef-Proprietary",
       "category": "developer-tools",
