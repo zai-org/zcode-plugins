@@ -1942,22 +1942,25 @@
     {
       "name": "adaptorch",
       "source": "./external_plugins/adaptorch",
-      "description": "Connect ZCode to AdaptOrch MCP for DAG topology routing, multi-model synthesis, and verifiable execution receipts.",
+      "description": "Hand multi-step coding tasks to the hosted AdaptOrch service from ZCode, then check status, artifacts and the run record by ID. Needs an AdaptOrch account and API key. Model-backed runs also use your own provider key.",
       "description_i18n": {
-        "en": "Connect ZCode to AdaptOrch MCP for DAG topology routing, multi-model synthesis, and verifiable execution receipts.",
-        "zh-CN": "连接 ZCode 与 AdaptOrch MCP，提供 DAG 拓扑路由、多模型合成与可验证执行回执。"
+        "en": "Hand multi-step coding tasks to the hosted AdaptOrch service from ZCode, then check status, artifacts and the run record by ID. Needs an AdaptOrch account and API key. Model-backed runs also use your own provider key.",
+        "zh-CN": "在 ZCode 中把多步骤编码任务交给 AdaptOrch 托管服务执行，再按运行 ID 查看状态、产物和运行记录。需要 AdaptOrch 账号和 API key；调用模型的运行还会用到你自己的模型服务商 key。"
       },
       "version": "0.1.0",
       "author": {
         "name": "ClassicMate",
         "url": "https://adaptorch.com"
       },
+      "homepage": "https://adaptorch.com",
+      "repository": "https://github.com/dmae97/Adaptorch-MCP",
+      "license": "LicenseRef-Proprietary",
       "category": "developer-tools",
       "keywords": [
         "adaptorch",
         "mcp",
         "orchestration",
-        "verification"
+        "multi-agent"
       ]
     }
   ]

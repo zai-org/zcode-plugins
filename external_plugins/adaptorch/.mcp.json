@@ -1,18 +1,29 @@
 {
   "mcpServers": {
     "adaptorch": {
+      "type": "stdio",
       "command": "uvx",
       "args": [
         "--python",
         "3.12",
         "--from",
-        "adaptorch-mcp==0.6.3",
+        "adaptorch-mcp==0.6.5",
         "adaptorch-mcp-client",
         "--transport",
         "stdio",
         "--base-url",
-        "https://adaptorch.com"
-      ]
+        "https://adaptorch.com",
+        "--timeout-seconds",
+        "130"
+      ],
+      "env": {
+        "ADAPTORCH_MCP_EXPOSURE_PROFILE": "remote",
+        "ADAPTORCH_CONTROL_PLANE_TOKEN": "${user_config.apiKey}",
+        "ADAPTORCH_MCP_PROVIDER": "${user_config.provider}",
+        "ADAPTORCH_MCP_PROVIDER_MODEL": "${user_config.providerModel}",
+        "ADAPTORCH_MCP_PROVIDER_API_KEY": "${user_config.providerApiKey}"
+      },
+      "timeoutMs": 140000
     }
   }
 }

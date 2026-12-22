@@ -1,17 +1,37 @@
-# AdaptOrch ZCode 插件
+# AdaptOrch for ZCode
 
-将 ZCode 连接到 [AdaptOrch](https://adaptorch.com) 远程 MCP 服务（`adaptorch-mcp==0.6.3`），为编码任务提供 DAG 拓扑路由、多模型输出合成、有界生成观测与可验证执行回执。
+在 ZCode 中把多步骤编码任务交给 [AdaptOrch](https://adaptorch.com) 托管服务执行，再按运行 ID 查看状态、产物和运行记录。任务在服务端执行，不在你的电脑上执行。
 
-## 依赖与网络访问说明
+## 功能
 
-- 需要系统 `PATH` 中已安装 [`uv`](https://docs.astral.sh/uv/)（`uvx`），用于通过 stdio 启动 PyPI 发布的 `adaptorch-mcp==0.6.3`。
-- 通过 HTTPS 连接至 `https://adaptorch.com/mcp`，需在环境变量中配置 `ADAPTORCH_CONTROL_PLANE_TOKEN`（可在 [adaptorch.com/app/api-keys](https://adaptorch.com/app/api-keys) 获取）。
-- 如需执行模型调用（BYOK），请在宿主环境变量中配置 `ADAPTORCH_MCP_PROVIDER`、`ADAPTORCH_MCP_PROVIDER_MODEL` 与 `ADAPTORCH_MCP_PROVIDER_API_KEY`。凭证仅在提交运行时通过请求头转发，错误日志自动脱敏。
-- 不包含本地 Hook，不读写工作区外私有文件，无隐藏遥测。
+- 把已发布的 `adaptorch-mcp` 客户端作为名为 `adaptorch` 的 MCP 服务启动，随插件一起启用。
+- 为智能体提供以下工具：提交运行（`adaptorch_run`），跟踪或取消运行（`adaptorch_get_run`、`adaptorch_list_runs`、`adaptorch_cancel_run`），获取产物（`adaptorch_get_artifacts`），查看套餐用量（`adaptorch_usage`）。
+- 内置 `adaptorch` Skill，告诉智能体何时提交运行、如何跟踪运行以及如何汇报结果。
 
-## 相关链接
+## 安装与启用
 
-- 官网与 Three.js OFF vs ON 实时对比 / 基准数据：https://adaptorch.com/#proof
-- MCP 配置文档：https://adaptorch.com/mcp-docs
-- 公开客户端仓库：https://github.com/dmae97/Adaptorch-MCP（Proprietary, ClassicMate）
-- 论文：https://arxiv.org/abs/2602.16873
+1. 安装 [`uv`](https://docs.astral.sh/uv/)，确保 `uvx` 在 `PATH` 中。
+2. 在 https://adaptorch.com/app/signup 注册账号，并在 https://adaptorch.com/app/api-keys 创建 key。
+3. 安装插件，在 ZCode 中打开插件设置，把 key 填入 `AdaptOrch API key`。
+4. 如果运行需要调用模型，还要填写 `Model provider`、`Model ID` 和 `Model provider API key`。三项要么全部填写，要么全部留空。
+5. 开启新会话，让智能体显示你的 AdaptOrch 用量。
+
+如果填入 key 之后工具不见了，请先检查 key。使用被服务端拒绝的 key 时，该 MCP 服务无法启动。
+
+## 网络访问、费用与副作用
+
+- 首次启动时，`uvx` 会从 PyPI 下载固定版本的 `adaptorch-mcp==0.6.5` 及其依赖；如果本机没有 Python 3.12，也会一并下载。
+- 工具调用通过 HTTPS 发送到 `https://adaptorch.com`。提交的任务文本会离开你的电脑，请不要包含密钥或无权共享的代码。
+- 每次提交运行都会计入你的 AdaptOrch 套餐用量。模型服务商会另行收取 token 费用。
+- key 以环境变量的形式传给客户端，不会作为工具参数传递。模型服务商的 key 只会随需要模型的调用发送。
+- 本插件不注册 Hook，也不会向你的项目写入任何文件。`uv` 会保留自己的下载缓存。
+
+## 第三方组件
+
+| 组件 | 许可证 | 来源 |
+| --- | --- | --- |
+| 本插件与 `adaptorch-mcp` 客户端 | 专有许可（Proprietary），ClassicMate | https://github.com/dmae97/Adaptorch-MCP |
+| AdaptOrch 服务 | 商业服务 | https://adaptorch.com |
+| `uv` | MIT 或 Apache-2.0 | https://github.com/astral-sh/uv |
+
+客户端文档：https://adaptorch.com/mcp-docs
