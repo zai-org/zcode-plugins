@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mozlen": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/mozlen_mcp/default",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    }
+  }
+}

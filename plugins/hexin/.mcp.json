@@ -2,7 +2,7 @@
   "mcpServers": {
     "hexin-stock": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_hexin_stock",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/ifind_mcp/stock",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -10,7 +10,7 @@
     },
     "hexin-global-stock": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_hexin_global_stock",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/ifind_mcp/global-stock",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -18,7 +18,7 @@
     },
     "hexin-index": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_hexin_index",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/ifind_mcp/index",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -26,7 +26,7 @@
     },
     "hexin-fund": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_hexin_fund",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/ifind_mcp/fund",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -34,7 +34,7 @@
     },
     "hexin-bond": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_hexin_bond",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/ifind_mcp/bond",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"

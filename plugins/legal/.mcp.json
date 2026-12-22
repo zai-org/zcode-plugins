@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "legal-us-federal": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/legal-mcp/us-federal/server.cjs"
+      ],
+      "timeoutMs": 120000
+    },
+    "legal-eu-official": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/legal-mcp/eu-official/server.cjs"
+      ],
+      "timeoutMs": 120000
+    },
+    "legal-jp-egov": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/legal-mcp/jp-egov/server.cjs"
+      ],
+      "timeoutMs": 120000
+    },
+    "legal-hk-official": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/legal-mcp/hk-official/server.cjs"
+      ],
+      "env": {
+        "LEGAL_MCP_CACHE_DIR": "${ZCODE_PLUGIN_DATA}/hk-official-cache"
+      },
+      "timeoutMs": 120000
+    }
+  }
+}

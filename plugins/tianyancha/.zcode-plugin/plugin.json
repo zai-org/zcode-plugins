@@ -5,7 +5,7 @@
     "en": "MCP service for Tianyancha company information queries.",
     "zh-CN": "天眼查企业信息查询 MCP 服务。"
   },
-  "version": "0.1.0",
+  "version": "0.1.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

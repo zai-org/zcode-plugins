@@ -1,0 +1,30 @@
+{
+  "name": "zhihuiya",
+  "displayName": "智慧芽",
+  "displayName_i18n": {
+    "en": "PatSnap (Zhihuiya)",
+    "zh-CN": "智慧芽"
+  },
+  "description": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+  "description_i18n": {
+    "en": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
+    "zh-CN": "通过 ZCode ToolHub 接入智慧芽全球专利检索、专利价值与诉讼分析、技术全景及无形资产数据。"
+  },
+  "version": "0.1.0",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "legal",
+    "patent",
+    "ip",
+    "zhihuiya",
+    "patsnap",
+    "mcp",
+    "专利",
+    "智慧芽"
+  ],
+  "requiresPaidPlan": true
+}

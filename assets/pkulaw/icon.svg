@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>PKULaw</title>
+  <rect width="512" height="512" fill="#7A1F2B"/>
+  <g fill="#FFFFFF">
+    <rect x="116" y="128" width="280" height="32" rx="10"/>
+    <rect x="116" y="352" width="280" height="32" rx="10"/>
+    <rect x="150" y="180" width="38" height="152" rx="8"/>
+    <rect x="237" y="180" width="38" height="152" rx="8"/>
+    <rect x="324" y="180" width="38" height="152" rx="8"/>
+  </g>
+  <rect x="148" y="96" width="216" height="18" rx="9" fill="#F2B8C0"/>
+</svg>

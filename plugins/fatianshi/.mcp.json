@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "templates": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/fatianshi_mcp/template",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    }
+  }
+}

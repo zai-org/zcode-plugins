@@ -1,0 +1,76 @@
+{
+  "mcpServers": {
+    "law-search": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/mcp-law-search-service",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "law-keyword": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/mcp-law",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "articles": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/mcp-fatiao",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "case-search": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/mcp-case-search-service",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "case-keyword": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/mcp-case",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "law-citations": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/law_recognition",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "case-numbers": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/case_number_recognition",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "citation-check": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/pku_citation_validator",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    },
+    "citation-links": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/pkulaw_mcp/add-doc-link",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    }
+  }
+}

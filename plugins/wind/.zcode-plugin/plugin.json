@@ -1,11 +1,11 @@
 {
   "name": "wind",
-  "description": "MCP services for Wind stock, global stock, index, fund, bond, economic, and document data.",
+  "description": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
   "description_i18n": {
-    "en": "MCP services for Wind stock, global stock, index, fund, bond, economic, and document data.",
-    "zh-CN": "万得股票、海外股票、指数、基金、债券、宏观经济与公告研报数据 MCP 服务。"
+    "en": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
+    "zh-CN": "万得股票、指数、基金、债券、宏观经济、公告研报与分析指标 MCP 服务。"
   },
-  "version": "0.1.0",
+  "version": "0.2.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

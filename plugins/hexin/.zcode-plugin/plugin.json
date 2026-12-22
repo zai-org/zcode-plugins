@@ -5,7 +5,7 @@
     "en": "MCP services for RoyalFlush iFinD stock, global stock, index, fund, and bond data.",
     "zh-CN": "同花顺股票、海外股票、指数、基金与债券数据 MCP 服务。"
   },
-  "version": "0.1.0",
+  "version": "0.1.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

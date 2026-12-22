@@ -1,0 +1,39 @@
+{
+  "name": "legal",
+  "displayName": "Legal",
+  "displayName_i18n": {
+    "en": "Legal",
+    "zh-CN": "法律"
+  },
+  "description": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+  "description_i18n": {
+    "en": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
+    "zh-CN": "统一法律工作流：23 个法律技能、7 个国内商业法律数据库插件、美/欧/日/港 4 个官方法源，以及检索原文自动本地保存。"
+  },
+  "version": "0.4.1",
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "legal",
+    "law",
+    "contract",
+    "global",
+    "legal research",
+    "法律",
+    "法务",
+    "合同审查"
+  ],
+  "dependencies": [
+    "yuandian",
+    "pkulaw",
+    "fatianshi",
+    "jianwei",
+    "tianyancha",
+    "zhihuiya",
+    "mozlen"
+  ],
+  "requiresPaidPlan": true
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "jianwei": {
+      "type": "http",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/jianwei_mcp/default",
+      "auth": {
+        "type": "zcode_official",
+        "provider": "jwt_token"
+      }
+    }
+  }
+}
