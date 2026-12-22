@@ -2619,5 +2619,13 @@
     "mimeType": "image/png",
     "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
     "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "aifroi-video",
+    "icon": "aifroi-video/icon.png",
+    "source": "Aifroi brand artwork provided by the publisher (https://aifroi.com); no third-party material",
+    "homepage": "https://aifroi.com",
+    "mimeType": "image/png",
+    "sha256": "772cd61ddcc4ed7e6dc96692cfb4531199362f2c78df8be94b590f5f12d135c9"
   }
 ]
