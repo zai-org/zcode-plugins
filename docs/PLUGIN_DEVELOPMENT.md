@@ -65,13 +65,18 @@ Use `.zcode-plugin/plugin.json` as the manifest entry point.
 
 ### 1.6 The plugin.json manifest
 
-The smallest manifest only needs `name`; all other fields are optional:
+The client accepts a manifest with just a `name`. Community submissions to this repository also need a version, author, description and localized descriptions. For the `hello-world` example, save this manifest as `external_plugins/hello-world/.zcode-plugin/plugin.json`.
 
 ```json
 {
   "name": "hello-world",
   "version": "0.1.0",
+  "author": { "name": "Your Name" },
   "description": "My first plugin",
+  "description_i18n": {
+    "en": "My first plugin",
+    "zh-CN": "我的第一个插件"
+  },
   "skills": "skills",
   "userConfig": {
     "api_key": { "title": "API key", "type": "string", "required": true, "sensitive": true },
@@ -80,7 +85,23 @@ The smallest manifest only needs `name`; all other fields are optional:
 }
 ```
 
-`name` must start with a lowercase letter or number and may contain `.`, `_`, and `-`, with 1–128 characters. `commands`, `skills`, `hooks`, `mcpServers`, and `agents` may be directory names, path arrays, or inline objects. Sensitive configuration values can be referenced from MCP declarations as `${user_config.key}`.
+Add the matching entry to the `plugins` array in the root `marketplace.json`. Use a kebab-case name here even though the client also accepts dots and underscores. Keep `name`, `version`, `description` and the entire `description_i18n` object identical in both files.
+
+```json
+{
+  "name": "hello-world",
+  "version": "0.1.0",
+  "description": "My first plugin",
+  "description_i18n": {
+    "en": "My first plugin",
+    "zh-CN": "我的第一个插件"
+  },
+  "source": "./external_plugins/hello-world",
+  "category": "utilities"
+}
+```
+
+`commands`, `skills`, `hooks`, `mcpServers`, and `agents` may be directory names, path arrays, or inline objects. Sensitive configuration values can be referenced from MCP declarations as `${user_config.key}`.
 
 ### 1.7 Plugin components
 
@@ -97,7 +118,7 @@ The smallest manifest only needs `name`; all other fields are optional:
 
 Ordinary plugins and UI plugins share this workflow. A UI surface adds a page to a plugin; it does not create another registration or installation mechanism.
 
-1. Put the installable plugin in `plugins/<name>` and add it to the root `marketplace.json`. Keep marketplace, manifest, and source package versions aligned. For a compiled plugin, put sources in `ui-plugins/<name>` and declare `scripts.build` in its `package.json`. Optional `scripts.stage` copies extra runtime resources to `ZCODE_PLUGIN_INSTALL_DIR`. See the [build contract](MCP_APP_BUILD.md).
+1. Put community plugins in `external_plugins/<name>` and official plugins in `plugins/<name>`. Register each plugin in the root `marketplace.json`. Keep marketplace, manifest, and source package versions aligned. For a compiled plugin, put sources in `ui-plugins/<name>` and declare `scripts.build` in its `package.json`. Optional `scripts.stage` copies extra runtime resources to `ZCODE_PLUGIN_INSTALL_DIR`. See the [build contract](MCP_APP_BUILD.md).
 2. Run `pnpm install --frozen-lockfile` and `pnpm build`. The build discovers registered source packages and generates `dist/local-marketplace` from **all** root catalogue entries. Ordinary plugins need no source package or build script. Adding your own plugin requires no runner changes.
 3. In ZCode, open **Plugin Marketplace → New**, add the absolute path to `dist/local-marketplace`, then install and enable only the plugins you want to test. The generated source is named `zcode-plugins-local` in this repository. The root marketplace uses a reserved official name, so add the generated copy instead.
 4. After changes, rebuild, refresh that local source, and reinstall the selected plugin. Refreshing a source updates its catalogue; installed plugins are separate copies. Reinstall also copies local edits when the development version is unchanged. Restart ZCode and verify in a new session. Published versions must still be bumped.
