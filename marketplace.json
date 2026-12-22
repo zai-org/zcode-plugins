@@ -1938,6 +1938,54 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "matchsystems-aml",
+      "displayName": "MatchSystems AML",
+      "displayName_i18n": {
+        "en": "MatchSystems AML",
+        "zh-CN": "MatchSystems AML"
+      },
+      "source": "./external_plugins/matchsystems-aml",
+      "description": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+      "description_i18n": {
+        "en": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+        "zh-CN": "MatchSystems AML 检查加密钱包地址或交易，并以 0 到 100 的评分、风险等级和发现的类别报告反洗钱风险。地址和交易检查支持比特币、以太坊和波场。使用 Match Systems 账号登录，并说明是哪条区块链。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Match Systems",
+        "url": "https://matchsystems.com"
+      },
+      "homepage": "https://matchsystems.com",
+      "keywords": [
+        "aml",
+        "blockchain",
+        "risk",
+        "compliance",
+        "crypto"
+      ],
+      "category": "finance",
+      "privacyPolicy": "https://matchsystems.com/privacy-policy",
+      "termsOfService": "https://matchsystems.com/terms",
+      "examplePrompts": [
+        "Check this Ethereum address for AML risk: 0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+        "Score this Bitcoin transaction for AML risk: e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+        "How many AML checks do I have left?"
+      ],
+      "examplePrompts_i18n": {
+        "en": [
+          "Check this Ethereum address for AML risk: 0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+          "Score this Bitcoin transaction for AML risk: e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+          "How many AML checks do I have left?"
+        ],
+        "zh-CN": [
+          "检查这个以太坊地址的反洗钱风险：0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+          "给这笔比特币交易做反洗钱风险评估：e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+          "我还剩多少次反洗钱检查？"
+        ]
+      },
+      "icon": "assets/matchsystems-aml/icon.png"
     }
   ]
 }
