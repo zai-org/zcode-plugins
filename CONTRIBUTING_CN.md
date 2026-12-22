@@ -10,6 +10,12 @@
 - 新插件从 [`plugins/example-plugin/`](./plugins/example-plugin) 开始，并阅读[插件开发教程](./docs/PLUGIN_DEVELOPMENT_CN.md)（[English](./docs/PLUGIN_DEVELOPMENT.md)）。
 - 一个 Pull Request 只处理一个插件或一个仓库主题。
 
+### 仓库检查失败时
+
+在最新的 `main` 分支上运行相同的检查。如果仍然失败，请提交 Issue，附上命令、操作系统、工具版本和相关输出。请先移除输出中的私有路径和凭据。
+
+外部 Pull Request 可以修改插件内容、`marketplace.json` 和文档。仓库根目录下的 `.github/`、`scripts/`、`tests/`、`.gitignore`、`.gitattributes` 和 `AGENTS.md` 由 ZCode 团队维护。即使插件在本地通过检查，修改这些路径也会导致外部投稿无法通过校验。
+
 ## 插件契约
 
 每个插件都必须：
