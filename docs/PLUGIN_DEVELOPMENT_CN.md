@@ -61,13 +61,18 @@ my-plugin/
 
 ### 1.6 清单 plugin.json
 
-最小清单只要一个 `name`；其余全部可选：
+客户端允许只填写 `name`。向本仓库提交社区插件时，还需填写版本、作者、描述和本地化描述。以 `hello-world` 为例，将下面的清单保存为 `external_plugins/hello-world/.zcode-plugin/plugin.json`。
 
 ```json
 {
   "name": "hello-world",
   "version": "0.1.0",
-  "description": "我的第一个插件",
+  "author": { "name": "Your Name" },
+  "description": "My first plugin",
+  "description_i18n": {
+    "en": "My first plugin",
+    "zh-CN": "我的第一个插件"
+  },
   "skills": "skills",
   "userConfig": {
     "api_key": { "title": "API 密钥", "type": "string", "required": true, "sensitive": true },
@@ -76,7 +81,23 @@ my-plugin/
 }
 ```
 
-`name` 须匹配小写字母/数字开头、含 `. _ -`，1–128 字符。组件字段 `commands/skills/hooks/mcpServers/agents` 可写目录名或内联。敏感配置（sensitive）值可在 MCP 里用 `${user_config.键}` 引用。
+将对应条目添加到根目录 `marketplace.json` 的 `plugins` 数组中。客户端允许名称含点和下划线，本仓库要求使用短横线分隔的小写名称。两处的 `name`、`version`、`description` 和整个 `description_i18n` 对象应保持一致。
+
+```json
+{
+  "name": "hello-world",
+  "version": "0.1.0",
+  "description": "My first plugin",
+  "description_i18n": {
+    "en": "My first plugin",
+    "zh-CN": "我的第一个插件"
+  },
+  "source": "./external_plugins/hello-world",
+  "category": "utilities"
+}
+```
+
+组件字段 `commands/skills/hooks/mcpServers/agents` 可写目录名或内联。敏感配置（sensitive）值可在 MCP 里用 `${user_config.键}` 引用。
 
 ### 1.7 插件组件怎么写
 
@@ -93,7 +114,7 @@ my-plugin/
 
 普通插件和 UI 插件使用同一流程。UI 只是插件多提供一个页面，不需要另一套注册或安装方式。
 
-1. 安装内容放在 `plugins/<name>`，登记到根 `marketplace.json`，保持市场、安装清单和源码包版本一致。需要编译的插件在 `ui-plugins/<name>/package.json` 声明 `scripts.build`；可选 `scripts.stage` 把额外运行资源复制到 `ZCODE_PLUGIN_INSTALL_DIR`。详见[构建约定](MCP_APP_BUILD.md)。
+1. 社区插件放在 `external_plugins/<name>`，官方插件放在 `plugins/<name>`。在根 `marketplace.json` 中登记插件，保持市场、安装清单和源码包版本一致。需要编译的插件在 `ui-plugins/<name>/package.json` 声明 `scripts.build`；可选 `scripts.stage` 把额外运行资源复制到 `ZCODE_PLUGIN_INSTALL_DIR`。详见[构建约定](MCP_APP_BUILD.md)。
 2. 执行 `pnpm install --frozen-lockfile`、`pnpm build`。构建自动发现已登记的源码包，并把根清单中的**全部条目**生成到 `dist/local-marketplace`。普通插件不需要源码包或构建脚本，新增自己的插件也不需要修改根脚本。
 3. 在 ZCode **插件市场 → 新增**，填写 `dist/local-marketplace` 的绝对路径，再选择需要测试的插件安装、启用。本仓库生成的来源名称是 `zcode-plugins-local`；根清单使用官方保留名称，因此添加生成的本地副本。
 4. 修改后重新构建、刷新该本地来源，再重新安装选中的插件。刷新来源只更新目录，已安装插件是单独的副本；重新安装也会复制开发过程中未改版本的内容。重启 ZCode 并打开新会话验证。正式发布仍必须升级版本。
