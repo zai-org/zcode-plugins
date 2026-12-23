@@ -1,0 +1,32 @@
+ipa-build (ZCode plugin, adapted from dsh-ipa-build v1.6.0)
+================================================================
+
+This plugin is a ZCode port of dsh-ipa-build v1.6.0
+(https://github.com/3783485207-cmd/dsh-ipa-build, MIT License).
+The entry point was rewritten as a cross-platform Python script (skills/ipa-build/scripts/ipa.py);
+the toolchain defaults to a non-system drive on Windows (`<drive>:\zcode-toolchain`) or
+`~/.ipa-toolchain` on macOS/Linux, and can be overridden with IPA_HOME.
+The plugin package itself does not bundle the vendor/ folder; on first use when the local
+toolchain is empty it downloads the vendor files from the pinned upstream commit
+3355e348e118c26c444bba72bc8315c5d37811b2 and verifies their sha256 before use.
+
+Third-party components keep their own licenses, independent of the MIT plugin code:
+
+- ldid v2.1.5-procursus8 (ProcursusTeam/ldid, commit 18255c5) — GNU Affero General Public
+  License v3.0 (AGPL-3.0). Only compiled on Linux/macOS into <toolchain>/bin/ldid for local
+  signing. If your distribution triggers AGPL obligations you are responsible for providing
+  the corresponding source.
+- libplist 2.6.0 (https://github.com/libimobiledevice/libplist) — GNU Lesser General Public
+  License v2.1 (LGPL-2.1). Linked by ldid at build time.
+- zsign v1.1.3 (https://github.com/zhlynn/zsign) — upstream declares GNU General Public
+  License v3.0 (GPL-3.0); the Windows binary is unmodified. Re-check upstream's latest
+  declaration before redistribution.
+- iPhoneOS16.5.sdk.tar.xz — Apple's iPhoneOS SDK, copyright Apple Inc. Used only for local
+  cross-compilation; do not redistribute the SDK separately. Headers and .tbd stubs in the
+  SDK are copyright Apple Inc.
+- Android debug key/certificate (vendor/android/debug.key.pem, debug.crt.pem) — the standard
+  Android debug signing identity, generated for local debug signing only.
+
+Keep the above notices when referencing these components. If you only use the release package
+without modifying the third-party components, the MIT obligations are limited to retaining the
+copyright and license notice.
