@@ -2619,5 +2619,13 @@
     "mimeType": "image/png",
     "sha256": "0aba73b632ca2471bc83e75b04902c2a7e76c7ad958bc2f1827cc1495e69cda9",
     "transformation": "Centered on a solid 512x512 white canvas PNG from the official brand mark vector without baked corner radius."
+  },
+  {
+    "name": "aibesee-video",
+    "icon": "aibesee-video/icon.png",
+    "source": "AIBeSee brand artwork provided by the publisher (https://jimeng.yunzhi-union.cn/website/#/); no third-party material",
+    "homepage": "https://jimeng.yunzhi-union.cn/website/#/",
+    "mimeType": "image/png",
+    "sha256": "9af8a2d8b3f133a87c3cde54f833671f8eb62fedf41b8d2766876c40b41e681e"
   }
 ]
