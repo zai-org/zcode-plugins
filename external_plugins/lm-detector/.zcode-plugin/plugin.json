@@ -1,0 +1,23 @@
+{
+  "name": "lm-detector",
+  "version": "0.3.0",
+  "description": "Unofficial ZCode plugin for Dubias (formerly lm-detector): identify the LLM actually behind an OpenAI, Anthropic, or Gemini API, including ZCode-configured providers.",
+  "description_i18n": {
+    "en": "Unofficial ZCode plugin for Dubias (formerly lm-detector): identify the LLM actually behind an OpenAI, Anthropic, or Gemini API, including ZCode-configured providers.",
+    "zh-CN": "非官方 ZCode 插件：用 Dubias（原 lm-detector）数字指纹检测 API 或 ZCode 已配置模型背后实际运行的大模型；支持 OpenAI、Anthropic 和 Gemini。"
+  },
+  "author": {
+    "name": "zcode-dubias-detector contributors"
+  },
+  "license": "MIT",
+  "skills": "skills",
+  "commands": "commands",
+  "mcpServers": {
+    "lm-detector": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs"
+      ]
+    }
+  }
+}

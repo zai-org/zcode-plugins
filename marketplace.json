@@ -1938,6 +1938,34 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "lm-detector",
+      "source": "./external_plugins/lm-detector",
+      "version": "0.3.0",
+      "description": "Unofficial ZCode plugin for Dubias (formerly lm-detector): identify the LLM actually behind an OpenAI, Anthropic, or Gemini API, including ZCode-configured providers.",
+      "description_i18n": {
+        "en": "Unofficial ZCode plugin for Dubias (formerly lm-detector): identify the LLM actually behind an OpenAI, Anthropic, or Gemini API, including ZCode-configured providers.",
+        "zh-CN": "非官方 ZCode 插件：用 Dubias（原 lm-detector）数字指纹检测 API 或 ZCode 已配置模型背后实际运行的大模型；支持 OpenAI、Anthropic 和 Gemini。"
+      },
+      "displayName": "LM Detector (Dubias)",
+      "displayName_i18n": {
+        "en": "LM Detector (Dubias)",
+        "zh-CN": "大模型真身检测（Dubias）"
+      },
+      "author": {
+        "name": "a124839",
+        "url": "https://github.com/a124839"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "dubias",
+        "lm-detector",
+        "llm",
+        "fingerprint",
+        "model-detection",
+        "mcp"
+      ]
     }
   ]
 }
