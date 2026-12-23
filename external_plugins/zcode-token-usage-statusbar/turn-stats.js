@@ -181,9 +181,19 @@
         if (sampledAt - hold.until < 400 || fresh) characterRate = hold.rate;
       }
       const outputTokens = Number.isFinite(header.outputTokens) && header.outputTokens >= 0 ? header.outputTokens : null;
-      const modelMs = Number.isFinite(header.modelDurationMs) && header.modelDurationMs >= 0 ? header.modelDurationMs : null;
       const durationMs = Number.isFinite(header.activeMs) && header.activeMs >= 0 ? header.activeMs :
         Number.isFinite(header.endedAt) && Number.isFinite(header.startedAt) ? Math.max(0, header.endedAt - header.startedAt) : null;
+      let modelMs = Number.isFinite(header.modelDurationMs) && header.modelDurationMs >= 0 ? header.modelDurationMs : null;
+      // 无有效模型时长时兜底估窗＝本轮活跃时长 − 工具时长（工具等待不计入口径的近似）。
+      // 宿主对直出工具调用的请求不记首字，整轮 modelDurationMs 常缺失或为 0（2026-12-18
+      // 真机投影实证：GLM-5.3-FlashX 主轮库内缺首字 38%，m=0 而 toolDurationMs 在场）。
+      // 估窗含请求间空隙与各请求首字等待，速度略偏低；工具记账也缺（实测存在无 t 的完成轮）
+      // 或估窗出不了 [200ms,1h) 时保持 null → 文案照旧「生成时长缺失」，宁缺毋假。
+      if (!(modelMs >= 200 && modelMs < 3600000)) {
+        const toolMs = Number.isFinite(header.toolDurationMs) && header.toolDurationMs >= 0 ? header.toolDurationMs : null;
+        const est = toolMs !== null && durationMs !== null ? durationMs - toolMs : null;
+        modelMs = est !== null && est >= 200 && est < 3600000 ? est : null;
+      }
       // 本轮最后一个活动行（现存行里 rowId 最大的非 header 行——实时重算而不是缓存
       // 引用：行被移出快照窗口后缓存对象不会跟着更新，状态会永远卡在旧的 running 上，
       // loading 状态词就会一直显示"正在读取"。窗口 ≤60 行，重算开销可忽略）若是一个

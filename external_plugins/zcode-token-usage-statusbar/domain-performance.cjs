@@ -434,12 +434,14 @@ function perfFlightRespawn(flight) {   // 现任 owner 已终止：还有人等�
  *    （进程刚起）或取不到时不单凭内存换新，由「满 2000 条」与闲置两道兜底；
  *  - 内核源码被热更新：常驻进程自己发现（每条请求前比对自己源码文件的修改时间），回一行 zusage_stale
  *    即退出，本域换新进程重发——域文件读不了文件系统（内核静态守卫禁 require），所以这一步放在内核侧；
- *  - 闲置 3 分钟自动退出（这个代码库的 Python 进程空载就 100MB 出头，没人看 HUD 时还给系统）；
+ *  - 闲置 15 分钟自动退出（这个代码库的 Python 进程空载就 100MB 出头；3 分钟自退会让每次回看 HUD 都付
+ *    1.5～2.5 秒冷启动，12-18 用户反馈读取中较长改为 15 分钟——渲染端已有会话就绪预热＋过期 SWR，
+ *    到点仍退出把内存还给系统）；
  *  - 连续崩溃 3 次 → 停用常驻 10 分钟，全部走一次性进程，到期自动再试；
  *  - 换代排水（quiesce）时收掉常驻进程：未开始的查询与被打断的那条都改走一次性进程完成。 */
 const PERF_RESIDENT_RSS_MAX = 150 * 1024 * 1024;
 const PERF_RESIDENT_MAX_REQS = 2000;
-const PERF_RESIDENT_IDLE_MS = 3 * 60 * 1000;
+const PERF_RESIDENT_IDLE_MS = 15 * 60 * 1000;
 const PERF_RESIDENT_DISABLE_MS = 10 * 60 * 1000;
 const PERF_RESIDENT_MAX_FAILURES = 3;
 const PERF_RESIDENT_CANCEL_GRACE_MS = 2000;   // 运行中被取消的那条：常驻进程这么久还没回就当它卡住了，换掉进程继续排队的

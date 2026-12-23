@@ -422,6 +422,14 @@ const sentRevByWc = new Map();
  * 只补推、不再传脚本。记账必须在发起注入时同步写：两个事件可能都在第一次注入完成前到达，先探渲染端再决定会漏判。
  * 失效：注入失败（catch）、主框架新导航（did-navigate）、窗口销毁、已销毁窗口的兜底修剪。 */
 const overlaySentByWc = new Map();
+/* issue #1010：注入失败的有界退避重试。装载事件（dom-ready / did-finish-load）只在导航时来，冷启动
+ * 一次失败原先要等下一次导航才有机会补注——这份文档可能永远不再导航，条就永远不在。按时间维度补试
+ * 4 次（合计约 57 秒），跨过宿主启动慢、渲染层暂时不可执行这类瞬时故障。随窗生灭（destroyed / 兜底
+ * 修剪），新文档（did-navigate）重置计数重新给满预算。 */
+const OVERLAY_RETRY_DELAYS = [2000, 5000, 20000, 30000];
+const overlayRetryTimerByWc = new Map();   // wc.id → 待触发的重试定时器（每窗至多一个，不叠加）
+const overlayRetryCountByWc = new Map();   // wc.id → 本文档已重试次数
+const overlaySkipLoggedByWc = new Set();   // 守卫跳过日志的「每文档至多一行」限流（同 issue #1010）
 const hiddenWindows = new Set();
 const pushGenerationByWc = new Map();
 const restorePushByWc = new Map();
@@ -619,7 +627,7 @@ const activeSid = new Map();   // webContents.id → 会话 id 或 ""
 const windowWorkspaces = new Map();
 const windowTasks = new Map();
 const scopeBindings = new Map();
-const windowQuotaSelections = new Map();   // webContents.id → {panes, fixedSourceId}
+const windowQuotaSelections = new Map();   // webContents.id → {panes, fixedSourceIds: string[]}（issue 982：固定来源按窗口存数组，空数组＝明确无固定）
 /* 本窗是否出现过任何远端工作区/任务证据：issue #40 的无桥本地兜底只在确认
  * “本窗只能查本地”时启用，有远端证据时 overlay 仍 fail-closed。 */
 const remoteEvidence = new Map();
@@ -858,7 +866,7 @@ function syncQuotaProviders() {
     for (const sel of Object.values(selection.panes)) {
       if (sel.providerId) providers.add(sel.providerId);
     }
-    if (allowFixedSources && selection.fixedSourceId) fixedSources.add(selection.fixedSourceId);
+    if (allowFixedSources) for (const sid of selection.fixedSourceIds || []) fixedSources.add(sid);   // issue 982：跨窗口按集合取并集（旧形状无该字段时为空）
   }
   const good = pumpSync("lastGoodPayload");   // 最近一次成功快照在常驻查询泵域里
   if (hasWindow && !hasSelections && good) {   // 旧渲染器未上报时，按各会话最近完成请求兼容
@@ -877,15 +885,28 @@ function handleQuotaProviders(wc, req) {
   if (entries.length > 4) return;
   const panes = Object.create(null);
   const valid = (v, max) => typeof v === "string" && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
-  const fixedSourceId = req.fixedSourceId === undefined ? "" : req.fixedSourceId;
-  if (!valid(fixedSourceId, 256) || (fixedSourceId && !/^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(fixedSourceId))) return;
+  /* issue 982 多来源额度监控：固定来源按数组上报。fixedSourceIds 存在即为权威（空数组＝明确无固定，不把旧单值
+   * 并回）；只有旧渲染器才单带 fixedSourceId，包成单元素。沿用单值时代的 valid / 长度 / 控制字符 / 格式校验，
+   * 条数封顶；任一表项不合法整包原子拒绝（return：本窗口上一轮的选择原样保留，不写入半套）。
+   * 合法但未知的来源放行到 quota-client（它按适配器存在性过滤，未知来源不发请求）。 */
+  const sourceOk = (id) => typeof id === "string" && valid(id, 256) && !!id && /^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(id);
+  let fixedSourceIds;
+  if (req.fixedSourceIds !== undefined) {
+    if (!Array.isArray(req.fixedSourceIds) || req.fixedSourceIds.length > 16) return;
+    for (const id of req.fixedSourceIds) if (!sourceOk(id)) return;
+    fixedSourceIds = Array.from(new Set(req.fixedSourceIds));
+  } else {
+    const fixedSourceId = req.fixedSourceId === undefined ? "" : req.fixedSourceId;
+    if (!valid(fixedSourceId, 256) || (fixedSourceId && !/^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(fixedSourceId))) return;
+    fixedSourceIds = fixedSourceId ? [fixedSourceId] : [];
+  }
   for (const [pid, sel] of entries) {
     if (!/^[A-Za-z0-9_-]{1,96}$/.test(pid) || !sel || typeof sel !== "object" ||
         !valid(sel.sid, 80) || !valid(sel.providerId, 160) || !valid(sel.modelId, 160) ||
         (sel.sid && !/^[A-Za-z0-9_-]+$/.test(sel.sid))) return;
     panes[pid] = { sid: sel.sid, providerId: sel.providerId, modelId: sel.modelId };
   }
-  windowQuotaSelections.set(wc.id, { panes, fixedSourceId });   // 全量替换：关 pane/导航后旧选择不会残留
+  windowQuotaSelections.set(wc.id, { panes, fixedSourceIds });   // 全量替换：关 pane/导航后旧选择不会残留
   syncQuotaProviders();
   webContents.getAllWebContents().forEach((target) => pushPluginState(target, pluginUpdater ? pluginUpdater.status() : {}));
   if (quotaClient && quotaDataEnabled()) {
@@ -940,6 +961,9 @@ function pruneDeadWindows(liveIds) {
   /* 规则 27/28：已销毁窗口的 rev 记录与 wants 缓存一并修剪（destroyed 回调漏注册时兜底），防长进程内无界累积 */
   for (const id of sentRevByWc.keys()) if (!liveIds.has(id)) sentRevByWc.delete(id);
   for (const id of overlaySentByWc.keys()) if (!liveIds.has(id)) overlaySentByWc.delete(id);   // issue #926 T3：注入记账同款兜底
+  for (const id of overlayRetryTimerByWc.keys()) if (!liveIds.has(id)) { clearTimeout(overlayRetryTimerByWc.get(id)); overlayRetryTimerByWc.delete(id); }   // issue #1010：死窗的待触发重试随修剪撤销
+  for (const id of overlayRetryCountByWc.keys()) if (!liveIds.has(id)) overlayRetryCountByWc.delete(id);
+  for (const id of overlaySkipLoggedByWc) if (!liveIds.has(id)) overlaySkipLoggedByWc.delete(id);
   for (const id of hiddenWindows) if (!liveIds.has(id)) hiddenWindows.delete(id);
   for (const id of pushGenerationByWc.keys()) if (!liveIds.has(id)) pushGenerationByWc.delete(id);
   for (const id of restorePushByWc.keys()) if (!liveIds.has(id)) restorePushByWc.delete(id);
@@ -1085,6 +1109,9 @@ function pushPluginState(wc, state) {
     /* 套餐额度消耗明细：能力标记 + 偏好真值随插件状态下发；缺标记 = 旧主进程没有 quota-detail-* 分支 */
     quotaDetail: (typeof quotaDetailPrefs === "function" ? Object.assign({ v: 1, supported: true }, quotaDetailPrefs(), typeof quotaDetailLocateCaps === "function" ? quotaDetailLocateCaps() : { locate: false, locateReason: "extension_unavailable", grantSupported: false, sessionsGranted: null }) : undefined),
     usageDetail: true,   // 统计详情中心能力标记：与 quotaDetail 同位，缺标记=旧主进程必然没有 usage-detail- 分支；v180 issue #158：能力标记与下方 relaunch 分支同文件（inject-main）
+    /* issue 982：固定来源数组上报能力标记。与 handleQuotaProviders 的 fixedSourceIds 分支同文件（冷引导层）——
+     * 渲染端缺本标记＝运行中的是旧引导层、只认单值 fixedSourceId，多选要等完全重启才完全生效（渲染端据此提示待重启）。 */
+    quotaPinnedArray: true,
     usageChart: true,    // 图表与查询接线同版本提供；旧主桥缺字段时前端降级
     supporters: true,   // 鸣谢与支持能力标记：缺标记=旧主进程没有 supporters- 分支，渲染端不发现名单请求
     /* 主题按需交付能力标记（specs §8.6）：信任文件、存储与域自检（mainRuntime.ready）都就绪才下发；
@@ -1489,6 +1516,9 @@ function createQuotaClientInstance() {
       resetList: true,   // v135：bigmodel 族并行查网页控制台列表端点（近 7 天过期卡 + 上次重置）
       quotaDetailPrefs: (typeof quotaDetailPrefs === "function" ? quotaDetailPrefs : undefined), runtimeDir: HERE,   // 套餐额度消耗明细：偏好真值与快照文件目录（typeof 守卫：切片沙箱无该函数）
       saveSecrets: (mutate) => writeQuotaSecrets(mutate),   // issue #399 千问登录完成持久化（内部自带 credentialsChanged+tick+补推）
+      /* 团队 PAT 换发体 clientVersion 取宿主当前版本（issue #941 后续）：额度模块不依赖 electron，版本在这里注入；
+       * 读不到给空串，模块回落改动前的固定值（新模块热换进仍在跑的旧引导层时拿不到这一项，也是同样回落） */
+      hostVersion: (function () { try { return typeof app.getVersion === "function" ? String(app.getVersion() || "") : ""; } catch (e) { return ""; } })(),
 
       log: (...a) => LOG("[quota]", ...a),
       onUpdate: () => {   // 刷新开始/结算及解冻时同步源状态与最近成功快照
@@ -4329,7 +4359,20 @@ try {
 try { maybeSpawn(); } catch (e) { LOG("stats pump start failed:", e && e.message); }
 
 function injectOverlay(wc, reload = false, track = true) {
-  if (!overlaySrc || !isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) return;   // 外部页面不注入（数据面门控，同 pollPluginRequests）
+  if (!overlaySrc || !isMainWindowState(wc) || wc.isDestroyed() || !isLocalHostPage(wc)) {
+    /* issue #1010：主窗在、overlay 源在，却因「不是宿主本地页」整段跳过时也留一行日志——这是
+     * 「doctor 全绿但渲染层从未挂载」的另一类静默路径。每个文档至多一行（did-navigate 重置）；
+     * 挂钩早于首次 loadURL 的瞬时空 URL 是每个新窗口的必经正常态，静默不记，外页才值得一行。 */
+    let url = "";
+    if (overlaySrc && isMainWindowState(wc) && !wc.isDestroyed() && !isLocalHostPage(wc)) {
+      try { url = String(wc.getURL() || ""); } catch (e) { }
+      if (url && !overlaySkipLoggedByWc.has(wc.id)) {
+        overlaySkipLoggedByWc.add(wc.id);
+        LOG("overlay inject skipped on wc#" + wc.id + ": not a host page (" + url.split("#")[0].split("?")[0] + ")");
+      }
+    }
+    return;   // 外部页面不注入（数据面门控，同 pollPluginRequests）
+  }
   /* 规则 27：首注入 / 重注入 = 渲染端全局缓存换代，rev 记录作废，下一帧必为全量（下方暖推即全量）。
    * 规则 28：页面可能是重载后的新文档，wants 缓存作废；窗口句柄此刻必已就绪，补挂可见性事件。 */
   sentRevByWc.delete(wc.id);
@@ -4376,8 +4419,32 @@ function injectOverlay(wc, reload = false, track = true) {
   /* 核心串只含 turn-stats + overlay：主题代码不再由冷层交付——按需下载的主题包在隔离世界
    * 由 theme 域经 themeExec 交付（specs §8）；native 用户全程零读取零执行。 */
   wc.executeJavaScript((reload ? cleanup : "") + turnStatsSrc + "\n" + overlaySrc + "\n//# sourceURL=zusage-overlay.js\n", true)
-    .then(() => { afterInject(); })
-    .catch(() => { overlaySentByWc.delete(wc.id); });   // 注入失败：清记录，之后的装载事件能重试。失败来得比 did-finish-load 还晚时本文档已无装载事件，要等下一次导航
+    .then(() => {
+      const pendingRetry = overlayRetryTimerByWc.get(wc.id);   // 成功即撤销在途重试：装载事件在退避窗内先成功时，别把刚挂好的健康实例又摘了重挂
+      if (pendingRetry !== undefined) { clearTimeout(pendingRetry); overlayRetryTimerByWc.delete(wc.id); }
+      overlayRetryCountByWc.delete(wc.id);
+      /* 补推链的错不算注入失败：脚本已在渲染层执行过，误入下方 catch 会白付最多 4 次带 cleanup 的重挂 */
+      try { afterInject(); } catch (e) { LOG("overlay post-inject push failed:", e && e.message); }
+    })
+    /* issue #1010：注入失败原先只清记账（等下一次导航），静默且无时限——失败来得比 did-finish-load
+     * 还晚时本文档已没有装载事件，冷启动注入失败就永远无条，doctor 也查不到。现在落一行日志（带错误
+     * 摘要），并按 OVERLAY_RETRY_DELAYS 有界退避重试；重试带 cleanup 前缀走热更同款路径：上一回失败
+     * 若半途执行过（脚本异常发生在串中段），先摘旧实例再重挂，干净重试；什么都没执行到时 cleanup
+     * 本来就是无害空操作。 */
+    .catch((e) => {
+      overlaySentByWc.delete(wc.id);   // 之后的装载事件仍按未注入处理
+      const n = (overlayRetryCountByWc.get(wc.id) || 0) + 1;
+      overlayRetryCountByWc.set(wc.id, n);
+      const detail = e && e.message ? String(e.message) : String(e);
+      if (n > OVERLAY_RETRY_DELAYS.length) { LOG("overlay inject failed on wc#" + wc.id + " x" + n + ": " + detail + "; retry budget exhausted, waiting for the next page load"); return; }
+      const delay = OVERLAY_RETRY_DELAYS[n - 1];
+      LOG("overlay inject failed on wc#" + wc.id + " x" + n + ": " + detail + "; retrying in " + delay + "ms");
+      if (overlayRetryTimerByWc.has(wc.id)) return;   // 已有待触发的重试：只递增计数，不叠加定时器
+      overlayRetryTimerByWc.set(wc.id, setTimeout(() => {
+        overlayRetryTimerByWc.delete(wc.id);
+        if (!wc.isDestroyed() && !shuttingDown) injectOverlay(wc, true);   // 守卫自会挡外页；退出中不再重建（与 maybeSpawn 同约定）；带 cleanup 的干净重试
+      }, delay));
+    });
 }
 
 const hook = (wc) => {
@@ -4389,6 +4456,10 @@ const hook = (wc) => {
     /* 规则 27/28：随窗口销毁释放本窗的 rev 记录、wants 缓存与窗口事件挂载标记 */
     sentRevByWc.delete(wc.id);
     overlaySentByWc.delete(wc.id);   // issue #926 T3：本窗的注入记账随窗释放
+    const pendingRetry = overlayRetryTimerByWc.get(wc.id);   // issue #1010：随窗撤销待触发重试与计数
+    if (pendingRetry !== undefined) { clearTimeout(pendingRetry); overlayRetryTimerByWc.delete(wc.id); }
+    overlayRetryCountByWc.delete(wc.id);
+    overlaySkipLoggedByWc.delete(wc.id);
     themeWindowGone(wc);   // 主题按需交付：本窗的操作令牌、订阅与载入记账随窗释放（域在 activate 时登记回调）
     invalidateWindowPush(wc.id);
     invalidateWants(wc.id);
@@ -4421,7 +4492,7 @@ const hook = (wc) => {
   });
   /* 规则 27/28：主文档导航完成（整页重载 / 跳转；SPA 的 pushState 属 did-navigate-in-page，不触发）。
    * did-start-navigation 后导航被取消时这里多删一次记录，代价只是下一帧全量，安全方向。 */
-  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); overlaySentByWc.delete(wc.id); themeWindowGone(wc); });   // 主题按需交付：新文档使旧文档的试用实例与载入记账失效
+  wc.on("did-navigate", () => { sentRevByWc.delete(wc.id); invalidateWindowPush(wc.id); invalidateWants(wc.id); overlaySentByWc.delete(wc.id); overlayRetryCountByWc.delete(wc.id); overlaySkipLoggedByWc.delete(wc.id); themeWindowGone(wc); });   // 新文档：重置注入记账与 issue #1010 的重试预算/跳过日志限流；主题按需交付的试用实例与载入记账随之失效
   hookHostWindowActivity(wc);   // 规则 28：窗口可见性/焦点事件（句柄未就绪时由 injectOverlay 重试）
   /* dom-ready 即注入（v13）：did-finish-load 要等全部子资源（图片/字体/懒加载）结束才
    * 触发，重启后条晚出现数秒；dom-ready 在 DOM 可用时到达，overlay 自带输入框轮询等待，
@@ -4470,6 +4541,7 @@ if (typeof module === "object" && module && module.exports) {
     handleResmonRequest,   // resmon 域的稳定路由（信任门与 Fastfetch 同步分发的测试入口）
     windowActivity, syncMainCadence, pluginPollDue,
     perfState: () => { const ps = pumpSync("state") || {}; return { sentRevByWc, wantsCache, overlaySentByWc, sent: (id) => ({ ...(sentRevByWc.get(id) || {}) }), mainPausedNow,
+      overlayRetryTimerByWc, overlayRetryCountByWc, overlaySkipLoggedByWc,   // issue #1010：注入重试记账的测试读口
       wakePending: !!ps.wakePending, pushCount: ps.pushCount | 0, diagBootPending: ps.diagBootPending !== false }; },   // 后三项是常驻查询泵域的状态
   };
 }

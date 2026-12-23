@@ -156,13 +156,33 @@ function gitPathOk(p) {
   if (typeof p !== "string" || !p || p.length > 4096 || /[\x00-\x1f\x7f]/.test(p) || !path.isAbsolute(p)) return false;
   try { return fs.statSync(p).isDirectory(); } catch (e) { return false; }
 }
+/* 每代最多同时 GIT_EXEC_CAP 个 git 子进程：status / diff / 元目录解析（rev-parse）共用一份许可，跨多个父目录
+ * 不叠加（多窗口、多路径同时查询时原先按路径数无限并行）。排队先入先出；每条命令完成或同步抛错即释放许可；
+ * 等待子任务的调用方不持有许可（gitSingleStatus 的 status → diff 两条命令各自取各自的）。
+ * 排水（quiesce）时未启动的命令按失败结算、不再派发，在途的照常收尾——查询整体不悬挂。 */
+const GIT_EXEC_CAP = 6;
+let gitExecActive = 0;   // 在途 git 子进程数
+const gitExecQueue = [];   // 待启动的命令（先入先出）
+function gitDrainedError() { return Object.assign(new Error("git exec drained"), { code: "EGITDRAINED" }); }
 function gitExec(cwd, args) {
   return new Promise((resolve) => {
-    try {
-      execFile("git", ["-C", cwd].concat(args), { timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER, windowsHide: true, env: GIT_ENV },
-        (error, stdout, stderr) => resolve({ error, stdout: String(stdout || ""), stderr: String(stderr || "") }));
-    } catch (e) { resolve({ error: e, stdout: "", stderr: "" }); }
+    const run = () => {
+      if (shuttingDown || !scope.alive()) { resolve({ error: gitDrainedError(), stdout: "", stderr: "" }); return; }   // 已排水：不启动
+      gitExecActive++;
+      const settle = (r) => { gitExecActive--; gitExecPump(); resolve(r); };
+      try {
+        execFile("git", ["-C", cwd].concat(args), { timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER, windowsHide: true, env: GIT_ENV },
+          (error, stdout, stderr) => settle({ error, stdout: String(stdout || ""), stderr: String(stderr || "") }));
+      } catch (e) { settle({ error: e, stdout: "", stderr: "" }); }
+    };
+    if (gitExecActive < GIT_EXEC_CAP) run(); else gitExecQueue.push(run);
   });
+}
+function gitExecPump() {
+  while (gitExecActive < GIT_EXEC_CAP && gitExecQueue.length) gitExecQueue.shift()();
+}
+function gitDrainExecQueue() {   // 排水：排队的命令逐个结算（此时 shuttingDown 已置位，run 直接按失败结算、不启动）
+  for (const run of gitExecQueue.splice(0)) run();
 }
 function gitFailure(r) {   // null = 成功；否则渲染端可识别的 reason
   if (!r.error) return null;
@@ -227,18 +247,72 @@ function detectGitOp(cwd) {
 /* 父目录自身非仓库时枚举直接子目录中的 git 仓库：readdir/stat 异常返回空或跳过该项，不让异常
  * 穿出 git tick；子项 statSync 须为目录（跟随符号链接），其下存在 .git（目录或 worktree 链接
  * 文件都认）才算仓库。名字按 Array#sort() 默认码点序，前 GIT_REPO_CAP 个进入查询，剩余计入 more。 */
+function gitCapRepos(parent, names, isRepo) {   // 排序后的名字 + 逐项是否仓库 → 前 GIT_REPO_CAP 个与 more（同步/异步发现共用的截取口径）
+  const repos = [];
+  for (let i = 0; i < names.length; i++) if (isRepo[i]) repos.push({ name: names[i], path: path.join(parent, names[i]) });
+  return { repos: repos.slice(0, GIT_REPO_CAP), more: Math.max(0, repos.length - GIT_REPO_CAP) };
+}
+/* 同步版只留给测试出口（inject-main 的 __zusageTest 转发）与没有 fs.promises 的宿主：运行路径走下面的异步版。 */
 function discoverChildRepos(parent) {
   let names;
   try { names = fs.readdirSync(parent); } catch (e) { return { repos: [], more: 0 }; }
   names.sort();
-  const repos = [];
-  for (const name of names) {
+  const isRepo = names.map((name) => {
     const child = path.join(parent, name);
-    try { if (!fs.statSync(child).isDirectory()) continue; } catch (e) { continue; }
-    if (!fs.existsSync(path.join(child, ".git"))) continue;
-    repos.push({ name, path: child });
+    try { if (!fs.statSync(child).isDirectory()) return false; } catch (e) { return false; }
+    return fs.existsSync(path.join(child, ".git"));
+  });
+  return gitCapRepos(parent, names, isRepo);
+}
+/* 异步发现（运行路径）：readdir withFileTypes 一次拿全名字与类型——普通目录/文件靠 Dirent 判定、不额外 stat；符号链接
+ * 与未知类型（个别平台不给类型）异步 stat（跟随链接）；.git 存在性异步判定（目录与 worktree 链接文件都认）。
+ * 固定少量协程按码点序索引拉取，结果按索引落位，完成顺序不影响排序；跨多个父目录共享同一个在途 fs 操作上限；
+ * 全量计数后才截取（more 准确）。withFileTypes 整批失败时退回名称枚举 + 逐项 stat；父目录不存在/无权限返回空。
+ * 换代（shuttingDown / scope.alive 为假）后停止派发新检查，在途的结算完即返回。 */
+const DISCOVER_FS_CAP = 8, DISCOVER_WORKERS = 4;
+let discoverFsActive = 0;
+const discoverFsWaiters = [];
+function discoverFsSlot(fn) {
+  const run = () => { discoverFsActive++; return Promise.resolve().then(fn).finally(() => { discoverFsActive--; const next = discoverFsWaiters.shift(); if (next) next(); }); };
+  if (discoverFsActive < DISCOVER_FS_CAP) return run();
+  return new Promise((resolve, reject) => { discoverFsWaiters.push(() => { run().then(resolve, reject); }); });
+}
+function discoverGone(e) { return !!e && (e.code === "ENOENT" || e.code === "ENOTDIR" || e.code === "EACCES" || e.code === "EPERM"); }
+async function discoverChildReposAsync(parent) {
+  const fsp = fs.promises;
+  if (!fsp || typeof fsp.readdir !== "function" || typeof fsp.stat !== "function" || typeof fsp.access !== "function") return discoverChildRepos(parent);
+  let entries = null, names = null;
+  try {
+    const dirents = await fsp.readdir(parent, { withFileTypes: true });
+    entries = dirents.map((d) => ({ name: d.name, dirent: d }));
+  } catch (e) {
+    if (discoverGone(e)) return { repos: [], more: 0 };
+    try { names = await fsp.readdir(parent); } catch (e2) { return { repos: [], more: 0 }; }   // 平台不支持 withFileTypes：名称枚举 + 逐项 stat
+    entries = names.map((name) => ({ name, dirent: null }));
   }
-  return { repos: repos.slice(0, GIT_REPO_CAP), more: Math.max(0, repos.length - GIT_REPO_CAP) };
+  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));   // 与 Array#sort() 缺省同一套码点序
+  const isRepo = new Array(entries.length).fill(false);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < entries.length) {
+      if (shuttingDown || !scope.alive()) return;
+      const i = cursor++;
+      isRepo[i] = await discoverIsRepo(fsp, parent, entries[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(DISCOVER_WORKERS, entries.length) }, worker));
+  return gitCapRepos(parent, entries.map((e) => e.name), isRepo);
+}
+async function discoverIsRepo(fsp, parent, entry) {
+  const child = path.join(parent, entry.name), d = entry.dirent;
+  if (d && d.isFile()) return false;
+  if (!(d && d.isDirectory())) {
+    let stat;
+    try { stat = await discoverFsSlot(() => fsp.stat(child)); } catch (e) { return false; }
+    if (!stat.isDirectory()) return false;
+  }
+  try { await discoverFsSlot(() => fsp.access(path.join(child, ".git"))); } catch (e) { return false; }
+  return true;
 }
 /* 入口三分支：workspace 自身是仓库 → 单仓管线原样返回；status 判定 notrepo → 枚举直接子仓库
  * 聚合（0 仓维持 notrepo 语义、恰 1 仓对该子仓走完整单仓管线、≥2 仓每仓只跑一条 status 有界
@@ -250,7 +324,8 @@ const gitRepoLastGood = new Map();   // repo path → 最近一次成功条目�
 async function queryGitStatus(cwd) {
   const first = await gitSingleStatus(cwd);
   if (first.ok !== false || first.reason !== "notrepo") return first;
-  const found = discoverChildRepos(cwd);
+  const found = await discoverChildReposAsync(cwd);
+  if (!scope.alive()) return first;   // 换代排水：旧代不再往下查
   if (!found.repos.length) return first;   // 没有任何子仓库：维持 notrepo，chip 隐藏
   if (found.repos.length === 1) return await gitSingleStatus(found.repos[0].path);
   const repos = found.repos.slice();   // 已按名字码点序
@@ -447,6 +522,7 @@ module.exports = { id: "git", abi: 1, dependencies: [], stateVersion: 1,
       },
       quiesce() {   // 排水：停防抖、关 watcher（新代 replay 或回退后的 resume 会重建），等在途 tick 收尾
         shuttingDown = true;
+        gitDrainExecQueue();   // 排队未启动的 git 命令按失败结算：在途 tick 只剩已在跑的子进程，不再因排队拖长排水
         if (gitWatchTimer) clearTimeout(gitWatchTimer);
         gitWatchTimer = 0;
         scope.releaseWatchers();   // 冲突资源按可逆计划释放；新代 replay / 回退 resume 会重建
@@ -465,7 +541,7 @@ module.exports = { id: "git", abi: 1, dependencies: [], stateVersion: 1,
         gitTick(false).catch(() => { });
       },
       dispose() { },
-      api: { gitTick, queryGitStatus, parseGitPorcelain, parseNumstat, mergeNumstat, detectGitOp, discoverChildRepos },
+      api: { gitTick, queryGitStatus, parseGitPorcelain, parseNumstat, mergeNumstat, detectGitOp, discoverChildRepos, discoverChildReposAsync },
     };
   },
 };

@@ -59,10 +59,18 @@ try:
     from usage_stats import query_first_token_covers
 except ImportError:
     query_first_token_covers = None
+# 规则查询 + 充分统计量接口（持久增量缓存用）一起到齐才开缓存；热文件分批部署时 token_rate
+# 可能先于 usage_stats 到位——旧版 usage_stats 有规则查询、没有后四个接口，那时照常全量算。
 try:
-    from usage_stats import query_first_token_cover_rules
+    from usage_stats import (query_first_token_cover_rules, cover_stats_from_rows,
+                             cover_stats_merge, cover_rules_from_stats, cover_stats_sql)
+    _COVER_CACHE_API = True
 except ImportError:
-    query_first_token_cover_rules = None
+    try:
+        from usage_stats import query_first_token_cover_rules
+    except ImportError:
+        query_first_token_cover_rules = None
+    _COVER_CACHE_API = False
 _PRICING_UNSET = object()
 _pricing = _PRICING_UNSET   # 懒加载 token_pricing（v376 仅本轮预估费用需要；hook 路径免载 urllib/http）
 
@@ -192,6 +200,28 @@ STATE_FILE = os.environ.get("ZUSAGE_RATE_STATE_FILE") or str(
     Path.home() / ".zcode" / "zusage-rate.last-session.json")
 STATE_TTL_MS = 7 * 24 * 3600 * 1000  # 过旧的状态文件视为失效
 N = 5                 # 上轮行的统计窗口（均/峰）
+# 「首块即落章」规则的持久增量缓存（逐问一次性进程用）。
+# 规则本身是整张 model_usage 的全表聚合，耗时随历史请求总量线性增长；hook 与 --turn 每次
+# 都是新进程，进程内缓存帮不上，所以落到文件：记 (库身份, max_rowid, 水位行的主键, 行数, 各
+# (供应商, 模型) 的五元充分统计量)。下次调用只聚合 rowid 更大的新增行并合并。走增量的前提有两条，
+# 都是 O(1) 或只读新增行的廉价核对：旧水位那一行还是原来那一行（主键没变——SQLite 只在最大的
+# rowid 被删之后才让新行复用它下面的 rowid，所以水位行没被换就说明下面没有被复用），且旧水位
+# 之下的行数没变（中间删过行就对不上；不能只比总数，删 k 行再补 k 行时总数照样对得上）。
+# 任一条不成立、库文件被换、缓存损坏或缓存超过 COVER_CACHE_TTL_S 才全量重建。
+# - 文件位置：ZUSAGE_COVER_RULES_FILE 显式指定；缺省与 STATE_FILE 同目录（测试隔离状态文件
+#   时缓存一并隔离）。ZUSAGE_COVER_RULES_CACHE=0 关闭（每次全量，排查用）。
+# - 只对 open_db() 自己开的连接生效（库身份取自 DB_PATH 文件）：别的连接不认，避免把测试库的
+#   统计量记到真实库名下。:memory: 与不存在的库不缓存。
+# - 任何一步出错都退回直接全量计算，不让缓存拖垮调用方；写失败静默（下次重建）。
+# - 并发：多个进程同时更新时后写者整份覆盖，结果仍是「某次读到的缓存 + 其后的新增行」的
+#   自洽组合，最坏丢一段增量、由下一次调用补上，不会重复累加。
+# - 已知取舍：命中路径（水位没变、水位行没被换）不查行数——只删中间或较早的行时被删行的统计
+#   要到 TTL 到期或水位移动才校正。不在命中路径加全表计数：它是每次提问都走的热路径，而规则
+#   只看 (供应商, 模型) 的首字/思考斜率，几条历史行进出不翻判定。TTL 取 7 天（与状态文件
+#   同口径）：全量重建在大库上要秒级，不值得更频繁地落到某一次提问上。
+COVER_CACHE_NAME = "zusage-cover-rules.json"
+COVER_CACHE_VERSION = 2   # 2：多记水位行主键；旧版文件没有这个字段，读成「没有缓存」重建一次
+COVER_CACHE_TTL_S = 7 * 24 * 3600.0
 
 
 def valid_state_ts(value, now=None):
@@ -274,10 +304,16 @@ def _ro_db_uri(path):
         return p.absolute().as_uri() + "?mode=ro"
 
 
+class _RateConn(sqlite3.Connection):
+    """token_rate 自己开的只读连接标记：「首块即落章」规则的持久增量缓存只认带标记的连接
+    （库身份取自 DB_PATH，与连接来源必须一致）。"""
+    zusage_rate_db = True
+
+
 def open_db():
     """只读连接；库不存在/损坏返回 None（连接 ro URI 失败不会新建空库）。"""
     try:
-        con = sqlite3.connect(_ro_db_uri(DB_PATH), uri=True, timeout=3)
+        con = sqlite3.connect(_ro_db_uri(DB_PATH), uri=True, timeout=3, factory=_RateConn)
         con.row_factory = sqlite3.Row
         return con
     except (sqlite3.OperationalError, OSError, ValueError):
@@ -326,7 +362,13 @@ def _has_provider_col(db, cols=None):
 def scope_for(db, sid, provider_col=None):
     """有 main_turn 数据时只统计 main_turn，否则回退为该会话全部请求。
     provider_col：调用方已用 _model_usage_cols 探测过列集时直接传布尔值，
-    省一次 pragma；None（缺省）保持自行探测（既有调用方不变）。"""
+    省一次 pragma；None（缺省）保持自行探测（既有调用方不变）。
+    会话限定时的 status / query_source 两列前置一元 +（不参与索引约束）：宿主库上
+    query_source 只有 main_turn 等寥寥几个取值，不前置时计划器选 model_usage 上 query_source
+    的单列索引，每次把全库所有 main_turn 行扫一遍再按会话过滤（耗时随历史请求总量线性
+    增长）；前置后只剩 session_id 能做索引约束，走 (session_id, turn_id) 索引、只读本会话
+    的行。不写死索引名：宿主将来的索引怎么改名都适用，没有会话索引时退回全表扫描。
+    无会话的全局回退保持原样（全局聚合用得上 query_source 索引）。"""
     cols = ("model_id, output_tokens, reasoning_tokens, input_tokens,"
             " cache_read_input_tokens, started_at, first_token_at, completed_at,"
             " time_to_first_token_ms, status")
@@ -334,17 +376,27 @@ def scope_for(db, sid, provider_col=None):
         provider_col = _has_provider_col(db)
     if provider_col:
         cols += ", provider_id"
-    base = f"select {cols} from model_usage where status='completed' and query_source='main_turn'"
-    tail = " and session_id = ?" if sid else ""
-    args = [sid] if sid else []
+    head = f"select {cols} from model_usage where "
+    if sid:
+        args = [sid]
+        base = head + "+status='completed' and +query_source='main_turn' and session_id = ?"
+        if db is not None:
+            try:
+                has_main = db.execute(base + " limit 1", args).fetchone()
+            except sqlite3.OperationalError:
+                has_main = None
+            if not has_main:
+                base = head + "+status='completed' and session_id = ?"
+        return base, args
+    base = head + "status='completed' and query_source='main_turn'"
     if db is not None:
         try:
-            has_main = db.execute(base + tail + " limit 1", args).fetchone()
+            has_main = db.execute(base + " limit 1").fetchone()
         except sqlite3.OperationalError:
             has_main = None
         if not has_main:
             base = base.replace(" and query_source='main_turn'", "")
-    return base + tail, args
+    return base, []
 
 
 def first_token_covers(db):
@@ -355,12 +407,152 @@ def first_token_covers(db):
     return query_first_token_covers(db)
 
 
-def first_token_cover_rules(db):
-    """三态「首块即落章」规则（v540，模型级优先 + 异构 provider fail-closed）；
-    旧版运行目录缺该导出时回退 first_token_covers。"""
-    if query_first_token_cover_rules is not None:
+def _cover_cache_path():
+    """缓存文件位置：ZUSAGE_COVER_RULES_FILE 显式指定优先，缺省与 STATE_FILE 同目录。
+    调用时求值（不在导入期）：测试替换 STATE_FILE 模块属性即可一并隔离。"""
+    p = str(os.environ.get("ZUSAGE_COVER_RULES_FILE") or "").strip()
+    if p:
+        return Path(p)
+    return Path(STATE_FILE).with_name(COVER_CACHE_NAME)
+
+
+def _cover_cache_identity():
+    """缓存键用的库身份 [路径, st_dev, st_ino]；不缓存的情形返回 None
+    （ZUSAGE_COVER_RULES_CACHE=0、:memory:、文件不存在、路径取不到）。"""
+    if str(os.environ.get("ZUSAGE_COVER_RULES_CACHE") or "").strip().lower() in ("0", "false", "off", "no"):
+        return None
+    try:
+        p = Path(DB_PATH)
+        if not p.is_file():
+            return None
+        st = os.stat(p)
+    except (OSError, ValueError, TypeError):
+        return None
+    return [str(p), st.st_dev, st.st_ino]
+
+
+def _cover_cache_load(path, identity):
+    """读缓存；版本、库身份、任何字段形状不对一律当作没有（调用方走全量重建）。"""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("v") != COVER_CACHE_VERSION or data.get("db") != identity:
+        return None
+    try:
+        max_rowid = data["max_rowid"]
+        row_count = data["row_count"]
+        built_at = float(data["built_at"])
+        if not (isinstance(max_rowid, int) and isinstance(row_count, int)
+                and max_rowid >= 0 and row_count >= 0 and built_at > 0 and built_at == built_at):
+            return None
+        stats = {}
+        for pid, mid, n, sx, sy, sxy, sxx in data["stats"]:
+            key = (pid, mid)
+            vals = [n, sx, sy, sxy, sxx]
+            if (key in stats or not isinstance(pid, str) or not (mid is None or isinstance(mid, str))
+                    or not all(isinstance(v, int) and not isinstance(v, bool) for v in vals)):
+                return None
+            stats[key] = vals
+        wm_id = data["wm_id"]
+        if not (wm_id is None or isinstance(wm_id, str)):
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"max_rowid": max_rowid, "row_count": row_count, "built_at": built_at, "stats": stats,
+            "wm_id": wm_id}
+
+
+def _cover_cache_save(path, identity, max_rowid, row_count, built_at, stats, wm_id):
+    """原子落盘（临时文件 + 替换）；任何失败静默——缓存只是加速，写不进去下次重建。"""
+    tmp = None
+    try:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = {"v": COVER_CACHE_VERSION, "db": identity, "max_rowid": max_rowid,
+                "row_count": row_count, "built_at": built_at, "wm_id": wm_id,
+                "stats": [[pid, mid] + list(v) for (pid, mid), v in stats.items()]}
+        fd, tmp = bounded_mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(data, stream, ensure_ascii=False, separators=(",", ":"))
+        _replace_state_file(tmp, path)
+        tmp = None
+    except Exception:
+        pass
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
+def _cover_row_id(db, rowid):
+    """rowid 上那一行的主键（没有这一行为 None）：按 rowid 定位是 O(1)。用来认出「水位行被换过」——
+    SQLite 只在最大的 rowid 被删掉之后才会让新行复用它下面的 rowid，所以旧水位那一行还是原来
+    那一行，就说明它下面没有被复用的 rowid。"""
+    if not rowid:
+        return None
+    row = db.execute("select id from model_usage where rowid = ?", (rowid,)).fetchone()
+    return row[0] if row else None
+
+
+def _cover_rules_from_cache(db):
+    """持久增量缓存的主流程；只被 first_token_cover_rules 以 try 包住调用。
+    水位先读 max(rowid)，其后的计数与聚合一律钉在 rowid <= 水位 内：扫描期间别处新增的行
+    留给下一次增量，不会既进了这次的聚合、又被下一次重复累加。水位行的主键在聚合之前读取并随
+    缓存保存：下次调用先核对它，被换过（删掉最新的行之后新行复用了 rowid）就全量重建。
+    刻意先读：聚合期间水位行被换时，本次统计可能已含新行而记下的主键还是旧行，下次调用核对
+    失配、多一次全量重建就自洽；改在聚合之后读则会留下「统计还含被删的旧行、主键已是新行」
+    的缓存，下次调用误判成命中。"""
+    if query_first_token_cover_rules is None or db is None:
         return query_first_token_cover_rules(db)
-    return first_token_covers(db)
+    identity = _cover_cache_identity()
+    if identity is None:
+        return query_first_token_cover_rules(db)
+    cached = _cover_cache_load(_cover_cache_path(), identity)
+    row = db.execute("select max(rowid) from model_usage").fetchone()
+    rid = (row[0] if row else None) or 0
+    wm_now = _cover_row_id(db, rid)
+    now = time.time()
+    stats = row_count = built_at = None
+    age = now - cached["built_at"] if cached is not None else None
+    if age is not None and 0 <= age < COVER_CACHE_TTL_S:
+        if rid == cached["max_rowid"]:
+            if wm_now == cached["wm_id"]:
+                return cover_rules_from_stats(cached["stats"])   # 命中：水位没变、水位行没被换，不查行数、不写盘
+        elif rid > cached["max_rowid"] and _cover_row_id(db, cached["max_rowid"]) == cached["wm_id"]:
+            # 旧水位那一行还在 → 它下面没有 rowid 被复用。再核对行数：中间删过行就对不上——
+            # 不能只比总数，删 k 行之后再补 k 行时总数照样对得上
+            below = db.execute("select count(*) from model_usage where rowid <= ?",
+                               (cached["max_rowid"],)).fetchone()[0]
+            if below == cached["row_count"]:
+                total = db.execute("select count(*) from model_usage where rowid <= ?", (rid,)).fetchone()[0]
+                delta = cover_stats_from_rows(db.execute(
+                    cover_stats_sql(True, True), (cached["max_rowid"], rid)).fetchall())
+                stats = cover_stats_merge(cached["stats"], delta)
+                row_count, built_at = total, cached["built_at"]
+    if stats is None:
+        stats = cover_stats_from_rows(db.execute(cover_stats_sql(False, True), (rid,)).fetchall())
+        row_count = db.execute("select count(*) from model_usage where rowid <= ?", (rid,)).fetchone()[0]
+        built_at = now
+    _cover_cache_save(_cover_cache_path(), identity, rid, row_count, built_at, stats, wm_now)
+    return cover_rules_from_stats(stats)
+
+
+def first_token_cover_rules(db):
+    """三态「首块即落章」规则查询（v540，模型级优先 + 异构 provider fail-closed）；
+    旧版运行目录缺该导出时回退 first_token_covers。
+    open_db() 开的连接走持久增量缓存（见 COVER_CACHE_NAME 处的说明）：命中时只读水位与
+    水位行主键两条 O(1) 语句；缓存不适用、损坏或中途出错一律退回直接全量计算，结果口径不变。"""
+    if query_first_token_cover_rules is None:
+        return first_token_covers(db)
+    if _COVER_CACHE_API and getattr(db, "zusage_rate_db", False):
+        try:
+            return _cover_rules_from_cache(db)
+        except Exception:
+            pass
+    return query_first_token_cover_rules(db)
 
 
 def to_item(r, covers=frozenset()):
@@ -435,8 +627,9 @@ def latest_turn_id(db, sid, prompt_ts=None, allow_fallback=True):
     has_main = True
     if prompt_ts is None and allow_fallback:
         try:
+            # query_source 前置一元 +（同 scope_for）：不让它驱动 query_source 索引去扫全库的 main_turn 行
             has_main = db.execute(
-                "select 1 from model_usage where session_id=? and query_source='main_turn' limit 1",
+                "select 1 from model_usage where session_id=? and +query_source='main_turn' limit 1",
                 args).fetchone()
         except sqlite3.OperationalError:
             has_main = True

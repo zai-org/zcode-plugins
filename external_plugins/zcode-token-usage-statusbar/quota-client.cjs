@@ -1004,12 +1004,19 @@ function teamSelectionOf(j, fam) {
 
 
 const TEAM_PAT_REFRESH_LEAD = 120 * 1000;
-const TEAM_PAT_CLIENT = { clientType: "zcode", clientVersion: "3.18.0" };
 const teamPatCache = new Map();   
 function teamPatCacheGet(key, now) {
   const c = teamPatCache.get(key);
   if (c && c.expiresAt - TEAM_PAT_REFRESH_LEAD > now) return c;
   return null;
+}
+
+
+
+const TEAM_PAT_CLIENT_VERSION_FALLBACK = "3.18.0";
+function teamPatBody(j) {
+  const hostVersion = String((j && j.hostVersion) || "").trim();
+  return JSON.stringify({ clientType: "zcode", clientVersion: hostVersion || TEAM_PAT_CLIENT_VERSION_FALLBACK });
 }
 async function ensureTeamPat(j, fam, sel, loginToken, ctl) {
   const bizOrigin = fam === "bigmodel" ? "https://bigmodel.cn" : "https://api.z.ai";
@@ -1050,7 +1057,7 @@ async function ensureTeamPat(j, fam, sel, loginToken, ctl) {
       raw = await j.http.post(keysUrl + "/" + encodeURIComponent(teamKeyId) + "/access_tokens", {
         authorization: "Bearer " + loginToken,
         "content-type": "application/json",
-      }, ctl, JSON.stringify(TEAM_PAT_CLIENT));
+      }, ctl, teamPatBody(j));
       lastErr = null;    
       break;
     } catch (e) {
@@ -4002,9 +4009,13 @@ function createQuotaClient(opts) {
 
    
   const settingPath = o.settingPath || path.join(os.homedir(), ".zcode", "v2", "setting.json");
+  
+
+
+  const hostVersion = String(o.hostVersion || "").trim();
   const j = {
     env, now, fetchImpl, readFile, secrets: { sources: {} }, customCfgPath, log, http, extras,
-    credsPath, settingPath,
+    credsPath, settingPath, hostVersion,
     customProviderOf: (pid) => resolveCustomProvider(pid, readFile, customCfgPath, builtinCfgPath),
     familyApiKeyOf: (family, pid) => resolveFamilyApiKey(family, pid, readFile, customCfgPath, builtinCfgPath),
     altPreferredFams: new Set(),   
@@ -4045,6 +4056,11 @@ function createQuotaClient(opts) {
   function setState(st, fields) {
     Object.assign(st, fields);
     if (onUpdate) onUpdate();
+  }
+  
+
+  function secretsKeyOf(id, adapterId) {
+    return typeof id === "string" && id.indexOf("custom:") === 0 ? id : adapterId;
   }
 
    
@@ -4278,7 +4294,7 @@ function createQuotaClient(opts) {
 
   function tickSource(adapter, st, force) {
     j.secrets = readSecrets();
-    if (((j.secrets.sources || {})[adapter.id] || {}).enabled === false) return false;
+    if (((j.secrets.sources || {})[secretsKeyOf(st.id, adapter.id)] || {}).enabled === false) return false;
     const t = now();
     if (st.inFlight) return false;
     if (force) { st.consecutiveFails = 0; st.circuitUntil = 0; }   
@@ -4352,7 +4368,7 @@ function createQuotaClient(opts) {
       const a = adapterOf(id);
       if (!a) continue;
       const st = stateOf(id);
-      const cfg = (j.secrets.sources || {})[a.id] || {};
+      const cfg = (j.secrets.sources || {})[secretsKeyOf(id, a.id)] || {};
       if (cfg.enabled === false) continue;
       if (a.id === "anthropic" && cfg.enabled !== true) continue;   
       if (id === "bigmodel" && keepAlive && !st.ctx) st.ctx = { family: "bigmodel" };   
@@ -4385,7 +4401,7 @@ function createQuotaClient(opts) {
     for (const [id, st] of states) {
       const a = adapterOf(id);   
       if (!a) continue;
-      const cfg = (j.secrets.sources || {})[a.id] || {};
+      const cfg = (j.secrets.sources || {})[secretsKeyOf(id, a.id)] || {};
       if (cfg.enabled === false) {
         deactivateSource(st, "disabled");
       } else if (a.id !== "custom" && !set.has(id)) {
@@ -4520,7 +4536,7 @@ function createQuotaClient(opts) {
     const t = now();
     const a = adapterOf(st.id);
     const ttl = a && a.kind === "balance" ? TTL_BALANCE_MS : TTL_MS;
-    const cfg = a ? ((j.secrets.sources || {})[a.id] || {}) : {};
+    const cfg = a ? ((j.secrets.sources || {})[secretsKeyOf(st.id, a.id)] || {}) : {};
     const v = { status: cfg.enabled === false ? "disabled" : st.status, reason: st.reason, fetchedAt: st.fetchedAt,
       stale: !!(st.fetchedAt && t - st.fetchedAt > ttl), error: st.lastError };
      
@@ -5325,6 +5341,44 @@ function createQuotaClient(opts) {
           baseUrl: cfg.baseUrl || "",
         });
       }
+      
+
+
+      const PLAN_FAM_LABEL = { bigmodel: "BigModel Coding Plan", zai: "BigModel Start Plan" };
+      for (const [pid, hp] of loadProviderCfg(readFile, customCfgPath, builtinCfgPath)) {
+        const fam = apiKeyFamilyOf(pid);
+        if (!fam || !PLAN_FAM_LABEL[fam] || !hp || !hp.apiKey) continue;
+         
+        let host = "";
+        try { host = new URL(hp.baseUrl).hostname; } catch (eHost) { continue; }
+        if (!FAMILY_HOST_RE[fam] || !FAMILY_HOST_RE[fam].test(host)) continue;
+        const native = list.find((x) => x.id === fam);
+        if (native) { native.keyConfigured = true; native.planLabel = PLAN_FAM_LABEL[fam]; }
+      }
+      
+
+
+      try {
+        const hostProviders = loadProviderCfg(readFile, customCfgPath, builtinCfgPath);
+        for (const [pid, hp] of hostProviders) {
+          if (!hp || !hp.baseUrl || !hp.apiKey) continue;
+          const planFam = apiKeyFamilyOf(pid);
+          if (planFam && PLAN_FAM_LABEL[planFam]) continue;   
+          const id = "custom:" + pid;
+          const cfg = (j.secrets.sources || {})[id] || {};
+          const st = states.get(id);
+          list.push({
+            id: id, label: hp.name || pid, kind: "custom", defaultOn: false,
+            active: false, circuitOpen: st ? isCircuitOpen(st, now()) : false, circuitUntil: st ? st.circuitUntil : 0,
+            consecutiveFails: st ? (st.consecutiveFails || 0) : 0,
+            enabled: cfg.enabled === true,
+            credentialFields: ["apiKey"],
+            keyConfigured: true, keySource: "provider_config",
+            status: st ? st.status : "idle", busy: st ? !!st.inFlight : false, fetchedAt: st ? st.fetchedAt : 0,
+            presets: [], keyUrl: "", baseUrl: hp.baseUrl || "",
+          });
+        }
+      } catch (eReg) { }
       return list;
     },
     secretsPath,

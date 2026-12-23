@@ -901,6 +901,7 @@ function agreedCapabilities(entries, id) {
 
 
 
+
   
 
   function officialPlanHostMatch(host, suffixes) {
@@ -921,12 +922,33 @@ function agreedCapabilities(entries, id) {
     if (!officialPlanHostMatch(u.hostname, ["bigmodel.cn", "zcode.z.ai", "z.ai"])) return null;
     return u.origin + u.pathname.replace(/\/+$/, "");
   }
+  
+
+
+
+
+  const PROJECT_LOCATION_KEY_PREFIXES = ["project-key-location:v1:", "project-key-location:v2:"];
+  function projectLocationKeyPrefix(name) {
+    for (let i = 0; i < PROJECT_LOCATION_KEY_PREFIXES.length; i++) {
+      if (name.indexOf(PROJECT_LOCATION_KEY_PREFIXES[i]) === 0) return PROJECT_LOCATION_KEY_PREFIXES[i];
+    }
+    return null;
+  }
+  
+
+  function projectLocationKeySkipTag(keyName) {
+    const m = /^project-key-location:([A-Za-z0-9_.-]{0,8}):/.exec(String(keyName || ""));
+    const tag = m && m[1] ? m[1] : "?";
+    const registered = tag !== "?" && projectLocationKeyPrefix("project-key-location:" + tag + ":") !== null;
+    return registered ? tag + ":invalid" : tag;
+  }
   function parseProjectLocationKeyName(keyName) {
     const name = String(keyName || "");
-    if (name.indexOf("project-key-location:v1:") !== 0) return null;
+    const prefix = projectLocationKeyPrefix(name);
+    if (!prefix) return null;
     let arr = null, origin = null;
     try {
-      arr = JSON.parse(decodeURIComponent(name.slice("project-key-location:v1:".length)));
+      arr = JSON.parse(decodeURIComponent(name.slice(prefix.length)));
       if (!Array.isArray(arr) || arr.length < 6) return null;
       origin = new URL(String(arr[0] || ""));
     } catch (e) { return null; }
@@ -1116,7 +1138,13 @@ function createModelPuller(opts) {
 
 
 
-  function planTokenOf(providerId) {
+
+
+
+
+
+  const altPreferredFams = new Set();   
+  function planTokenOf(providerId, altFirst) {
     const src = PLAN_SOURCES[String(providerId || "")];
     if (!src || !credentialsPath || !decryptValue) return null;
     try {
@@ -1124,7 +1152,8 @@ function createModelPuller(opts) {
       if (typeof quota.v2KeyRetryNow === "function") quota.v2KeyRetryNow();
       const raw = JSON.parse(fs.readFileSync(credentialsPath, "utf8"));
       if (typeof quota.hostCredDecrypt === "function") {
-        const hit = quota.hostCredDecrypt(raw, src.fam, src.credKey, credEnv, decryptValue);
+        const preferAlt = altFirst === undefined ? altPreferredFams.has(src.fam) : altFirst === true;
+        const hit = quota.hostCredDecrypt(raw, src.fam, src.credKey, credEnv, decryptValue, preferAlt);
         let token = hit && typeof hit.token === "string" ? hit.token : null;
         if (token && token.startsWith("enc:")) token = null;
         return token && token.trim() ? token.trim() : null;
@@ -1325,71 +1354,159 @@ function createModelPuller(opts) {
 
 
 
-  async function planGLrTokenOf(providerId, externalSignal) {
-    return externalSignal ? planGLrTokenOfSolo(providerId, externalSignal)
-      : sharedInflight(glrInflight, "glr|" + providerId, () => planGLrTokenOfSolo(providerId, null));
+
+
+
+
+
+
+
+  function glrFail(fail, detail, status) {   
+    log("glr exchange failed: " + fail + (detail ? " " + detail : "") + (status ? " " + status : ""));
+    return { state: "failed", info: { fail: fail, status: status || 0 } };
+  }
+  
+
+
+  function tokenRejected(status, text) {
+    if (status === 401 || status === 403) return true;
+    if (typeof text !== "string" || !text || text.length > 262144) return false;
+    try { const o = JSON.parse(text); return !!(o && typeof o === "object" && (o.code === 401 || o.code === "401")); } catch (e) { return false; }
+  }
+  
+
+
+  function altRetryToken(providerId, oauth) {
+    const src = PLAN_SOURCES[String(providerId || "")];
+    if (!src || altPreferredFams.has(src.fam)) return null;
+    const alt = planTokenOf(providerId, true);
+    return alt && alt !== oauth ? alt : null;
+  }
+  function rememberAltToken(providerId) {
+    const src = PLAN_SOURCES[String(providerId || "")];
+    if (src) altPreferredFams.add(src.fam);
+  }
+  
+
+  async function planGLrTokenOf(providerId, externalSignal, out) {
+    const outcome = await (externalSignal ? planGLrTokenOfSolo(providerId, externalSignal)
+      : sharedInflight(glrInflight, "glr|" + providerId, () => planGLrTokenOfSolo(providerId, null)));
+    if (out) out.fail = outcome && outcome.state === "failed" ? outcome.info : null;
+    return outcome && outcome.state === "ok" ? outcome.token : null;
   }
   async function planGLrTokenOfSolo(providerId, externalSignal) {
     const src = PLAN_SOURCES[String(providerId || "")];
     
 
 
-    if (!src || src.fam !== "bigmodel" || src.teamPat || !credentialsPath || !decryptValue) return null;
+    if (!src || src.fam !== "bigmodel" || src.teamPat) return null;   
+    return glrExchangeRun(providerId, externalSignal);
+  }
+  
+
+
+  async function glrExchangeRun(providerId, externalSignal) {
+    if (!credentialsPath || !decryptValue) return glrFail("config");
     const oauth = planTokenOf(providerId);
-    if (!oauth) return null;
+    if (!oauth) return glrFail("token");
+     
     let raw = null;
-    try { raw = JSON.parse(fs.readFileSync(credentialsPath, "utf8")); } catch (e) { return null; }
-    if (!raw || typeof raw !== "object") return null;
-    const locKey = Object.keys(raw).find((k) => {
-      const p = parseProjectLocationKeyName(k);
-      return !!p && p.family === "bigmodel" && p.team === null && p.usageScene === 1;
-    });
-    if (!locKey) return null;
+    try { raw = JSON.parse(fs.readFileSync(credentialsPath, "utf8")); } catch (e) { return glrFail("token"); }
+    if (!raw || typeof raw !== "object") return glrFail("token");
     
 
-    const fp = createHash("sha256").update(oauth + "|" + locKey + "|" + String(raw[locKey] || "")).digest("hex");
-    if (glrMemo.fp === fp && Date.now() - glrMemo.at < GLR_MEMO_TTL_MS) return glrMemo.token || null;
+    const skipTags = Object.create(null);
+    let locKey = null;
+    for (const k of Object.keys(raw)) {
+      const p = parseProjectLocationKeyName(k);
+      if (!p) {
+        if (k.indexOf("project-key-location:") === 0) skipTags[projectLocationKeySkipTag(k)] = 1;
+        continue;
+      }
+      if (p.family !== "bigmodel") skipTags["filter:family"] = 1;
+      else if (p.team !== null) skipTags["filter:team"] = 1;
+      else if (p.usageScene !== 1) skipTags["filter:scene"] = 1;
+      else { locKey = k; break; }
+    }
+    if (!locKey) {
+      const tags = Object.keys(skipTags).sort();
+      return glrFail("location", "(" + (tags.length ? "skipped=" + tags.join(",") : "none") + ")");
+    }
+    
+
+    let fp = createHash("sha256").update(oauth + "|" + locKey + "|" + String(raw[locKey] || "")).digest("hex");
+    if (glrMemo.fp === fp && Date.now() - glrMemo.at < GLR_MEMO_TTL_MS && glrMemo.token) return { state: "ok", token: glrMemo.token };
+    const env = typeof raw[locKey] === "string" ? raw[locKey] : "";
+    if (!env) return glrFail("location_envelope");
+    let val = null;
+    try { val = decryptValue(env); } catch (e) { return glrFail("location_decrypt"); }
+    if (typeof val !== "string" || val.indexOf("enc:") === 0) return glrFail("location_decrypt");
     let loc = null;
-    try {
-      const env = typeof raw[locKey] === "string" ? raw[locKey] : "";
-      if (!env) return null;
-      let val = decryptValue(env);
-      if (typeof val !== "string" || val.indexOf("enc:") === 0) return null;
-      loc = JSON.parse(val);
-    } catch (e) { return null; }
-    if (!loc || typeof loc !== "object") return null;
+    try { loc = JSON.parse(val); } catch (e) { return glrFail("location_shape"); }
+    if (!loc || typeof loc !== "object") return glrFail("location_shape");
     const organizationId = typeof loc.organizationId === "string" ? loc.organizationId.trim() : "";
     const projectId = typeof loc.projectId === "string" ? loc.projectId.trim() : "";
     const apiKeyId = typeof loc.apiKeyId === "string" ? loc.apiKeyId.trim() : "";
-    if (!organizationId || !projectId || !apiKeyId) return null;
+    if (!organizationId || !projectId || !apiKeyId) return glrFail("location_fields");
     const origin = parseProjectLocationKeyName(locKey).origin;
     const body = { clientType: "zcode" };
     if (hostVersion) body.clientVersion = hostVersion;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), GLR_EXCHANGE_TIMEOUT_MS);
-    if (timer && typeof timer.unref === "function") timer.unref();   
-    const onAbort = () => ctl.abort();
-    if (externalSignal && typeof externalSignal.addEventListener === "function") externalSignal.addEventListener("abort", onAbort, { once: true });
-    try {
-      const res = await fetchImpl(glrExchangeUrl(origin, { organizationId: organizationId, projectId: projectId, apiKeyId: apiKeyId }), {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + oauth, "Content-Type": "application/json", "User-Agent": "ZCode" },
-        body: JSON.stringify(body), signal: ctl.signal, redirect: "error",
-      });
-      if (!res || !res.ok) { dropBody(res); return null; }   
-      let text = "";
-      try { text = await readEnhanceBody(res); } catch (e) { return null; }
-      if (text.length > 65536) return null;
-      const parsed = parseGlrExchangePayload(text);
-      if (!parsed) return null;
-      glrMemo.fp = fp; glrMemo.token = parsed.token; glrMemo.at = Date.now();
-      return parsed.token;
-    } catch (e) {
-      return null;
-    } finally {
-      clearTimeout(timer);
-      if (externalSignal && typeof externalSignal.removeEventListener === "function") externalSignal.removeEventListener("abort", onAbort);
+     
+    const exchange = async (token) => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), GLR_EXCHANGE_TIMEOUT_MS);
+      if (timer && typeof timer.unref === "function") timer.unref();   
+      const onAbort = () => ctl.abort();
+      if (externalSignal && typeof externalSignal.addEventListener === "function") externalSignal.addEventListener("abort", onAbort, { once: true });
+      try {
+        const res = await fetchImpl(glrExchangeUrl(origin, { organizationId: organizationId, projectId: projectId, apiKeyId: apiKeyId }), {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": "ZCode" },
+          body: JSON.stringify(body), signal: ctl.signal, redirect: "error",
+        });
+        if (!res || !res.ok) {   
+          dropBody(res);
+          const status = res ? res.status : 0;
+          return status === 401 || status === 403 ? { state: "rejected", status: status } : glrFail("http", "", status);
+        }
+        let text = "";
+        try { text = await readEnhanceBody(res); } catch (e) { return glrFail("body"); }
+        if (text.length > 65536) return glrFail("body");
+        if (tokenRejected(res.status, text)) return { state: "rejected", status: res.status };
+        const parsed = parseGlrExchangePayload(text);
+        if (!parsed) return glrFail("shape");
+        return { state: "ok", token: parsed.token };
+      } catch (e) {
+         
+        if (externalSignal && externalSignal.aborted) return { state: "cancelled" };
+        return glrFail("network");
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal && typeof externalSignal.removeEventListener === "function") externalSignal.removeEventListener("abort", onAbort);
+      }
+    };
+    let outcome = await exchange(oauth);
+    if (outcome.state === "rejected") {
+      
+
+      if (externalSignal && externalSignal.aborted) return { state: "cancelled" };
+       
+      const alt = altRetryToken(providerId, oauth);
+      if (alt) {
+        outcome = await exchange(alt);
+        if (outcome.state === "ok") {
+          rememberAltToken(providerId);
+          fp = createHash("sha256").update(alt + "|" + locKey + "|" + env).digest("hex");   
+        }
+      }
     }
+    if (outcome.state === "ok") {
+      glrMemo.fp = fp; glrMemo.token = outcome.token; glrMemo.at = Date.now();
+      return outcome;
+    }
+     
+    if (outcome.state === "rejected") return glrFail("token_rejected", "", outcome.status === 200 ? 401 : outcome.status);
+    return outcome;   
   }
   
 
@@ -1416,6 +1533,10 @@ function createModelPuller(opts) {
   function teamPatFail(fail, status) {   
     log("team pat exchange failed: " + fail + (status ? " http " + status : ""));
     return teamPatResult("", fail, status);
+  }
+  function teamPatAltResult(result, providerId) {   
+    if (result && result.pat) rememberAltToken(providerId);
+    return result;
   }
   function bigmodelTeamSelection() {
     let set = null;
@@ -1445,11 +1566,12 @@ function createModelPuller(opts) {
     return externalSignal ? planTeamPatOfSolo(providerId, externalSignal)
       : sharedInflight(teamInflight, "team|" + providerId, () => planTeamPatOfSolo(providerId, null));
   }
-  async function planTeamPatOfSolo(providerId, externalSignal) {
+  async function planTeamPatOfSolo(providerId, externalSignal, altToken) {
     if (externalSignal && externalSignal.aborted) return teamPatResult("", "cancelled", 0);   
     const src = PLAN_SOURCES[String(providerId || "")];
     if (!src || src.fam !== "bigmodel" || !src.teamPat || !credentialsPath || !decryptValue) return teamPatFail("token");
-    const oauth = planTokenOf(providerId);
+     
+    const oauth = altToken || planTokenOf(providerId);
     if (!oauth) return teamPatFail("token");
     const sel = bigmodelTeamSelection();
     if (!sel) return teamPatFail("selection");
@@ -1466,8 +1588,20 @@ function createModelPuller(opts) {
     try {
       const infoRes = await fetchImpl(BIGMODEL_BIZ_ORIGIN + "/api/biz/customer/getCustomerInfo",
         { headers: { "authorization": oauth, "User-Agent": "ZCode" }, signal: ctl.signal, redirect: "error" });
-      if (!infoRes || !infoRes.ok) { dropBody(infoRes); return teamPatFail("customer_http", infoRes ? infoRes.status : 0); }
+      
+
+      if (!infoRes || !infoRes.ok) {
+        dropBody(infoRes);
+        const status = infoRes ? infoRes.status : 0;
+        const alt = !altToken && (status === 401 || status === 403) ? altRetryToken(providerId, oauth) : null;
+        if (alt) return teamPatAltResult(await planTeamPatOfSolo(providerId, externalSignal, alt), providerId);
+        return teamPatFail("customer_http", status);
+      }
       const infoText = await readEnhanceBody(infoRes);
+      if (!altToken && tokenRejected(infoRes.status, infoText)) {
+        const alt = altRetryToken(providerId, oauth);
+        if (alt) return teamPatAltResult(await planTeamPatOfSolo(providerId, externalSignal, alt), providerId);
+      }
       if (infoText.length > 262144) return teamPatFail("customer_shape");
       let info = null;
       try { info = JSON.parse(infoText); } catch (e) { return teamPatFail("customer_shape"); }
@@ -2458,6 +2592,7 @@ function createModelPuller(opts) {
 
 
 
+        const glrOut = {};   
         if (planSrc.teamPat) {
           const team = await planTeamPatOf(providerId, external);
           apiKey = team.pat; teamFail = team.fail; teamStatus = team.status;
@@ -2467,14 +2602,14 @@ function createModelPuller(opts) {
             apiKey = zcodeSession.token;
           } else {
             const entryKey = planEntryKeyOf(providerId);
-            apiKey = entryKey || (await planGLrTokenOf(providerId, external));
+            apiKey = entryKey || (await planGLrTokenOf(providerId, external, glrOut));
             if (apiKey) {
               baseUrl = String((PLAN_SOURCES[String(providerId)] || {}).baseUrl || baseUrl).trim().replace(/\/+$/, "");
               log("enhance zcode session cred unavailable; riding table route with " + (entryKey ? "v2 entry key" : "GLr token"));
             }
           }
         } else {
-          apiKey = planEntryKeyOf(providerId) || (await planGLrTokenOf(providerId, external));
+          apiKey = planEntryKeyOf(providerId) || (await planGLrTokenOf(providerId, external, glrOut));
         }
         if (!apiKey) {
           if (external && external.aborted) return { ok: false, kind: "cancelled", error: "cancelled" };
@@ -2486,7 +2621,17 @@ function createModelPuller(opts) {
             if (teamStatus) failed.status = teamStatus;
             return failed;
           }
-          return { ok: false, kind: "plan_auth", error: "plan conversation key unavailable" };
+          
+
+
+
+
+          const failed = { ok: false, kind: "plan_auth", error: "plan conversation key unavailable" };
+          if (glrOut.fail) {
+            failed.reason = glrOut.fail.fail;
+            if (glrOut.fail.status) failed.status = glrOut.fail.status;
+          }
+          return failed;
         }
       } else {
          

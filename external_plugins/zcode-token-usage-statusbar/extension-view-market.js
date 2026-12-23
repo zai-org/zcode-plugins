@@ -360,9 +360,6 @@
     .pane-head.pad-narrow { padding-left: 10px; padding-right: 10px; }
     .statusbar.pad-narrow { padding-left: 10px; padding-right: 10px; gap: 8px; }
     .breadth.breadth-narrow { width: 45px; }
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; animation: none !important; }
-    }
   </style>
 </head>
 <body>

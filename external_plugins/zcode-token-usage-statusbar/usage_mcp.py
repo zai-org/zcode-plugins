@@ -184,6 +184,23 @@ def _overlay_running():
 # 互判接班者互杀）。任何失败只写 stderr。
 _MCP_PEER_PATH_RE = re.compile(r"zcode-token-usage-statusbar\S*usage_mcp\.py")
 _MCP_WATCH_INTERVAL = 5.0
+# 守卫的前提在按会话起 MCP 的宿主上不成立（2026-12-19 实证，宿主 4.2.1）：每个已加载会话各有一套 stdio MCP，
+# 全部挂在同一个 zcode-cli 父进程下，会话卸载时由宿主自己关闭（引擎日志里连接数≈关闭数）。这时「同父的同辈」
+# 是别的会话正在用的实例——两层守卫照跑的话，谁后启动谁把其它会话的实例 SIGTERM 掉，那些会话的工具调用
+# 随之断线（引擎日志 mcp.server.connection_lost：signal=SIGTERM、stderr 带「mcp takeover」；本机每天 2–11 次，
+# 删掉重复注册之后照样有）。ZCode ≥ 4.2.1 起整段守卫不再执行；环境里没有 ZCODE_APP_VERSION 的启动方
+# （例如 WorkBuddy）与更早的宿主保持原守卫——那边没有逐项核实过宿主会不会自己收旧实例。
+_MCP_SESSION_HOST_MIN = (4, 2, 1)
+
+
+def _host_manages_mcp_lifecycle(environ=None):
+    """宿主是否自己按会话管理 MCP 进程（见 _MCP_SESSION_HOST_MIN 上方注释）。
+    只认 ZCODE_APP_VERSION 的「主.次.修订」数字前缀（允许后缀），按数值比较；认不出一律 False（保持原守卫）。"""
+    env = os.environ if environ is None else environ
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)", str(env.get("ZCODE_APP_VERSION") or "").strip())
+    if not m:
+        return False
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))) >= _MCP_SESSION_HOST_MIN
 
 
 def _mcp_lock_path():
@@ -375,6 +392,8 @@ def enforce_single_instance():
     try:
         if os.getppid() <= 1:
             return
+        if _host_manages_mcp_lifecycle():
+            return   # 按会话起 MCP 的宿主：同父同辈是别的会话正在用的实例——不收、不写锁、不起看护
         _terminate_same_parent_peers()
         _write_lock(_mcp_lock_path())
         threading.Thread(target=_watch_supersession, daemon=True,
@@ -512,9 +531,25 @@ def main():
                     reply_error(req_id, -32602, "arguments must be an object")
                 continue
             try:
-                text = tool_token_usage(**args)
+                # 忙锁短退避重试（zusage.retry_on_busy）：宿主写入时的瞬时占用不该让一次查询失败。
+                # 热文件分批部署时 zusage 可能还没带上这个入口，届时退回直接查询。
+                retry = getattr(zusage, "retry_on_busy", None)
+                text = retry(lambda: tool_token_usage(**args)) if callable(retry) else tool_token_usage(**args)
                 reply(req_id, {"content": [{"type": "text", "text": text}], "isError": False})
             except Exception as e:  # noqa: BLE001
+                is_busy = getattr(zusage, "_is_busy_error", None)
+                if callable(is_busy) and is_busy(e):
+                    # 重试后仍忙：忙锁不是库结构漂移——不附下面的「升级改了库结构」提示，
+                    # 也不把 SQLite 原话（database is locked）回给模型
+                    reply(
+                        req_id,
+                        {"content": [{"type": "text",
+                                      "text": L("本地用量库暂时被宿主占用（正在写入），不是库损坏或结构变更；稍等几秒重试即可。",
+                                                 "The local usage database is temporarily busy (the host is writing); "
+                                                 "it is not corrupted or schema-changed. Retry in a few seconds.")}],
+                         "isError": True},
+                    )
+                    continue
                 hint = ""
                 if isinstance(e, sqlite3.OperationalError):
                     # 库结构漂移（宿主升级改列/表）给出可行动提示，与 zusage.py CLI 同款；

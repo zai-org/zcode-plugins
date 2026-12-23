@@ -2462,6 +2462,31 @@ def doctor(runtime, pi):
                         waiting = len([name for name in os.listdir(ready) if name.endswith(".json")]) if ready.is_dir() else 0
                         add("OK", "主进程业务域", f"监督核在运行（PID {pid}）；{len(idle)} 组全部在用"
                             + (f"；{waiting} 份就绪清单待核对（窗口全部隐藏或热更关闭时监督核不核对）" if waiting else ""))
+                    # 渲染层挂载核验（issue #1010）：注入文本在位 ≠ 送码真的成功过。diag-<n>.json 的内容
+                    # 取自渲染端 __zusageDiag，只有注入脚本在渲染层真实执行过才写得出；本会话（监督核
+                    # startedAt 之后）一份都没有时，injectOverlay 的送码链路大概率没走通。
+                    # 已知盲区照说：窗口自启动起一直隐藏时 diag 不落盘属正常（收集按可见窗口跳过），
+                    # 所以只标 WARN 不标 FAIL，动作里先排除这一种。
+                    if facts.get("injected"):
+                        started = identity.get("startedAt")
+                        started = started if isinstance(started, (int, float)) and not isinstance(started, bool) else 0
+                        newest, newest_mtime = None, -1.0
+                        for diag_file in runtime.glob("diag-*.json"):
+                            try:
+                                diag_mtime = diag_file.stat().st_mtime
+                            except OSError:
+                                continue
+                            if diag_mtime > newest_mtime:
+                                newest, newest_mtime = diag_file.name, diag_mtime
+                        if newest is not None and newest_mtime * 1000 >= started:
+                            add("OK", "渲染层挂载", f"本会话已写入 {newest}（注入脚本在渲染层执行过的直接证据）")
+                        else:
+                            detail = ("运行目录里没有 diag-*.json" if newest is None else
+                                      f"最近的 {newest} 停留在上一会话（{time.strftime('%Y-%m-%d %H:%M', time.localtime(newest_mtime))}）")
+                            add("WARN", "渲染层挂载", detail
+                                + "；本会话没有「注入脚本已在渲染层执行」的证据，状态条可能没挂载",
+                                "把 ZCode 窗口保持显示约 10 秒后重跑本命令；状态条仍不显示时完全退出重开，"
+                                "仍未恢复请带主进程控制台日志反馈（注入失败会落日志并自动重试）", rank=2)
         # 开发部署备份积压（zusage-doctor.md（git 历史） 检查项「开发部署备份」）：中性行，不计统计、
         # 不进建议动作；只有开发机会装着仓库检出的机器才有 deploy_hot.py，普通 Release 安装没有
         backups = _doctor_dev_backups(runtime)

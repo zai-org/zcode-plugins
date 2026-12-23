@@ -2750,6 +2750,11 @@ function createPetLibrary(deps) {
     });
   }
   function verifyAssetsWithHead(entry, assets, manifestObj, head) {
+    
+
+
+
+    if (entry.provider === "awesome-codex-pet") manifestObj = petNormalizeManifestKeys(manifestObj);
     const mout = validatePetManifest(manifestObj, { width: head.width, height: head.height }, { allowLegacyV2: entry.provider === "local", allowIdNormalize: entry.provider === "local" });
     if (mout.legacyV2Normalized && entry.warnings.indexOf("legacy_v2_normalized") < 0) entry.warnings.push("legacy_v2_normalized");
     if (mout.idNormalized && entry.warnings.indexOf("id_normalized") < 0) entry.warnings.push("id_normalized");

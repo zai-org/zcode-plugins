@@ -211,6 +211,7 @@
   try {
     document.querySelectorAll(".zusage-root,.zusage-tip-root,.zusage-exc,.zusage-rate-tip,.zusage-quota-tip,.zu-quota,.zu-git,.zu-tsb,.zu-compact-btn,.zu-ac-info,.zu-ac-hint,.zu-compact-dlg,.zu-ctx-bkd-tok,.zu-trace-panel,.zu-rot-pk-dlg,.zu-qd-dlg,.zu-ud-dlg,.zu-qd-entry,.zu-qd-entries,.zu-arc-logdlg,#zu-qd-style,#zu-ud-style,#zu-ah-panel,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-sub,.zu-pet3-dlg,.zu-pet3-chat,style.zu-pet3-chat-style,.zusage-git-tip,.zusage-panel,.zu-mp-host,.zu-mp-ov,[data-zusage-deterministic],[data-zusage-loading-status],.zu-more-panel,.zu-subrate,.zu-wfrun,.zu-substat,.zu-enhance,.zu-sysm,.zusage-sysmon-tip,.zusage-upd-note-tip,.zu-pico-ov,#zu-pico-style,.zu-smooth-caret,style.zu-caret-style,.zu-ghost-overlay,style.zu-suggest-style,.zu-mascot-stage,style.zu-mascot-style,.zu-settings-backdrop").forEach(function (el) { el.remove(); });
   } catch (e) { }
+  try { document.querySelectorAll(".zu-theme-cfg").forEach(function (el) { el.remove(); }); } catch (e) { }  
    
   try { document.querySelectorAll(".zu-rc-root,.zu-rc-tip,.zu-rc-menu,.zu-patch-style,.zu-perf-style").forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); }); } catch (e) { }
   
@@ -241,7 +242,7 @@
 
    
   var LS = { show: "zusage3.show", devKeepTip: "zusage3.devKeepTip", ctxOv: "zusage3.ctxOv", lang: "zusage3.lang", cnNum: "zusage3.cnNum", sec: "zusage3.sec", rstCdh: "zusage3.rstCdh", projPath: "zusage3.projPath", hudMode: "zusage3.hudMode", hudLive: "zusage3.hudLive", theme: "zusage3.theme", ctxEnh: "zusage3.ctxEnh", ctxBkd: "zusage3.ctxBkd", cmdkW: "zusage3.cmdkW", cmpAnn: "zusage3.cmpAnn", updSeen: "zusage3.updSeen", forceKmb: "zusage3.forceKmb", ctxCpt: "zusage3.ctxCpt", cost: "zusage3.cost", density: "zusage3.density", barJust: "zusage3.barJust", barOrder: "zusage3.barOrder", barPriority: "zusage3.barPriority", autoCompact: "zusage3.autoCompact", tipClick: "zusage3.tipClick", tipHoverMs: "zusage3.tipHoverMs", quotaRemain: "zusage3.quotaRemain", sysmonCfg: "zusage3.sysmonCfg",
-    quotaDisplay: "zusage3.quotaDisplay", quotaFloatStyle: "zusage3.quotaFloatStyle", quotaFloatSource: "zusage3.quotaFloatSource", quotaFloatOffset: "zusage3.quotaFloatOffset", taskBgBadge: "zusage3.taskBgBadge", projRunSpin: "zusage3.projRunSpin", sessRunSpin: "zusage3.sessRunSpin", smoothCaret: "zusage3.smoothCaret", mascotEnabled: "zusage3.mascotEnabled", mascotMode: "zusage3.mascotMode", mascotRoster: "zusage3.mascotRoster", mascotHabitat: "zusage3.mascotHabitat", mascotHabIdx: "zusage3.mascotHabIdx", mascotHabDrag: "zusage3.mascotHabDrag", qAutorun: "zusage3.qAutorun", featureEnabled: "zusage3.featureEnabled",
+    quotaDisplay: "zusage3.quotaDisplay", quotaFloatStyle: "zusage3.quotaFloatStyle", quotaFloatSource: "zusage3.quotaFloatSource", quotaFloatOffset: "zusage3.quotaFloatOffset", quotaBarOn: "zusage3.quotaBarOn", quotaPinnedSources: "zusage3.quotaPinnedSources", quotaLabelStyle: "zusage3.quotaLabelStyle", quotaMaxVisible: "zusage3.quotaMaxVisible", taskBgBadge: "zusage3.taskBgBadge", projRunSpin: "zusage3.projRunSpin", sessRunSpin: "zusage3.sessRunSpin", smoothCaret: "zusage3.smoothCaret", mascotEnabled: "zusage3.mascotEnabled", mascotMode: "zusage3.mascotMode", mascotRoster: "zusage3.mascotRoster", mascotHabitat: "zusage3.mascotHabitat", mascotHabIdx: "zusage3.mascotHabIdx", mascotHabDrag: "zusage3.mascotHabDrag", qAutorun: "zusage3.qAutorun", featureEnabled: "zusage3.featureEnabled",
     
 
     csLayout: "zusage3.csLayout", csDivider: "zusage3.csDivider", csPillMode: "zusage3.csPillMode",
@@ -253,22 +254,26 @@
     csMergeSpeed: "zusage3.csMergeSpeed",
      
     csNativeHide: "zusage3.csNativeHide" };
-   
-  var ZU_BAR_KEYS = ["speed", "turn", "win", "today", "proj", "tools", "sub", "sysmon"];
+  
+
+
+
+  var ZU_BAR_KEYS = ["speed", "turn", "win", "today", "proj", "tools", "sub", "sysmon", "quota"];
   
 
 
 
   var ZU_BAR_PRIORITY_DEFAULT = {
     speed: "high", turn: "high", win: "normal", today: "normal",
-    proj: "normal", tools: "low", sub: "low", sysmon: "low"
+    proj: "normal", tools: "low", sub: "low", sysmon: "low", quota: "normal"
   };
    
   var ZU_BAR_TITLES = {
     speed: ["生成速度", "Generation speed"], turn: ["本轮", "Current turn"],
     win: ["会话累计", "Session total"], today: ["今日合计", "Today's total"],
     proj: ["项目累计", "Project total"], tools: ["工具调用", "Tool calls"],
-    sub: ["子代理", "Sub-agents"], sysmon: ["系统状态", "System status"]
+    sub: ["子代理", "Sub-agents"], sysmon: ["系统状态", "System status"],
+    quota: ["套餐额度", "Plan quota"]
   };
   function zuBarOrderNormalize(raw) {
     var seen = Object.create(null), result = [];
@@ -328,6 +333,201 @@
         (ranks[p[key]] === undefined ? 1 : ranks[p[key]]);
       return { key: key, i: i, rank: rank };
     }).sort(function (a, b) { return b.rank - a.rank || b.i - a.i; });
+  }
+
+  
+
+
+
+
+  var ZU_QUOTA_SOURCE_RE = /^[a-z0-9-]+(?::[\s\S]{1,160})?$/;
+  var ZU_QUOTA_SOURCE_MAX = 16;   
+  function zuQuotaDisplayNormalize(v) { return v === "floating" ? v : "inline"; }   
+  function zuQuotaLabelStyleNormalize(v) { return v === "name" || v === "hidden" ? v : "auto"; }
+  function zuQuotaMaxVisibleNormalize(v) { return v === "1" || v === "2" || v === "3" || v === "all" ? v : "auto"; }
+  function zuQuotaSourceIdValid(id) {   
+    return typeof id === "string" && id.length > 0 && id.length <= 256 && !/[\x00-\x1f\x7f]/.test(id) && ZU_QUOTA_SOURCE_RE.test(id);
+  }
+   
+  function zuQuotaSourceListNormalize(raw) {
+    if (!Array.isArray(raw)) return null;
+    var out = [];
+    for (var i = 0; i < raw.length && out.length < ZU_QUOTA_SOURCE_MAX; i++) {
+      if (zuQuotaSourceIdValid(raw[i]) && out.indexOf(raw[i]) < 0) out.push(raw[i]);
+    }
+    return out;
+  }
+  
+
+
+  function zuQuotaPinListCommit(raw) {
+    if (!Array.isArray(raw)) return null;
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      if (zuQuotaSourceIdValid(raw[i]) && out.indexOf(raw[i]) < 0) out.push(raw[i]);
+    }
+    return out.length > ZU_QUOTA_SOURCE_MAX ? null : out;
+  }
+  
+
+
+
+
+  function zuQuotaActiveMode(barOn, pinned) {
+    return barOn && Array.isArray(pinned) && pinned.length ? "pinned-only" : "current";
+  }
+  
+
+  function zuQuotaResolveIds(mode, currentId, pinned) {
+    var list = zuQuotaSourceListNormalize(pinned) || [];
+    var cur = typeof currentId === "string" && currentId.length > 0 && currentId.length <= 256 && !/[\x00-\x1f\x7f]/.test(currentId) ? currentId : "";
+    if (mode !== "pinned-only") return cur ? [cur] : [];
+    return list.slice(0);
+  }
+   
+  function zuQuotaPinnedSubset(mode, pinned) {
+    if (mode !== "pinned-only") return [];
+    return zuQuotaSourceListNormalize(pinned) || [];
+  }
+   
+  function zuQuotaSubSignature(ids) { return JSON.stringify(Array.from(new Set(ids)).sort()); }
+   
+  function zuQuotaLegacyFixedId(ids) {
+    var sorted = Array.from(new Set(ids)).sort();
+    return sorted.length ? sorted[0] : "";
+  }
+  
+
+
+
+  function zuQuotaFoldOrder(count, maxVisible, labelStyle) {
+    var n = Math.max(0, count | 0);
+    if (!n) return [];
+    var cap = (maxVisible === "1" || maxVisible === "2" || maxVisible === "3") ? parseInt(maxVisible, 10) : n;
+    var styles = labelStyle === "name" ? ["name"] : labelStyle === "hidden" ? ["icon"] : ["name", "short", "icon"];
+    var out = [];
+    for (var visible = Math.min(n, cap); visible >= 1; visible--) {
+      for (var s = 0; s < styles.length; s++) out.push("v" + visible + ":" + styles[s]);
+    }
+    out.push("more");
+    return out;
+  }
+  function zuQuotaFoldParse(key) {   
+    var m = /^v(\d+):([a-z]+)$/.exec(String(key || ""));
+    return m ? { visible: parseInt(m[1], 10), style: m[2] } : null;
+  }
+  
+
+  function zuQuotaAliasOf(id, name, dupFamily) {
+    var label = String(name || "").replace(/^\s+/, ""), out = "", i, w, n;
+    for (i = 0, n = 0; i < label.length && n < 2; i += w) {
+      w = zuQuotaIsPair(label, i) ? 2 : 1;
+      if (/\S/.test(label[i])) { out += label.slice(i, i + w); n++; }
+    }
+    if (dupFamily) {
+      var tail = String(id || "").slice(String(id || "").indexOf(":") + 1).replace(/[^A-Za-z0-9]/g, "");
+      if (tail) out += tail[0].toUpperCase();
+    }
+    return out || "•";
+  }
+  
+
+
+
+
+  var ZU_QUOTA_NAME_MAX = 48;
+  function zuQuotaIsPair(s, i) {
+    var c = s.charCodeAt(i), d = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+    return c >= 0xd800 && c <= 0xdbff && d >= 0xdc00 && d <= 0xdfff;
+  }
+  function zuQuotaCut(s, end) { return end > 0 && end < s.length && zuQuotaIsPair(s, end - 1) ? end - 1 : end; }
+  function zuQuotaDisplayName(raw) {
+    var s = String(raw == null ? "" : raw);
+    if (s.length <= ZU_QUOTA_NAME_MAX) return s;
+    var c = s.lastIndexOf(" · ");
+    if (c < 0) return s.slice(0, zuQuotaCut(s, ZU_QUOTA_NAME_MAX - 1)) + "…";
+    var tail = s.slice(c + 3), tailMax = ZU_QUOTA_NAME_MAX - 9;
+    if (tail.length > tailMax) { var from = tail.length - (tailMax - 1); if (zuQuotaIsPair(tail, from - 1)) from++; tail = "…" + tail.slice(from); }
+    var headMax = Math.max(6, ZU_QUOTA_NAME_MAX - tail.length - 3);
+    return s.slice(0, zuQuotaCut(s, headMax - 1)) + "… · " + tail;
+  }
+  function zuQuotaShortBase(name) {   
+    var parts = String(name || "").split("·"), s = parts[0].replace(/\s+$/, "");
+    if (!s.trim() && parts.length > 1) s = parts.slice(1).join("·").replace(/^\s+/, "");   
+    var sp = s.indexOf(" ");
+    if (sp > 0) return s.slice(0, sp);
+    if (!/[\u4e00-\u9fff]/.test(s)) return s;
+    return s.slice(0, zuQuotaIsPair(s, 1) ? 3 : 2);
+  }
+  function zuQuotaBadgeBase(name) {   
+    var label = String(name || "").replace(/^\s+/, ""), out = "", i, w, n;
+    for (i = 0, n = 0; i < label.length && n < 2; i += w) {
+      w = zuQuotaIsPair(label, i) ? 2 : 1;
+      if (/\S/.test(label[i])) { out += label.slice(i, i + w); n++; }
+    }
+    return out || "•";
+  }
+  
+
+
+
+  
+
+
+
+  function zuQuotaIdCompare(a, b) {
+    a = String(a); b = String(b);
+    var i = 0, j = 0, ca, cb, ma, mb, na, nb;
+    while (i < a.length && j < b.length) {
+      ca = a.charCodeAt(i) >= 48 && a.charCodeAt(i) <= 57;
+      cb = b.charCodeAt(j) >= 48 && b.charCodeAt(j) <= 57;
+      if (ca && cb) {
+        ma = /^\d+/.exec(a.slice(i))[0]; mb = /^\d+/.exec(b.slice(j))[0];
+        na = ma.replace(/^0+/, "") || "0"; nb = mb.replace(/^0+/, "") || "0";
+        if (na.length !== nb.length) return na.length < nb.length ? -1 : 1;
+        if (na !== nb) return na < nb ? -1 : 1;
+        if (ma.length !== mb.length) return ma.length < mb.length ? -1 : 1;
+        i += ma.length; j += mb.length;
+      } else {
+        ca = a.charCodeAt(i); cb = b.charCodeAt(j);
+        if (ca !== cb) return ca < cb ? -1 : 1;
+        i++; j++;
+      }
+    }
+    return (a.length - i) - (b.length - j) || a.length - b.length;
+  }
+  function zuQuotaAliasTable(ids, names) {
+    
+
+    var shortOf = Object.create(null), badgeOf = Object.create(null), sGroups = Object.create(null), bGroups = Object.create(null), i, id, k;
+    for (i = 0; i < ids.length; i++) {
+      id = ids[i];
+      shortOf[id] = zuQuotaShortBase(names[id]);
+      badgeOf[id] = zuQuotaBadgeBase(shortOf[id]);
+      k = String(shortOf[id]).toLowerCase();
+      (sGroups[k] || (sGroups[k] = [])).push(id);
+      k = String(badgeOf[id]).toLowerCase();
+      (bGroups[k] || (bGroups[k] = [])).push(id);
+    }
+    function number(groups, out) {
+      for (k in groups) if (groups[k].length > 1) {
+        groups[k].slice().sort(zuQuotaIdCompare).forEach(function (sid, n) { out[sid] = out[sid] + (n + 1); });
+      }
+    }
+    function dedupe(out) {   
+      var used = Object.create(null), order = ids.slice().sort(zuQuotaIdCompare), n, low;
+      for (i = 0; i < order.length; i++) {
+        id = order[i]; low = String(out[id]).toLowerCase();
+        if (used[low]) {
+          n = 2;
+          do { out[id] = String(out[id]).replace(/\d+$/, "") + (n++); low = String(out[id]).toLowerCase(); } while (used[low]);
+        }
+        used[low] = true;
+      }
+    }
+    number(sGroups, shortOf); number(bGroups, badgeOf);
+    dedupe(shortOf); dedupe(badgeOf);
+    return { short: shortOf, badge: badgeOf };
   }
 
   
@@ -980,9 +1180,16 @@
 
     quotaRemain: 0,
     quotaDisplay: "inline",
+     
+    quotaBarOn: false,
     quotaFloatStyle: "battery",
-    quotaFloatSource: "",
     quotaFloatOffset: null,
+    
+
+
+    quotaPinnedSources: [],
+    quotaLabelStyle: "auto",
+    quotaMaxVisible: "auto",
      
     settingsSec: "display",
     
@@ -1045,8 +1252,8 @@
   function ls(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }
   var displayPrefsNotifyPending = false;
   function lsSet(k, v) {
-    try { localStorage.setItem(k, v); } catch (e) { return; }
-    if (typeof zuPlat === "undefined" || !zuPlat || !zuPlat.onDisplayPrefsChanged || displayPrefsNotifyPending) return;
+    try { localStorage.setItem(k, v); } catch (e) { return false; }
+    if (typeof zuPlat === "undefined" || !zuPlat || !zuPlat.onDisplayPrefsChanged || displayPrefsNotifyPending) return true;
     if (k !== LS.show && k !== LS.theme && k !== LS.barJust && k !== LS.lang && k !== LS.cnNum && k !== LS.forceKmb) return;
     
     displayPrefsNotifyPending = true;
@@ -1055,18 +1262,64 @@
       if (stale()) return;
       try { zuPlat.onDisplayPrefsChanged(); } catch (e) { FATAL.displayPrefsNotify = String(e); }
     });
+    return true;
   }
   function readQuotaFloatPrefs() {
-    state.quotaDisplay = ls(LS.quotaDisplay, "") === "floating" ? "floating" : "inline";
+    var disp = ls(LS.quotaDisplay, "inline");
+    if (disp === "statusbar") {   
+      state.quotaBarOn = true;
+      lsSet(LS.quotaBarOn, "1");
+      disp = "inline";
+      lsSet(LS.quotaDisplay, "inline");
+    }
+    state.quotaDisplay = zuQuotaDisplayNormalize(disp);
+    var barRaw = ls(LS.quotaBarOn, "");
+    if (barRaw === "1") state.quotaBarOn = true;
+    else if (barRaw === "0") state.quotaBarOn = false;
     var style = ls(LS.quotaFloatStyle, "");
     state.quotaFloatStyle = style === "bar" || style === "segments" ? style : "battery";
     var source = ls(LS.quotaFloatSource, "");
-    state.quotaFloatSource = source.length <= 256 && !/[\x00-\x1f\x7f]/.test(source) && /^[a-z0-9-]+(?::[\s\S]{1,160})?$/.test(source) ? source : "";
+    var legacySource = zuQuotaSourceIdValid(source) ? source : "";   
     state.quotaFloatOffset = null;
     try {
       var offset = JSON.parse(ls(LS.quotaFloatOffset, "null"));
       if (offset && Number.isFinite(offset.x) && Number.isFinite(offset.y)) state.quotaFloatOffset = { x: offset.x, y: offset.y };
     } catch (e) { }
+    var prefs = zuQuotaSourcePrefsFromStore(true, legacySource);
+    state.quotaPinnedSources = prefs.pinned;
+    state.quotaLabelStyle = prefs.labelStyle; state.quotaMaxVisible = prefs.maxVisible;
+     
+    if (prefs.fresh) lsSet(LS.quotaPinnedSources, JSON.stringify(prefs.pinned));
+  }
+  
+
+
+
+
+
+
+  function zuQuotaSourcePrefsFromStore(allowMigrate, legacySource) {
+    var rawPinned = ls(LS.quotaPinnedSources, null);
+    var legacy = typeof legacySource === "string" ? legacySource : "";
+     
+    if (!legacy && typeof ls === "function") {
+      var rawLegacy = ls(LS.quotaFloatSource, "");
+      legacy = typeof zuQuotaSourceIdValid === "function" && zuQuotaSourceIdValid(rawLegacy) ? rawLegacy : "";
+    }
+    var hasPinned = !(rawPinned === null || rawPinned === undefined);
+    var pinned = null;
+    if (hasPinned) {
+      try { pinned = zuQuotaSourceListNormalize(JSON.parse(rawPinned)); } catch (eP) { pinned = null; }
+      if (pinned === null) pinned = [];
+    }
+    if (!hasPinned && allowMigrate) pinned = legacy ? [legacy] : [];
+    if (pinned === null) pinned = [];
+    return { pinned: pinned, fresh: allowMigrate && !hasPinned && pinned.length > 0,
+      labelStyle: zuQuotaLabelStyleNormalize(ls(LS.quotaLabelStyle, "auto")),
+      maxVisible: zuQuotaMaxVisibleNormalize(ls(LS.quotaMaxVisible, "auto")) };
+  }
+  function persistQuotaSourcePrefs() {   
+    lsSet(LS.quotaPinnedSources, JSON.stringify(state.quotaPinnedSources));
   }
   function persistQuotaFloatOffset() { lsSet(LS.quotaFloatOffset, JSON.stringify(state.quotaFloatOffset)); }
   function quotaFloatSourceLabel(id, entry) {
@@ -1487,6 +1740,87 @@
   
 
 
+
+
+
+
+
+  var heavySticky = (typeof window !== "undefined" && window.__zusageHeavySticky) || {};
+  if (mobileMode) heavySticky = null;
+  var heavyRefMiss = {}, heavyRefPending = false;
+  var HEAVY_MISS_TTL_MS = 60000;    
+  if (heavySticky) {
+    try { window.__zusageHeavySticky = heavySticky; window.__zusageHeavyRef = 1; } catch (_) { }
+  }
+  function zuHeavyRef(d) {
+    if (!heavySticky || !d || typeof d !== "object") return;
+    var rows = [], i, row, ref, sid, cached, fresh = null, heard = null;
+    if (d.session && typeof d.session === "object") rows.push(d.session);
+    if (d.recent) for (i = 0; i < d.recent.length; i++) if (d.recent[i] && typeof d.recent[i] === "object") rows.push(d.recent[i]);
+    for (i = 0; i < rows.length; i++) {
+      row = rows[i];
+      sid = row.sid;
+      if (typeof sid !== "string" || !sid) continue;
+      ref = row.heavy_ref;
+      if (ref && typeof ref === "object" && typeof ref._ref === "string") {
+        delete row.heavy_ref;    
+        cached = heavySticky[sid];
+        if (ref._ref === "unchanged" && cached && cached.rev === ref.rev) {
+          row.sub = cached.sub;
+          row.agentUsage = cached.agentUsage;
+        } else {
+          
+
+          if (!fresh) fresh = [];
+          fresh.push(sid);
+          FATAL.heavyRef = { t: Date.now(), miss: sid };
+        }
+      } else if (typeof row.heavy_rev === "string" && row.heavy_rev &&
+                 (row.sub !== undefined || row.agentUsage !== undefined)) {
+        cached = heavySticky[sid];
+        if (!cached || cached.rev !== row.heavy_rev) {
+          if (!cached) {
+            var n = 0, k;
+            for (k in heavySticky) n++;
+             
+            if (n >= 128) {
+              heavySticky = {};
+              try { window.__zusageHeavySticky = heavySticky; } catch (_) { }
+            }
+          }
+          cached = heavySticky[sid] = { rev: row.heavy_rev };
+        }
+        cached.sub = row.sub;
+        cached.agentUsage = row.agentUsage;
+        if (heavyRefMiss[sid]) delete heavyRefMiss[sid];
+        if (!heard) heard = {};
+        heard[sid] = true;    
+      }
+    }
+    var pending = false, i2, missNow = Date.now();
+     
+    for (var key in heavyRefMiss) {
+      if (!(missNow - heavyRefMiss[key] < HEAVY_MISS_TTL_MS)) delete heavyRefMiss[key];
+    }
+    for (key in heavyRefMiss) { pending = true; break; }
+    if (!pending) heavyRefPending = false;    
+    if (fresh) {
+       
+      for (i2 = 0; i2 < fresh.length; i2++) {
+        if ((!heard || !heard[fresh[i2]]) && heavyRefMiss[fresh[i2]] === undefined) heavyRefMiss[fresh[i2]] = missNow;
+      }
+    }
+    pending = false;
+    for (key in heavyRefMiss) { pending = true; break; }
+    if (!pending) return;
+    if (!heavyRefPending) {
+      heavyRefPending = true;
+      if (typeof pluginRequest === "function") pluginRequest("need-full-snapshot", { field: "heavy", requestId: "zusage-" + MY_GEN + "-" + (++pluginRequestSeq) });
+    }
+  }
+  
+
+
   var lastSpeedDays = (typeof window !== "undefined" && window.__zusageSpdDaysSticky) || null;
   if (mobileMode) lastSpeedDays = null;
   
@@ -1682,6 +2016,7 @@
 
 
   function zuDesktopPrepareFrame(d) {
+    if (typeof zuHeavyRef === "function") zuHeavyRef(d);   
     if (typeof zuSnapRef === "function") zuSnapRef(d, false);   
     
 
@@ -2004,6 +2339,7 @@ var ZU_UI_ROOTS = [
   ".zu-tbr", ".zu-arch", ".zu-proj-run", ".zu-smooth-caret", ".zu-ghost-overlay", ".zu-mascot-stage",
   ".zu-ah-root"
 ];
+ZU_UI_ROOTS.push(".zu-theme-cfg");  
 function zuUiDecl() {
   var fams = ["color", "fs", "sp", "r", "sh", "dur", "z"];
   var out = "", i, k, fam, v, val;
@@ -2106,6 +2442,9 @@ var ZU_ICONS = {
    
   chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.7-3.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 12h.01M15 12h.01" stroke-width="2.5"/>',
   coffee: '<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M3 23h17M8 4c-2-2 2-2 0-4M13 4c-2-2 2-2 0-4"/>',
+  
+
+  redpacket: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 8.5q2.5 2.0312 5 2.793M15 11.293q2.5 -0.7617 5 -2.793"/><circle cx="12" cy="11.4" r="2.3"/>',
    
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   
@@ -2366,6 +2705,24 @@ function zuCsRoom(m) {
 
 
 
+
+
+
+
+
+function zuQuotaGroupRoom(m) {
+  if (!m || !isFinite(m.total) || m.total <= 0) return null;
+  var others = m.others || [], gap = isFinite(m.gap) && m.gap > 0 ? m.gap : 0, sum = 0, n = 0;
+  for (var i = 0; i < others.length; i++) if (others[i] > 0) { sum += others[i]; n++; }
+  var box = isFinite(m.box) && m.box > 0 ? m.box : 0, safe = isFinite(m.safe) ? m.safe : 4;
+  var avail = m.total - sum - gap * n - box - safe;
+  var minNeed = isFinite(m.minNeed) ? m.minNeed : 0, moreW = isFinite(m.moreW) ? m.moreW : 0;
+  if (!m.moreShown && moreW > 0 && avail < minNeed) avail -= (moreW + gap);
+  return avail > 0 ? Math.floor(avail) : 0;
+}
+
+
+
 function zuCsDividerVisible(mode, groupShown, wideFull) {
   var m = zuCsDividerNormalize(mode);
   if (m === "hide") return false;
@@ -2586,9 +2943,16 @@ function zuCsSideOf(key, nativeAfter, order) {
       var selection = instances[i].getQuotaSelection && instances[i].getQuotaSelection();
       if (selection) panes[instances[i].pid] = selection;
     }
-    var fixedSourceId = instances.length && state.quotaEnabled && state.quotaDisplay === "floating" ? state.quotaFloatSource : "";
-    var req = { panes: panes, fixedSourceId: fixedSourceId };
-    var sig = JSON.stringify(req);
+    
+
+
+
+
+
+    var pinned = instances.length && state.quotaEnabled
+      ? zuQuotaPinnedSubset(zuQuotaActiveMode(state.quotaBarOn, state.quotaPinnedSources), state.quotaPinnedSources) : [];
+    var req = { panes: panes, fixedSourceIds: pinned, fixedSourceId: zuQuotaLegacyFixedId(pinned) };
+    var sig = JSON.stringify(panes) + "|" + zuQuotaSubSignature(pinned);
     if (sig === quotaSelectionsSig) return;
     quotaSelectionsSig = sig;
     FATAL.quotaSelections = { time: new Date().toISOString(), panes: panes };
@@ -2699,7 +3063,7 @@ function zuCsSideOf(key, nativeAfter, order) {
   }
   function showRateTip(el) {
     if (stale() || !state.rateLine || (typeof supportsFeature === "function" && !supportsFeature("turnStatsLine")) || !isRateLine(el)) { hideRateTip(); return; }
-    rateTip.innerHTML = rateTipHTML();
+    zuHtmlSet(rateTip, rateTipHTML());   
     rateTip.style.display = "block";
     var r = el.getBoundingClientRect(), tw = rateTip.offsetWidth, th = rateTip.offsetHeight;
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -2776,6 +3140,10 @@ function zuCsSideOf(key, nativeAfter, order) {
         ".zusage-quota-tip .qt-cur{color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));font-weight:600}" +
         ".zusage-quota-tip .qt-warn{color:#f5b944}" +
         '.zusage-quota-tip .qt-note{margin-top:8px;padding-top:7px;border-top:1px solid var(--color-popover-border,var(--color-border,transparent));color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6));overflow-wrap:anywhere}</style>';
+      
+
+
+      if (d.mode && d.mode.kind === "group") return quotaGroupTipHTML(d, css);
     var rem = d.floating || state.quotaRemain === 1;
     if (d.mode.kind === "unavailable") {
       return css + '<div class="qt-h">' + esc(d.title) + '</div><div class="qt-note">' + esc(d.mode.aria) + "</div>";
@@ -2783,6 +3151,7 @@ function zuCsSideOf(key, nativeAfter, order) {
     
 
     var otherSourcesRow = function () {
+      if (d.item) return "";   
       if (!d.all || !d.all.sources || typeof d.all.sources !== "object") return "";
       var others = [];
       for (var sid in d.all.sources) {
@@ -2814,7 +3183,7 @@ function zuCsSideOf(key, nativeAfter, order) {
     var q = d.q || {};
     
 
-    if (q.modelUsage && q.modelUsage.v === 1 && d.mode && (d.mode.kind === "value" || d.mode.kind === "balance" || d.mode.kind === "quota") &&
+    if (!d.legacy && q.modelUsage && q.modelUsage.v === 1 && d.mode && (d.mode.kind === "value" || d.mode.kind === "balance" || d.mode.kind === "quota") &&
         typeof quotaModelUsageHTML === "function") {
       return quotaModelUsageHTML(d, el);
     }
@@ -2896,6 +3265,45 @@ function zuCsSideOf(key, nativeAfter, order) {
   }
   
 
+
+
+
+
+
+  function quotaGroupTipHTML(d, css) {
+    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+     
+    var gcss = '<style>.zusage-quota-tip .zu-qt-group{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:8px}' +
+      '.zusage-quota-tip .zu-qt-gitem{display:flex;align-items:center;gap:8px;min-width:0}' +
+      '.zusage-quota-tip .zu-qt-grefresh{flex:0 0 auto;font:inherit;cursor:pointer;background:none;border:0;padding:0 2px;color:inherit}' +
+      '.zusage-quota-tip .zu-qt-grefresh:disabled{opacity:.4;cursor:default}' +
+      '.zusage-quota-tip .zu-qt-gname{flex:0 1 auto;min-width:0;font:inherit;cursor:pointer;background:none;border:0;padding:0;color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));font-weight:600;text-align:left;overflow-wrap:anywhere}' +
+      '.zusage-quota-tip .zu-qt-gcur{font-weight:400;opacity:.8}' +
+      '.zusage-quota-tip .zu-qt-gshort{font-weight:400;opacity:.75}' +
+      '.zusage-quota-tip .zu-qt-gval{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap}' +
+      '.zusage-quota-tip .zu-qt-gdetail{margin:2px 0 4px 22px;padding:6px 0 0;border-top:1px solid var(--color-popover-border,var(--color-border,transparent))}' +
+      '.zusage-quota-tip .zu-qt-gdetail .qt-h{display:none}</style>';
+    var group = Array.isArray(d.group) ? d.group : [], rows = "", total = d.total || group.length, hidden = d.hidden || 0, firstHidden = "";
+    group.forEach(function (g) { if (!firstHidden && g.hidden) firstHidden = g.id; });
+    group.forEach(function (g) {
+      var open = !!d.open && d.open === g.id;
+      rows += '<div class="zu-qt-gitem" role="listitem"' + (g.id === firstHidden ? ' data-zusage-first-hidden="1"' : "") + '>' +
+        '<button type="button" class="zu-qt-grefresh" data-zusage-refresh="' + esc(g.id) + '" aria-label="' + esc(L("刷新 ", "Refresh ") + g.name) +
+          '"' + (g.refreshable ? "" : " disabled") + (g.busy ? ' aria-busy="true"' : "") + '>↻</button>' +
+        '<button type="button" class="zu-qt-gname" data-zusage-detail="' + esc(g.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+          (g.numbered && g.short ? '<span class="zu-qt-gshort">' + esc(g.short) + "</span> " : "") + esc(g.name) +
+        (g.current ? ' <span class="zu-qt-gcur">' + L("（当前）", " (current)") + "</span>" : "") + '</button>' +
+        '<span class="zu-qt-gval">' + (g.summary || "") + "</span></div>" +
+        (open && g.view ? '<div class="zu-qt-gdetail" data-zusage-gdetail="' + esc(g.id) + '">' +
+          quotaTipHTML(Object.assign({}, g.view, { legacy: true }), null) + "</div>" : "");
+    });
+    return (css || "") + gcss + '<div class="qt-h">' + L("套餐额度", "Plan quota") + " · " + L("共 " + total + " 项", total + " items") +
+      (hidden ? L("，已折叠 " + hidden + " 项", ", " + hidden + " folded") : "") + '</div><div class="zu-qt-group" role="list" aria-label="' +
+      esc(L("套餐额度来源清单", "Quota source list")) + '">' + rows + '</div>' +
+      '<div class="qt-note">' + L("点 ↻ 只刷新这一个来源；点名称展开或收起完整明细；Esc 关闭。", "↻ refreshes that source only; click a name to expand or collapse its details; Esc closes.") + "</div>";
+  }
+  
+
   function zuTipPlace(el) {
     var r = el.getBoundingClientRect(), tw = quotaTip.offsetWidth, th = quotaTip.offsetHeight;
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -2917,12 +3325,31 @@ function zuCsSideOf(key, nativeAfter, order) {
     var html = quotaTipHTML(el.__zuQ, el);
     var muHandled = false;
     try { if (typeof zuMuSyncShell === "function") muHandled = zuMuSyncShell(el, html); } catch (e) { muHandled = false; }
+    
+
+    var isGroup = !!(el.__zuQ.mode && el.__zuQ.mode.kind === "group"), wantRole = isGroup ? "dialog" : "";
+    if ((quotaTip.getAttribute("role") || "") !== wantRole) {
+      if (isGroup) { quotaTip.setAttribute("role", "dialog"); quotaTip.setAttribute("aria-label", L("套餐额度来源清单", "Quota source list")); }
+      else { quotaTip.removeAttribute("role"); quotaTip.removeAttribute("aria-label"); }
+    }
     if (!muHandled && quotaTip.__zuTipSig !== html) {
+       
+      var keep = null;
+      try {
+        var ae = document.activeElement;
+        if (ae && quotaTip.contains(ae)) {
+          if (ae.getAttribute && ae.getAttribute("data-zusage-refresh")) keep = ["data-zusage-refresh", ae.getAttribute("data-zusage-refresh")];
+          else if (ae.getAttribute && ae.getAttribute("data-zusage-detail")) keep = ["data-zusage-detail", ae.getAttribute("data-zusage-detail")];
+        }
+      } catch (eK) { keep = null; }
+      var keepTop = quotaTip.scrollTop;
       quotaTip.innerHTML = html;
       quotaTip.__zuTipSig = html;
+      if (keepTop > 0 && quotaTip.scrollTop !== keepTop) quotaTip.scrollTop = keepTop;
+      if (keep) quotaTipRestoreFocus(keep);
     }
     quotaTip.style.display = "block";
-    zuTipPlace(el);
+    if (isGroup) quotaGroupPlace(el); else zuTipPlace(el);   
     quotaTipFor = el;
     try { if (typeof zuMuAfterShow === "function") zuMuAfterShow(el); } catch (e) { }   
     if (typeof zuTipHealthArm === "function") zuTipHealthArm();
@@ -2931,8 +3358,48 @@ function zuCsSideOf(key, nativeAfter, order) {
     try { if (typeof zuMuOnHide === "function") zuMuOnHide(); } catch (e) { }   
     quotaTip.style.display = "none";
     quotaTipFor = null;
+    try { if (typeof quotaSyncMoreAria === "function") quotaSyncMoreAria(); } catch (eA) { }   
   }
-  function onQuotaEnter() { showQuotaTip(this); }
+  
+
+
+  function quotaGroupPlace(el) {
+    var r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    var grp = quotaTip.querySelector(".zu-qt-group");
+    var above = r.top - 16, below = vh - r.bottom - 16, up = above >= below, side = Math.max(96, up ? above : below);
+    var cap = Math.floor(side - 96);
+    for (var guard = 0; guard < 3; guard++) {
+      if (grp) grp.style.maxHeight = Math.max(72, cap) + "px";
+      var th = quotaTip.offsetHeight, tw = quotaTip.offsetWidth;
+      if (th <= side + 0.5 || cap <= 72) break;
+      cap -= Math.ceil(th - side);   
+    }
+     
+    var left = Math.max(8, Math.min(r.left, vw - tw - 8));
+    var top = up ? r.top - th - 8 : Math.min(r.bottom + 8, vh - th - 8);
+    if (top < 8) top = 8;
+    quotaTip.style.left = Math.round(left) + "px";
+    quotaTip.style.top = Math.round(top) + "px";
+  }
+  function quotaTipRestoreFocus(keep) {   
+    var list;
+    try { list = quotaTip.querySelectorAll("[" + keep[0] + "]"); } catch (e) { return; }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getAttribute(keep[0]) === keep[1] && !list[i].disabled) { if (list[i].focus) list[i].focus(); return; }
+    }
+  }
+  function onQuotaEnter() {
+    
+
+
+    var anchor = this, sub = null;
+    if (anchor && anchor.__zuEscGuardUntil && Date.now() < anchor.__zuEscGuardUntil) return;
+    if (anchor && anchor.__zuQ && anchor.__zuQ.group && anchor.__zuHoverSub) {
+      var s = anchor.__zuHoverSub;
+      if (s.isConnected && s !== anchor && s.__zuQ && s.__zuQ.mode) sub = s;   
+    }
+    showQuotaTip(sub || anchor);
+  }
   
 
 
@@ -3032,7 +3499,9 @@ function zuCsSideOf(key, nativeAfter, order) {
         hudC.act(hudAct);
         return;
       }
-      if (hudAct) return;
+      
+
+      if (hudAct) { e.stopPropagation(); if (hudC.act) hudC.act(hudAct, e.target); return; }
     }
     if (e.target && e.target.closest && e.target.closest(".tps-cfg")) {
       e.stopPropagation();
@@ -3171,24 +3640,14 @@ function zuCsSideOf(key, nativeAfter, order) {
   function cancelTpsHide() {
     if (tpsHideTimer) { clearTimeout(tpsHideTimer); tpsHideTimer = 0; }
   }
-  
-
-
-  function zuTpsWireLens() {
-    var lens = document.querySelector(".zu-hud-lens");
-    if (!lens || lens.__zuTpsWired) return;
-    lens.__zuTpsWired = true;
-    lens.addEventListener("mouseenter", cancelTpsHide);
-    lens.addEventListener("mouseleave", function (e) {
-      var rt = e.relatedTarget;
-      if (rt && tpsTip.contains(rt)) return;   
-      scheduleTpsHide();
-    });
-  }
   tpsTip.addEventListener("mouseenter", cancelTpsHide);
-  tpsTip.addEventListener("mouseleave", function (e) {
-    var rt = e.relatedTarget;
-    if (rt && rt.closest && rt.closest(".zu-hud-lens")) { zuTpsWireLens(); return; }
+  tpsTip.addEventListener("mouseleave", function (e) {   
+     
+    if (typeof zuHudLensHold === "function" && zuHudLensHold("tpsTip", function (lx, ly) {
+      var el = document.elementFromPoint(lx, ly);
+      if (el && tpsTip.contains(el)) return;
+      scheduleTpsHide();
+    }, e.clientX, e.clientY)) return;
     scheduleTpsHide();
   });
   
@@ -3363,6 +3822,7 @@ function zuCsSideOf(key, nativeAfter, order) {
 
     if (wasTpsPinned && typeof ZUsagePerfTracePanel !== "undefined" && ZUsagePerfTracePanel) ZUsagePerfTracePanel.closeFrom(tpsTip, "tip-hide");    
     if (tpsTipFor && tpsTipFor.__zuHud && tpsTipFor.__zuHud.reset) tpsTipFor.__zuHud.reset();    
+    if (typeof zuHudUnplace === "function") zuHudUnplace(tpsTip);    
      
     var tpsHideSel = tpsTipFor && tpsTipFor.__zuT && tpsTipFor.__zuT.speedSel;
     if (tpsHideSel && tpsHideSel.mpop) tpsHideSel.mpop.open = false;
@@ -4637,10 +5097,12 @@ function zuCsSideOf(key, nativeAfter, order) {
         for (var pg2 = 0; pg2 < totalPages; pg2++) pageBtns += '<button type="button" class="zu-eh-pg-btn' + (pg2 === ehFullPage ? " zu-eh-pg-cur" : "") + '" data-page="' + pg2 + '">' + (pg2 + 1) + '</button>';
       }
       var sizeOpts = [20, 50, 100].map(function (n) { return '<option value="' + n + '"' + (ehFullPageSize === n ? " selected" : "") + ">" + n + "</option>"; }).join("");
-      var providerOpts = '<option value="">' + L("全部供应商", "All providers") + "</option>";
+      
+
+      var providerOpts = '<option value=""' + (ehFullProvider ? "" : " selected") + '>' + L("全部供应商", "All providers") + "</option>";
       var provSet = {};
       (ehFullCache && ehFullCache.records || []).forEach(function (r) { if (r.providerName && !provSet[r.providerName]) { provSet[r.providerName] = 1; providerOpts += '<option value="' + ehEsc(r.providerName) + '"' + (ehFullProvider === r.providerName ? " selected" : "") + ">" + ehEsc(ehProvLabel(r.providerName)) + "</option>"; } });
-      var modelOpts = '<option value="">' + L("全部模型", "All models") + "</option>";
+      var modelOpts = '<option value=""' + (ehFullModel ? "" : " selected") + '>' + L("全部模型", "All models") + "</option>";
       var modelSet = {};
       (ehFullCache && ehFullCache.records || []).forEach(function (r) { if (ehFullProvider && r.providerName !== ehFullProvider) return; if (r.modelId && !modelSet[r.modelId]) { modelSet[r.modelId] = 1; modelOpts += '<option value="' + ehEsc(r.modelId) + '"' + (ehFullModel === r.modelId ? " selected" : "") + ">" + ehEsc(r.modelId) + "</option>"; } });
       var timeOpts = [["all", L("全部时间", "All time")], ["today", L("今天", "Today")], ["week", L("近 7 天", "Last 7 days")], ["month", L("本月", "This month")]].map(function (t) { return '<option value="' + t[0] + '"' + (ehFullTime === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("");
@@ -4652,7 +5114,7 @@ function zuCsSideOf(key, nativeAfter, order) {
        
       var searchFocus = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("zu-eh-search") ? document.activeElement : null;
       var searchCaret = searchFocus && typeof searchFocus.selectionStart === "number" ? searchFocus.selectionStart : -1;
-      ehFull.innerHTML = '<div class="zu-eh-full-head"><div class="zu-eh-head-l"><span class="zu-eh-title">' + EH_ICON.history + L("增强历史", "Enhancement history") + '</span><span class="zu-eh-total">' + L("共 ", "total ") + all.length + L(" 条", "") + '</span></div>' +
+      var shellHtml = '<div class="zu-eh-full-head"><div class="zu-eh-head-l"><span class="zu-eh-title">' + EH_ICON.history + L("增强历史", "Enhancement history") + '</span><span class="zu-eh-total">' + L("共 ", "total ") + all.length + L(" 条", "") + '</span></div>' +
         '<div class="zu-eh-head-r"><button type="button" class="zu-eh-cfg" data-ehset>' + EH_ICON.gear + L("设置", "Settings") + '</button><button type="button" class="zu-eh-act zu-eh-clear" data-clear>' + EH_ICON.trash + L("清空记录", "Clear all") + '</button><button type="button" class="zu-eh-close" data-close aria-label="' + L("关闭", "Close") + '">' + EH_ICON.close + '</button></div></div>' +
         '<div class="zu-eh-full-filter"><div class="zu-eh-searchbox">' + EH_ICON.search + '<input class="zu-eh-search" type="search" placeholder="' + L("搜索原文、增强结果、模型或供应商", "Search texts, model or provider") + '" value="' + searchVal + '" aria-label="' + L("搜索历史记录", "Search history") + '"></div>' +
         '<select class="zu-eh-filter zu-eh-f-src" data-f="source" aria-label="' + L("来源筛选", "Source filter") + '">' + srcOpts + '</select>' +
@@ -4660,16 +5122,30 @@ function zuCsSideOf(key, nativeAfter, order) {
         '<select class="zu-eh-filter zu-eh-f-model" data-f="model" aria-label="' + L("模型筛选", "Model filter") + '">' + modelOpts + '</select>' +
         '<select class="zu-eh-filter zu-eh-f-time" data-f="time" aria-label="' + L("时间筛选", "Time filter") + '">' + timeOpts + '</select></div>' +
         '<div class="zu-eh-table-wrap"><table class="zu-eh-table">' + colgroup + '<thead>' + thead + '</thead><tbody>' + rows + '</tbody></table></div>' + footer;
+      
+
+
+      if (typeof zuHtmlSync === "function") {
+        zuHtmlSync(ehFull, shellHtml);
+         
+        var ehWrapNow = ehFull.querySelector ? ehFull.querySelector(".zu-eh-table-wrap") : null;
+        if (ehWrapNow && ehWrapNow.scrollTop) ehWrapNow.scrollTop = 0;
+      } else ehFull.innerHTML = shellHtml;
       if (searchFocus) {
         var searchEl = ehFull.querySelector(".zu-eh-search");
-        if (searchEl) {
+        
+
+        if (searchEl && searchEl !== searchFocus) {
           searchEl.focus();
           try { if (searchCaret >= 0) searchEl.setSelectionRange(searchCaret, searchCaret); } catch (e) { }
         }
       }
     };
     if (refetch || !ehFullCache) {
-      if (!ehFullCache) ehFull.innerHTML = '<div class="zu-eh-empty" style="padding:40px 16px;text-align:center;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#999))">' + L("正在读取历史…", "Loading history…") + '</div>';   
+      if (!ehFullCache) {   
+        var ehLoadingHtml = '<div class="zu-eh-empty" style="padding:40px 16px;text-align:center;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#999))">' + L("正在读取历史…", "Loading history…") + '</div>';
+        if (typeof zuHtmlSync === "function") zuHtmlSync(ehFull, ehLoadingHtml); else ehFull.innerHTML = ehLoadingHtml;
+      }
       pluginRequest("enhance-history-list", { limit: 100 }, function (res) {
         if (typeof zuFeatureEnabled === "function" && !zuFeatureEnabled("promptEnhance")) return;
         if (res && res.ok && Array.isArray(res.records)) ehFullCache = res;
@@ -5435,7 +5911,8 @@ function zuCsSideOf(key, nativeAfter, order) {
 
 
 
-  function hideTipsOnScroll() { hideRateTip(); }
+
+  function hideTipsOnScroll() { if (rateTipFor) hideRateTip(); }
   window.addEventListener("scroll", hideTipsOnScroll, true);
    
   var rateScanTimer = setInterval(scanRateLines, 500);
@@ -5821,7 +6298,10 @@ function zuCsSideOf(key, nativeAfter, order) {
   var ZU_SET_CHILD_MODAL_SEL = ".zu-arc-logdlg,.zu-compact-dlg,.zu-mp-ov,.zu-rot-pk-dlg,.zu-qd-dlg,.zu-ud-dlg,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-pico-ov,.zusage-enhance-full,.zu-ep-model-list";
    
   ZU_SET_CHILD_MODAL_SEL += ",.zu-theme-menu";  
+   
+  ZU_SET_CHILD_MODAL_SEL += ",.zu-theme-cfg";  
   var ZU_SET_OWN_DIALOG_SEL = ".zu-arc-logdlg,.zusage-panel,.zu-settings-backdrop,.zu-compact-dlg,.zu-mp-ov,.zu-rot-pk-dlg,.zu-qd-dlg,.zu-ud-dlg,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-pico-ov,.zusage-enhance-full,#zu-ah-panel";
+  ZU_SET_OWN_DIALOG_SEL += ",.zu-theme-cfg";  
   var zuSettingsCoord = (function () {
     var active = null;
     var backdrop = null;
@@ -7031,18 +7511,53 @@ function zuCsSideOf(key, nativeAfter, order) {
     }
     return out + "</div>";
   }
-   
+  
+
+
+
+
+
+
   function fitModelNames(root) {
     if (!root || !root.querySelectorAll) return;
-    var nodes = root.querySelectorAll(".zu-model-fit");
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (!el.style || !el.clientWidth) continue;
+    var nodes = root.querySelectorAll(".zu-model-fit"), vis = [], i, el;
+    for (i = 0; i < nodes.length; i++) { el = nodes[i]; if (el.style && el.clientWidth) vis.push(el); }
+    if (!vis.length || fitModelNamesByRounds(vis)) return;
+     
+    for (i = 0; i < vis.length; i++) vis[i].style.removeProperty("font-size");
+    fitModelNamesOneByOne(vis);
+  }
+  function fitModelNamesOneByOne(vis) {   
+    for (var i = 0; i < vis.length; i++) {
+      var el = vis[i], size;
       el.style.removeProperty("font-size");
       var initial = parseFloat(getComputedStyle(el).fontSize) || 14;
       el.style.setProperty("white-space", "nowrap", "important");
-      for (var size = Math.floor(initial); el.scrollWidth > el.clientWidth + 1 && size > 10; )
+      for (size = Math.floor(initial); el.scrollWidth > el.clientWidth + 1 && size > 10; )
         el.style.setProperty("font-size", (--size) + "px", "important");
+    }
+  }
+  function fitModelNamesByRounds(vis) {   
+    var i, st = [];
+    for (i = 0; i < vis.length; i++) vis[i].style.removeProperty("font-size");   
+    for (i = 0; i < vis.length; i++) {
+      var size = Math.floor(parseFloat(getComputedStyle(vis[i]).fontSize) || 14);
+      vis[i].style.setProperty("white-space", "nowrap", "important");
+      st.push({ el: vis[i], size: size, w: 0 });
+    }
+    for (i = 0; i < st.length; i++) st[i].w = st[i].el.clientWidth;   
+    for (;;) {
+      var still = [];
+      for (i = 0; i < st.length; i++) {
+        var w = st[i].el.clientWidth;
+        if (w !== st[i].w) return false;   
+        if (st[i].size > 10 && st[i].el.scrollWidth > w + 1) still.push(st[i]);
+      }
+      if (!still.length) return true;
+      for (i = 0; i < still.length; i++) {
+        still[i].size--;
+        still[i].el.style.setProperty("font-size", still[i].size + "px", "important");
+      }
     }
   }
    
@@ -7138,7 +7653,6 @@ function zuCsSideOf(key, nativeAfter, order) {
       '@keyframes zuTkBreathe{0%,100%{opacity:.65}50%{opacity:1}}' +
       '@keyframes zuTkFlow{from{stroke-dashoffset:21}to{stroke-dashoffset:0}}' +
       '@keyframes zuTkPulse{0%,60%,100%{opacity:.35;transform:scale(.8)}25%{opacity:1;transform:scale(1.2)}}' +
-      '@media(prefers-reduced-motion:reduce){.zu-tk-brain,.zu-tk-signal,.zu-tk-node{animation:none}.zu-tk-signal{opacity:.7}}' +
       '</style>' +
       '<g stroke-linecap="round" stroke-linejoin="round">' +
       '<g class="zu-tk-brain" stroke="currentColor" stroke-width="1.75">' +
@@ -10132,6 +10646,7 @@ var zuAhDispose = null, zuAhSettingsEntrypoints = [];
   var ZU_CER_LS_CLAIM = "zusage3.errRetryClaim";
   var ZU_CER_MINS = [1, 3, 5, 10, 15, 30];
   var zuCerT = 0, zuCerDeb = 0, zuCerObs = null, zuCerCount = 0;
+  var zuCerBannerCount = 0;           
   var zuCerWho = String(Math.random());   
   var zuCerEntries = [];              
   var zuCerCancelled = [];            
@@ -10494,6 +11009,8 @@ var zuAhDispose = null, zuAhSettingsEntrypoints = [];
     if (!en.text) { zuCerCancel(en); return; }
     if (!zuCerClaim(en.sid, now)) { zuCerCancel(en, false); return; }   
     zuCerSend(en, region, api);
+     
+    try { if (typeof zuThemeSession !== "undefined" && zuThemeSession && typeof zuThemeSession.themeEvent === "function") zuThemeSession.themeEvent("retry"); } catch (eT) { }
   }
   
 
@@ -10504,6 +11021,7 @@ var zuAhDispose = null, zuAhSettingsEntrypoints = [];
     var banners = null;
     try { banners = document.querySelectorAll(ZU_CER_BANNER_SEL); } catch (e) { }
     var list = banners ? banners : [];
+    if (banners) zuCerBannerCount = list.length;
     for (i = 0; i < list.length; i++) {
       var region = zuCerRegionOf(list[i]);
       if (!region) continue;
@@ -10559,7 +11077,36 @@ var zuAhDispose = null, zuAhSettingsEntrypoints = [];
     zuCerT = setTimeout(zuCerTick, ZU_CER_TICK_MS);
     if (zuCerT && typeof zuCerT.unref === "function") zuCerT.unref();
   }
-  function zuCerScanDebounced() {
+  
+
+
+
+
+  function zuCerNodeIsBanner(n) {
+    return !!n && n.nodeType === 1 && typeof n.getAttribute === "function" && n.getAttribute("data-testid") === "chat-error-banner";
+  }
+  function zuCerNodeHasBanner(n) {
+    return zuCerNodeIsBanner(n) || (!!n && n.nodeType === 1 && !!n.querySelector('[data-testid="chat-error-banner"]'));
+  }
+  function zuCerBatchRelevant(records) {
+    var i, r, k, nodes;
+    if (zuCerEntries.length || zuCerBannerCount || !records.length) return true;
+    try {
+      for (i = 0; i < records.length; i++) {
+        r = records[i];
+        if (r.type === "attributes") { if (zuCerNodeIsBanner(r.target)) return true; continue; }
+        if (r.target && r.target.closest && r.target.closest('[data-testid="chat-error-banner"]')) return true;
+        nodes = r.addedNodes;
+        if (!nodes || !r.removedNodes) return true;
+        for (k = 0; k < nodes.length; k++) if (zuCerNodeHasBanner(nodes[k])) return true;
+        nodes = r.removedNodes;
+        for (k = 0; k < nodes.length; k++) if (zuCerNodeHasBanner(nodes[k])) return true;
+      }
+    } catch (e) { return true; }
+    return false;
+  }
+  function zuCerScanDebounced(records) {
+    if (records && !zuCerBatchRelevant(records)) return;
     if (zuCerDeb || typeof setTimeout !== "function") return;
     zuCerDeb = setTimeout(function () {
       zuCerDeb = 0;
@@ -10604,6 +11151,7 @@ var zuAhDispose = null, zuAhSettingsEntrypoints = [];
 
 
 
+
 var ZU_CS_QR_ASSETS = {
   contact: {
     artDark: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUCAMAAAB7CoG2AAADAFBMVEUAAAAy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sy05sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmgA9dAAAAEHRSTlMAESIzRFVmd4iZqrvM3e7/dpUBFQAAJbJJREFUeNrt3dti4joSBVBBSIBw+/+/nTNnJtcmaROJqrKz9iPtGFv2aoyA7dZERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERLKz3p8uBXLar69u3rVl18fPjxzWacN3ZVt6Hut5jtH7Mfpvu7a5+Hlay/T5UiTn9VTUxz8fOmSN37Vt6Xms5zlG78fov+15jurnaansL2Wyn4r6WrLGb/QgZI1Bz/p69mMp52mpnOoM1glqqOd6npbKpVCghnqu5ynUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUM8L9eFSpyTh2rb0PNbzHKP3Y/Tf9jwH1AtHvT4UqjO6si09j/U8x+j9GP23Pc8BddBlV6XnjegKy+r2Gt1bFtEpNnqcl3KeQt1qdYVldXuN7i2L6BQbPc5Q/0LUWZdYlf529IRV1vZBDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011C28Kyyr22t0b1lEp9jocYb6N9YZBXSFZXV7je4ti+gUGz3OUN9ho9fHn17IXj9wPYPV03UV0W8W0e0VsS2Vtm+O52l51D8eqy8usXoG6zi4Hnd0v1lEt1fEtlTavjmep+VRR1T/LmWS7VK8tH6OYzXH8xRqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqh/MliHwT/8H91vFtHtFbEtlbYP6oWj7um6iug3i+j2itiWStsH9YJQX1suq58rq8erp6etem/Zkl98oL5huax+rpbU49XT01a9twxqqFMniSrdWGD0+GXtL9RQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEP9MVn9XC2px6unp616bxnUUP+brH6ultTj1dPTVr23DGrFg2H9YS2gi2uOXWER4+w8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",
@@ -10614,6 +11162,11 @@ var ZU_CS_QR_ASSETS = {
     artDark: "data:image/png;base64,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",
     artLight: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUCAMAAAB7CoG2AAADAFBMVEUAAAB1Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg91Qg8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACz/sFXAAAAEHRSTlMAESIzRFVmd4iZqrvM3e7/dpUBFQAAIXFJREFUeNrt3etCnFi3hlEWRhMPwP3f7e7eX47d1XGGOVksyvH8Rq0Do6TUvJkmSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSSptG6a1/fvWtXX/x0a79TVGui09HtPMbc7cj+jXrX5cUo8p1FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUR6FeO9QDdbvRrcOWf9+8JXpbbty1ZW67m5cOj+mSuM1T7HG+eT+qUZ91nl4R9Zo4KcMnb4fvjlGsYfxr7LHKwEy9IKz7X+yit3lJvEjMay3q087TS6Jux3/VHpe81ZeZ1bf5rLcR1ZfLmcclhfqs8xRqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGuqeqDObMGehjm5xRZ/gxGzP7RtdPLeUmG+K3ubofNNS/Hy0daDz9F5Qt8zuVjtpwbPtPwGn4oG9KJBqrNHPF764WBMvlInnI3y+9DhP7wZ18SXlWbO8PS7Jqy+1R7rNI80zn3aeQg011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDfWfA8nMGU2J+ZzonFGPCabEhtqamGXqMmcE9cdDHd3xiqsOwlyDaNbjxxIzG2rR+3HW8CDUHxH1SY00G1z9vPWYbIYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhrqC6FuiTJTSMEtrnUrvm/T8Rtqc/DzhXfGzBlB/UdfI3pCZza2Eltcc/F9W9rxG2rLvP9FsWX2zaCGerTbPNKlbOYy/ayvATXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMN9YdFXT0NtCa+bnRPKzifs2ae4OCO15JBHbxv0b2vzIbaOvqcUY/z9F5QV4/4hb/TtGKsUSAtcVImxvRuqw6OFq4dNtTWsYcHu5ynd4N6On4yNzMXe8W54sz9GOn+jjQR3OU8hRpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGG+ijUczu8OTNntCTmfaKbYnNix6vD/Rjp/lZ/3fCs0Fnn6RVRb2uHtv1DcktiiC9zQi+ZfbPq+zHS/a3+uol9uC7n6SVRn9RZs7yOu+Zxp52nUEPtOKihdvI6DmqoHQc11FA7DmqooXYc1FBD7TiooXbyOg5qqB0HNdRQOw5qqKF2HNRQQ+04qKF28joOaqgdBzXUUDsOaqihdhzUUEPtOKihdvI6DuqS1mGKztiUz/tUzw+ddT9OmhVaqz9f8Pk47TwdH3UbpymxTZUYxGtT7VDg2s65H9XQM89HalCwjX2atknlE63Vl/jVt6XH5WOPS97qx2Ck6V9BDTXUghpqqAU11FBDDTXUghpqqAU11FALaqihFtRQQw011FALaqihFtRQQy2ooYZaUEMNNdRQQy2ooYZaUEMNtaCGGupLLxxFPzbxNaITQtFpoDUzZxSd8smgju5kZeaMgjtjrXjSKToRtbTjz6sPN2cUHXkLD/YlhuQyJ2UK4VL7IhH+DpfAFYW+Vr+YJMYDw1tmxefVnQ8PHn+ZmbkcHelrVF9m9rhsvefL/rOmhFeooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqh7zhkFp3eqZ3bCJ0f110hMOqX2zRLzSOFJpx7baCPNGW2Jx+BeUFeflKlBvOircfGeVmZ8sfxFMfEYhE0Xb6OFxxw7DA/OiX24m+fLNH2sqd4el2c9bsu9vH2pnk6ufvwu+XxADTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEM94pxRYpsqM3uUmjOa908XRSd6eux9ZareRmuJPbzUnFFmXuqeUWc2tlLbVJnxwMTHhkf3MmN6Hfa+MlVvoy1t/zeQzPBg5pvUfaMunrPtMfk6+jzuWZeeIz0fPW5fj/sLNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw111zmj4sma6i2uzJbZmpkzip5sicdg6jFntNZORGWmrsJzRoltuZaYb7qb4cFWPPxWvcWVOtkS9zf8ip95DKbjhwej222pIchWOzw4Z775ZJ7fScPPwJ512Vp9+dijkSabT3ubiDTUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMN9VHbRcWfbi7elwo/wZlpm+o5o7V2x2uuRl2805aZQgpvvCW+buZxvgDqxPhdYo9sLh43zKDJDC2mVjgTO17lpufiF7bMaGHiMYh+3czjfAHU15v+rb7E73H5ONLU8T3PPXd5jqCGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqoob4K6sy0zVy7FRadYMrM7KSmcu55zigD86zJKajrR+i24iduygzORUcLO3yNKw4PrpmrhpPGIaG+wCXW6LPG1W8ZRpoI7vFWYIIaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhvoyqGNTQ9HCO1TFu2VzcCtsStyPzI7XzUmiJfjYTx12y6rnjKpRt9pzMrWhNj7qIK5oiZMotVuWwRC9H5kTPwg48+KU2S2rHh4svxqoPiczG2rTBbvipd1Il63VM7U97luPt1wjXeKnbh/UUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRnzxklJn8yM0BrD9SJqZw1M2e07t/smhO7ZV3mjDKPX/Xzdt9zRvuHB1PjfJnBvg7fzdbMY1CMsPpF4qzhwTXxIlb9vKVGM6c7ngjuMaN71rRuj8egxyTySJfGPe5Hl3lrqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqop45zRtP+SZ3oTFHLoJ6LJ2tGmjOa909J3by/PXbk1uDc0lI8mdT2n2t3hHr/Ax09UaMnwpL5Dlc8LjfS8OCWGX3cztmRa9FzYy4GlzjX7gj18ZeUI03hbtv1JoJ73L4rnlenXeJDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEN91IM/+pzRkhjZ2jrMBWUmdTL3rXrOKLMt1/bvqrXEhNUCdXi2bKjhwSkxsZUZ7Asf12oxtOL7uxWPDIZfnLZimIkXhI+Hehp7IrjHbe7xNuKs+zv624geb9eghhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqD806nf/7KY1qKGG+jqo59dte33IHAA11FCPhPrrZ3jafwDUUEM9FOovXz/qte09AGqooR4K9cu3D3trOw+AGmqoh/xOvW0vOw+AGmqoh0I9//jAT/sOgBpqqMf66ffj90/xuvMAqKGGeqzfU//9K6v/1XYeADXUUA/2F2XP711eP++9/ob6Q6I+fhooNdtz1pzRUrt/9fse3jP7sBv1ktgyS8wKzYmttdSmXat9Li+K+vgRv8zAXvk4X/Q2F+9f/b5vl9cPuw/IvmbPme9m0cevHT94mNnNuyPU2zbKZG71x/aY0S1B/eW9s+XL4adT+SXqPc8QQw31ez19+8Avew+AGmqoR0L9+P0D550HQA011COh/vT94z7vPABqqKEeCfXDe39Z8pD40xOooYa6O+q2fPuo//hPh949AGqooR4K9euPX/buPABqqKEeCfX3n2uvDzsPgBpqqEdC/eOjP+08AGqooR4K9ffvw497D4AaaqiHQv363h+VvHsA1FBDPRLq9vUD3nYfADXUUA+F+tN719bvHgA11FAPiXrefQDUUEPtOzXUUEPtPTXUUEMdfey//Qno8+4DoIYa6qFQf97eQfvuAVBDPe2eMwrOAN1cu0lsWN2aopnX/bdlS+xkZfav3juNXnYecOicUeZ5a/sniTL3LfN8hKeapjsZHgw/6cUbVjdPom3/bVnn/TtZmf2r6Z2/GPuvn4W9e8CBw4Op7bEpMR6YuG+Z56NlhjSnO54Drr48q75Mz1wWHjGJ/PLed+KX3Lfq6rcqIz1+V3h+of6AqNvbO2bfPQBqqKEe60n/hvZx9wFQQw31WE96e33n+/C7B0ANNdSDPemPLy+PuQOghhrqD/1/h0ENNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQ/0BUP/1ByQH9Qg11FCf8KS/HDjo8AI11FB3f9IftyN7hBpqqHs/6S+Hon6BGmqooYb6nlHvnxVaWmLnad4/oxT9fPOSmOOp3b86FvXy98/Lnp+fPrXaOaOtdt4nNRfUEs/v1GNvbrre8GD0wWrFA3aZIcMl83XX0v2rY1H/6PWp1Q0PbtHdsuphv7Z/jyz8zad+b2663ERw9WRu5rIwc6ld/XWnP0K9FP82a7lxIz93/332SG+lqo+boIb696hfip+7mxcAywPUUEN9V6i37QlqqKG+L9TbZ6ihhvq+UP/592qooYZ6JNR///zt9fWXn5o9QA011BdG/fXTtqe377f1DWqoob4+6r96XHe+rYYaaqjHRD3Ny74bCzXUUA+Kevr+p2FPUEMN9V2g/v6vPF+hhhrq+0A9fftpWYMaaqjvA/XTnv+lHmqooR4Xddvz82+ooYZ6XNTfrr+foYYa6jtB/bLjJ2VQQw31wKi/fP3jUaihhhpqqO+jDnNGwTmZzE5WZsam35xRH9TPP//5d9v/vG3Fj0v0Ob/5/GawVu/XTYYHb78CVu9kJQbn+g0P9n9P3TLP21z8uCSGJdfEd/TMUOXNF7HJRHD55Vn1dG2/ieCuP/1+OfN5O+s5r77Ev/mxUEN95u+poYYa6uuj/vbH35+ghhrq+0D9+vPffkMNNdSXRz1vv/zwG2qoob466udf/vQbaqihvjrqh+2Xf3kJNdRQH4r6tfgWvf4Ldfs2Z/QyQQ011AeevM/7Nj7f69//HuvlHxvBUEMN9bVRv/zzv6yGGmqojzl59/wbi0Bfr7W/fLuBrz/+whNqqKE+9OT9/PXw4hv068bJ04/b9zhBDTXUh568jzv/N5zf9/Dz3449/vjvOX66HocaaqiPOXnnPWOA4ZeKeX58/vm2vU5QQw310Sfv9uu735q+3H4sXhvUUEN9+Mn7dsSPv5ebD8VLm6CGGurDT97nPQv7wWv67Tf/4TzUUEN90Mn7adv5v8EHfqT+c8vDBDXU+2dnMlthU9s/JxOdtonuc4V3vPbPGX3/7dPboVff61PoNnd43lK7ZZk5o+gk0UdDHR4FLB6hiw6/zYlxwyVx3JQZoXst/6XWp38+Bm9P7RSE1S8Smec8vEE3fTTUJ83F9pghPm0udt9/Rhl5mfgq+vNDj7cRZz2mPZ4jqKH+w9af/1Kk8FVifXn+/PjQCwjUUEM9/fOXym9V75H2/D94UEMNdeEvoNbSP0B53n9DoYYa6uK///pUePG94xs11FBDXf2wfv93kft7+Pa5lglqqKE+7T9Le/r+FyJz1aX8rn8hAjXUUE+1O4Fp1d+/T+9bMoQaaqjr/qrn+6fPvK/+9P32Lg1qqKE+9f8q/umPwJ4q/sHlwwQ11FCf+x+QP/70J2D7LsEffho4eZyghhrqk1H//C+r1s87fsX8vKVNQw011Eep/usfVf3ZV2lffr6lTxPUUEM9AOofv9j6/y/zHL8If/hlh2x9nKCGGuohUP/0w+v//bOtzxHXD1/efjuGADXUUJ+Heprf/vkPob88/u7LzU/Py2+2BaGGGuqzUd8cIlpevzx9mn/9qm3+9PT8ugYGTqCGGupzUU8Pr//1+C1vb69/9/a2/Ndj/DJPUEPdEXV0kigzqRPdS8vMHs37Z3FCu2+Pbzsf4bdP6a21xDTQXPzYpzbyiienojNeHw71FtyRy+xa3bx9xQOFc2LALnrCZB7fzNZaS7zYRbfq1sxV3FI7PLhUv5h8ONTF866ZKdfqtwc9Pt9Zj1/143zWY9/lsh9qqKGGGmqooYYaaqihhhpqqKGGGmqooYYa6r96fPmr6gfw5R89Qg011L1Qv2xdeoEaaqj7oH7cOvUINdRQd0H90gv1C9RQQw011FBD7fIbaqj9oMwPyqCG2q+0/EoLaqj98Yk/PoEaaqihhhpqqKGGGmqooT6D8O4pnzU4YxPdMgvvXyVmdpbMnFFmky0xwbRl5qCKt9vWtcNjvxafQ4kts5vzSOOjTozuJZ6Q8hM6+IIQfuLmBMx1/wtC5oVtSbwAhk/8dvxjv26151BqyywzNnlex1+ujHTpXj17ey+X0GfN917xfJmghhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGeDpozKt50is4Ulc8ARU+szJxR4r4tiZmd8HGJva827d8UO23OKPM4R2e8pgsOD4Z3vFrxk1482Bd+5U0MD26JMcIomsxxLfFCFMUw0vBg5nGODm4u9/L9vMflbfXl2VlvI0a6jKu+H1ecZ65+rFaooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqh7nhyJTaezNqyqd7fCM0DRmZ3MdFHr8Pi14z9fGNdau6WXmlGa7kb1/k2nszasyne3oiOI0cclc/t6bID1+HzRK7u5dksv9ZxPd1yPydwrXlKe9fnOurzt8flGmnuGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYb6sJ2iatTRKZ/E5tlpCKNzRtvx80ipxy/6+apRd9i0+4BzRsGtq8yTGT3ZMptnJ6GOYugxZJh5/KIvJkvxlUQYl+HBP+l6l3HbSKgvOK2buc3Vbw9GmmJuUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQTwPOGbX9W1xr8XZWZuIoPKmTaMl8ja12n6t8zmiu3Tybq+eMpv0TR9HHb5nuZHiwFT/BqRM6sy8V3bXKNO3/GmEgrcPXmGtfyDMvEtEXtikxRjhlnt/pTuaAz7qU7fFWYPTZ5cz96HG5XH05X31/17uRCTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEP9IVFH524yc0Yn7aV1mTPK7GTN+29L5mvMV0SdmTP6aKi3zMkW3M6KDgWW76V1GB5M7Ywt+29L6mts10OdeUFd2kdDvZ1zmXTWW4Eec7tXvEwfHrXLdKihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhrqMbkev5017d8ZW4I7aEvbP8GU2VCLTjrNo88ZZVAXTzqlZoUSm3FzcIfvAs6PP9mWzM7Ysv+FIzqWmNpQq77NJw0PLpnl0Ll2fDEzAJh54Qi/aI+P+nqX0JnZ4JHu2xXf5ow+u9zjrdkKNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw31dNCc0Ug7Y4m9qjCuk6aawnNGW2KWKTHzNGduS/WcUYfnKNpyxeHBkXbGUntV0Vfts0YV2/5BvOiAYmaQ8eZzuZ4zPBgGNx//wtHuZQ74nidfR7rkPWuq96yPLb80vuedbqihhlpQQw011FBDDTXUUEMNNdRQQw011FBDLaihhhpqqKGGGmqooYYaaqihhhpqqKEW1FBDDTXUUEMNNdRQQw011FBDDTXUUAtqqKG+N8L7d8YyqOfjZ2JS8zlbYt8ssQvWqueMopNE2/G7ZZnzKox6Lp4kuuac0f6dsTXz6r7uHxScqp+QlnjBWmp3wW6WOHmjz9ttIcW7ZXPx7dtqt9vC3ximO5kIPuuS7Z7fgqTO3Q6X7iNdzleXmpmGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYZ6OmjOKLrjtR7/sVNLbE4l9qVa9U7bsn+6KDoNlNo3q54ziu6WZWae1v1TSJl9uPWKw4NhIO34j61+MQnvoLXanbboYzCviQHAxL5Z6utm9sMy44EtMVqY2YebVH4ZXD1J2+O2nDVrPNJ8b4+Z3y63D0uooYZaUEMNNdRQQw011FBDDTXUUEMNNdRQQy2ooYYaaqihhhpqqKGGGmqooYYaaqihFtRQQw011FBDDTXUUEMNNdRQQw011FALaqihPmrO6KyiT1J0Oyu4M5bZLVszJ2Vmziix7RV+rDpsraXmoDKoM/tm0wWHB89qiX4HSQCeq3fLElcD0ReJ6m2v1Itd9dZaYrhxySybZgYUpwtOBJ9V9WXhWZfkI833Vt/mkSaWT5uyhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGG+ijUPbaLtuNnbLqgjk4DBWeF1sx2VnCSqBVPOrXEzFPrMWe0JvbX7gV1dOsqU3jbKzE41wP1lMAaxp8Y01sSj2l4Vy3zot3jPEjsr908Ty+Juk2nTP+eNa3b49Kz+nK5x9xuj9sy0tuh8OeDGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYa6J+rMdtFUPGMTnBCK7lBFZ4VaZs5o239/5wykef900XTWnNFcPJM1F5+n94I6/GSuxUOBmb2v6k2xxIvEnLm/W6I1MTJ40vDgVjxouVWfp3eD+qTLrupL2erL5bMmbrdtnEvy6rdD2+gT1VBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUH8E1MV7X9HpnS04mTQvieNa7QZYl92yzLbXvH/PbaueM4L6xBXJVrz3FX2CqwEnNtRa8RhhZresLfu3vcIvlInxwOjHZjbUoD5gGrbHpV2PS+2zpnqr54qr3zaddW5ADTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMN9Y45o+L9q+h+WOa4FOroVFNin6sL6sSeW/XU1QL1WMOD5ftXidG98HEp1fubR7pKWvfvuZWPUk5QDzUR3OPS7l664luf6mnn1GMFNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw11T9SJTaylnTSLMzrq6P5Q8bRSZtLp5rZXcDYqhTp4PzLzSDe/xq37ey+oM5tY7aQBuzaNjTr6Qlk9gpgZX4ye+Gvxsml4jywxZBh9wWp3g/qkS8DqS6yhUK/Xe/ty1lzxWY/VRd+aQQ011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBfFfXcDm9ej5+xCW9stXM2xTIbW3P1Vlh02ytxP9aR5ozm2u224VFva4d6DM61xGDfdPymWPlJmdgKi37d8HOZeIHpMTw4Z7bbLon6pEaahu1xuXzFOeWzLqHPej5ufj6ooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqhLWocpuhWWmRVKoa6eM0p8bOZrVN/mHo/BWc/Hes05I0mSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSJEmSdO/9H3BiFutdKHDWAAAAAElFTkSuQmCC",
     standard: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUAQAAAABkr0wpAAAFlElEQVR42u3dQY6sNhAA0HKUPdzg3/9YcwM4gbNo07axmf8HRplIeSxa3UDzJLMple2qlOOnjv2v+LmDzWaz2Ww2m81ms9lsNpvNZrPZbDabzWaz2Ww2m81ms9n/GTudj7WcK9f3lCL2cuH0j3K1e9TlQ405m81ms9ls9k17yc3RXthTiljKuZw/SuxV7tzKf2vkVs59/lBjzmaz2Ww2m33DHrNg72BsHb61gdz+Tqj9yrm97/KhxpzNZrPZbDb7D46///TG3H9LsaeIWMrpVOK67XUhx75GNuZsNpvNZrPZ/5a998vUuhnPlNaIMtm5lznSesGYs9lsNpvNZse35tfy+ee+vpJnOfb1yKUtuQZyr4+SUKs3jxk5Y85ms9lsNpt967jYCxBR1qU9/hgfemxT8L7ZbDabzWaz4yv5tXwxFRolg/ZKsqVJau39cVz4bWrN+2az2Ww2m82OL+fXamGOaGp3bOWjPZf7b10arf5jdlV+jc1ms9lsNvtJvJaHKO0Uw13Gdafw7fTt4ineN5vNZrPZbPbN/NopM3aqfltu2SaxXpeCm4Vv4jU2m81ms9nsh/m1GrkNObc8D7yG521DXHeRc/O+2Ww2m81ms7/YP7T2I/j17i4VbS+DtqTaPnQNbYO7j5Ta6mwfw83GnM1ms9lsNvuJfVTEbQO0z/YgDF3e1yGGM+ZsNpvNZrPZ8bSex97mv1Is+eguVTtOvbpQbcfVZWsK6c7isjT55n2z2Ww2m81m34rXSt+CrvNnDcba1qFdcFcit3oh4gjpTkXY9tWYs9lsNpvNZsfD/aHDjoJt8p/l07pqp0eNM6j2G7DZbDabzWbftJd3z/YxvvqkkG5E1N0Ip4+YNqUy5mw2m81ms9lxZz60fjumM9v50K7PVBfmbd0Dxn5UbYd4Y85ms9lsNpv9qH9oCdW6XQa5WdPWrW4bYr2miej8H9mYs9lsNpvNZsfd9WvzlqDL8HPerSD3t2z9f8ebrV9js9lsNpvNvtk/dNxqMOwjOF3Y5o2qYlK2zX4DNpvNZrPZ7Mf9Q0+N27e+/fvpvu7cvFvV2PRdvMZms9lsNpsdd9avRb8aLZ9L5R5l1nJfcO20Vi2aqrvHXoX02pJw/M37ZrPZbDabzY5769dmLdyXIdM2LGxb+pbw26QLlfVrbDabzWaz2d+5fm22Bm32c7bVICabDsyHstlsNpvNZn+bnfNHW/i2BFl7SuWj3pLKufa+6FNwx8+2fK4xZ7PZbDabzY77/UO3rgTunmK+uq2uX3t1HE1Nw/jcr4IrLeHHVqTeN5vNZrPZbHY8qOcR/U7R8b7hwjbU7pjtHrV+jc1ms9lsNvuxvafUhmBHO9HUHHW2NOdcZkaXnHP+KFOmMe0Qv5+uGnM2m81ms9nsuLs/dBkq557q5c7ya8OOglnSzn4DNpvNZrPZ7Ef1coeZzItgbGiBcDEfejmXKl5js9lsNpvNvpVfm7eOypPE27jEbRa5DffJr7HZbDabzWY/2m8w31GwDdsKftcXfla2zXwom81ms9ls9sP8Wkw2CSxXLUG3PgTbJqm6U/cD9XLZbDabzWaz41n/0GUbm4hOIrxXwbVX6bXSMDS/ftaeovXm+mT9Q9lsNpvNZrOf93tPfeRWg7YjStu6erljrd22Q3zT+T2dw0Hvm81ms9lsNvtWvBZDLm090mi1g8HRxuAUm+UmcnvdtzbnkjFns9lsNpvN/v54LTUNqI45zXjPfbYznudmU7Vb1drdZ8zZbDabzWazH8Vr8wVrs2Nf45ge3bpeoV3b0dSm5db+Ud43m81ms9lsdjzdHzpu6ozPyuKO5XOHcmz2h7LZbDabzWZ/6Uj5x+jd+2az2Ww2m81ms9lsNpvNZrPZbDabzWaz2Ww2m81ms9ns/6/9D2AkaiQL9jJ0AAAAAElFTkSuQmCC"
+  },
+  redpacket: {
+    artDark: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUCAMAAAB7CoG2AAAAwFBMVEX/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIP/jIOeMU3AAAAAQHRSTlMABAgMEBQYHCAkKCwwNDg8QERITFBYXGBkaGxwdHh8gIOHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/z9/v/Hub/0wAAFk9JREFUeNrt3W1bE0cbgOEJUFDkxUKtFBpbWy0WaqEWoZhA/v+/qo9PNgQIHJVdZu7dnNe3Hkyy2Zk5JxSVpCRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJklS4UaDqvL5S9xvpNf/Xx+aYq3nbp1BDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011F1HHem6TW/KSK+5FNZIeyj6/UINNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUENdfwO2cePnuLccm6ONc9WVfQo11FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw31nE5Whnmet9p4QEMNNdRQQw011PYp1FBDbZ+aLKihhtpkQQ011FBDDTXUUENtn0INNdT2qcmCGmqoTRbUUEMNNdRQQ23zQg011FBDbZ+aLKihhtpkQQ011FBDDTXUUEMNNdRQQ22fmiyooYY63mTVuW6OOcgxf03PVVdwQQ011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQ50PdaTDpBTMUpstB/Qc47q8T6GGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqLuOulTR8RsX/zAutU+hhto4qKE2zjiooTYOaqihNg5qqKE2DmqooTYOaqiNMw5qqI2DGmqojYMaaqiNgxpqqI2DGmrjjIMaauOghhpq46CGGmrjoIYaauOghtrmNQ5qqI2DGmqojYO6S6gdOuUOnegbv+l1qzNOUEMNtaCGGmpBDTXUghpqqKGGGmpBDTXUghpqqAU11FALaqihFtRQC2qooRbUUEMtqKGGWlBDDbWghlpQQw21oIYaakENNdSCGmqou4Urx6Ln2Kil5iUH6hxzEOkgKjVXUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUbUUdHXCO+81xcJTavKXmINIhG2n/QQ011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQtxV105NQaqKbXvR5m6voh0mkOYAaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooW4r6lGGoh8w0ec0x4EVaU4jHbxQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdTziLorEx0JSKmDqBTqrlwj+psF1FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw11SayRFiTHdUsdWDnWo1Sl1te7MtRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNdTz8pTZMqXEO3jwHUY7ngxpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhvpxbqTU8zV9SOTYME2/vlKHXY77iDQHUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUI7948FEA5wDSlTkodWCV2vilDqIkqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhrqR9lsOSY/x3VLbehIB1GkQyL6HoIaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooe7SmrcRcJ3Xl2MOulLT+6DUY5u+BtRQQw011FBDDTXUUEMNNdQBUG/0D08+fe0VP50c9jeghhrqeKiX+mcPv+xZfwlqqKEOhbq3N6h3c4O9HtRQQx0H9dMP9W/vw1OooYY6CurNQRP3N9iEGmqoY6DeHDZzg8NNqKGGOgLqtWFTdzhcgxpqqMujXjxt7hZPF6GGGuriqN9MmXy1vvC1D19YfzV1KryBGmqoS6N+djn55nnngX8q1duZfAN/+QxqqKEujPqgeujH1Ycv2+rH6lkOoIYa6rKol6s36vOVOuu2cl69VS9DDTXURVHvVY/crrdw29Xz7EENNdRFUb8fP/Cw7sodjp/oPdRQQ10UdfUjrq26K7dV/bgNaqihLol6Zfy4Qe1/jtGr/qrpCtRQtwpXGw+s+3o+ftxx/aU7Hj/V88ea0zauR8Q1h3pOUO/XX7p9qKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqLuA+l39pXsHNdRQB0I9en3fv+hY2t796afd7fs+Wqf3egQ11FBHQj06vutfVy3tTj6+48PuXa5XjkdQQw11LNSjwYuZ78DXP2Trjo/MejE1CGqooQ6CejQ6+Ob2O/BfN6/w1+139G8OpgdADTXUYVCPBjs3vrx6fvsS5zd/6+jO9U/ighpqqOOg/vw+vD791Sfns65x/mR6zPrN93KooYY6EurRaP+K7MLfs1/M31cf4/Fk/9ZXoYYa6lioRxe/Vr+6++e7Xs3P4wHLv16MoIa6oYWLhL/O6yu9cM9nXexi/8uH5yxfif3nbb//9p+rAV/YP9u/mPXo5znnJcd+ybHmnQ7qMqjPL69f7+jFQvql+o/h7pc/x+rtTj4y65e08OLo+iMuz6GGGupAqPc3Tm5ccfDbp8r05LPkJ59O/+m3wY3hJxv7UEMNdSTUqde/uOM1Tv2llBd3DLno9xLUUEMdC3VKT36f/bPu6fGzfx7++/9+Yg411FBHQ/352+ujGZf+cXr8jzMGHP3/23OooYY6HuqUvrv9Vvzt9Phvb7+Rfzf+EtRQQx0RdUpbf973R1Q3/wjsz6sP1oMaaqhjok5p7e1w+tLfT4//fvorw7drU1+CGmqoo6JOaXFn6u362i9FeTf1Jr2zeO1BUEMNdVzUn1vZqX5odjH17zeeVH/sdbRz619gQg011KFRp7RU/SWz48nvRehVv9/kcsZvQIEaaqiDo05/TL7RHv/yhG8m35T/kaCGGur2od6aXH3wemNxceP11V8N3YIaaqhbiDod3fWqjxLUUEPdRtSrd/xt8ItVqKGGupWo08vZL/plghpqqNuJOu3Nei17CWqooW4r6vTD5c1XcvlDghpqqNuLOq3f+OUJJ+sJaqizYSh1cEQ6nBpHnXovp1ifvLz7I7caRZ1jXkpdI8fehRrq+z/Kdq1/eHJ2dnLYX7tvFNRQQ90a1P8tqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGurHR31cf+mOoYY6/GFS6nDKcehUrYzHDHp1Z7BXfSjPSsQ1auNhDDDUD3v3rj5ffqvuDFafvDVMUEMNdUnU78eDDuvO4OH4id5DDTXURVFPPoNju94EblfPswc11FAXRb1cfQTHea3/F145Hz/N5TLUUENdFHU6qIZ9XH347a5+rJ7lIEENNdRlUT+bfFrWcOeBPwLv7VQ/bhtdPoMaaqgLo05vrkaevlpf+No7XVh/dXr1DG8S1FBDXRr14mlze/N0EWqooS6OOq0Nm9qaw7UENdRQl0edNhtSPdxMUEMNdQTUaXPQxMYcbCaooYY6Bur09EP9ffnhaYIaaqijoE69vZpv1oO9XoIaaqjjoE5pqX/28D151l+KvUZQQz2HqD+30T88+fS12/HTyWF/I/waQQ31fKLu8BpBDTXUUEMNNdRQQw011FBDnRdmqcXMsSm7spZNz2kkmPN2aEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUOda4C4jLLWhS819JIRNz0ukNy6ooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGuq2om56skrBbHoOoh92pQ78UoA7DRNqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhjrYIkXf5Dk2QqnH5gCXY91K3UfTawQ11FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw11/QUu9foibZjoaLpyjVJrDjXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDfXjLHDTj40EM8dmK3WYlMJaas2hhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqjnEXX0RWojpBwHVqR7izR/pfYG1FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw31aA5/8WCkDdgVSNHvLcd+aeMbDdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMN9TyibvpAKHWNUpu8FNamHxvp0Jk7rFBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011MFQ58AQaaNGn5cc8xf93koFNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEPdddRtPHRy4M/xmnMgjIQ/x3pEfz5BDTXUUEMNNdRQQw011FBDDbWghhpqQQ011FBDDTXUUEMNNdRQQw21oIYaakENNdRQQw011FBDDTXUUEMNNZVQQw21oIYaaqihhhpqqKGGGmqooYZ61NJfPFiqSPcRHXCO15Jj49e5t0gHOdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNdddRt/G6OVA3Pa7UekQ6OKIfMK08EKCGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqDPhigQkx8KVen05DpNIh86oUNHf9KCGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGONy7HnJa631JzUGqNSs0B1FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011PlQN/1auryWkQ7e6PfWmf0CNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEOdCXX06+Z4vqY3QqnXHOl+owc11FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw11OyawzkZt49xHf75SQDqDEGqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGGmqooYYaaqihhhpqqKGGWpIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkKW//AvxS/pN6e7djAAAAAElFTkSuQmCC",
+    artLight: "data:image/png;base64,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",
+    standard: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUAQAAAABkr0wpAAAEU0lEQVR42u3dQbLbIBAEUN1A97+lbqBk4cQS04CNnWSRp8Wvb8vSY9nFwLCd/+7a2Gw2m81ms9lsNpvNZrPZbDabzWaz2Ww2m81ms9lsNpvN/vlve+2P75q753k87j7/u3789UT3pWw2m81ms9nsRXu/Jbn7Ox/fHg+7sM/r+D3aPb+UzWaz2Ww2m71uX2PiMys+sSYrniUwNpEwvZTNZrPZbDab/TW7X0cd3m2yIpvNZrPZbDb7z9m3uus1FzaRcMuBkc1ms9lsNpv9XTtHvWYV3X5fSleLtOOXstlsNpvNZrMX7bTX4eM/H+yzYLPZbDabzWbPeokMxlMX1ZUVc5NyLZvNZrPZbDb7fTvHxNQe5DaAZpYvTf/NsyKbzWaz2Ww2e2Lfdp82RdVm7Vwj5hB5G215H5vNZrPZbDZ7we62bmvaiDT7H64vOPO21OHaOTabzWaz2Wz23E4r3LrdeK+/a7avNr/by7jZbDabzWaz2Ut2joS1npoSYoqO6XAGNpvNZrPZbPa6PZiuq23fmieaq1u97dVi2Ww2m81ms9lz+xrwRg1FSvW2mwtTxGSz2Ww2m81mr9pphVtZ/9Y9W6GzWC6tymOz2Ww2m81mL9kl/sUFb3lGLy+0q/OCbDabzWaz2exP7NpLpCyWO8oG1fGyuRfPLmWz2Ww2m81mz+10ekKZ1tvKAaZp10NqPNJ0/GWz2Ww2m81mL9pb2JvQDZFnqdSmJ17Oimw2m81ms9nsfdLPIzeA24ZHLWx3p7Parl5sNpvNZrPZ7DftTheQQRe4lDNHCXGYU9lsNpvNZrPZQ7tNcjErHnlHatknkYY835vKZrPZbDabzX69n0eTAcv0X10712x9KFlxdhYWm81ms9lsNntip/LqOWjEW6q3WxHzaQxsNpvNZrPZ7FU7FWRLubYOr0wJHqEFyWDtHJvNZrPZbDZ7bpcuICn51R4haUdqOqx00kuEzWaz2Ww2m/26nc+42ntzgKkzXDOA17Mim81ms9lsNnti1yNKu3GyW8JNWXF+biqbzWaz2Ww2e2Knp45eP5Aj/zhVZed7U9lsNpvNZrPZr9j9bQmDG80oUkU3P8Zms9lsNpvNXrDHh8aXfiBH7iqSesTNa7FsNpvNZrPZ7PfWr23hgIXU3W3rnWfaaTLCZrPZbDabzV6yY5y7D+AaBLfe2aVbPoOhpkY2m81ms9ls9lt2N9Y1fd6u/UVqTOweiDWZ22Oz2Ww2m81mb6/080gfmzTYvD1VZWe7I9hsNpvNZrPZq3bz6CAhnveFdnU8TfKczO2x2Ww2m81ms9fsbq/e0ezdeOsDm81ms9lsNvuL9nYvtKbryDN/g4jJZrPZbDabzV61cy12L2/K7Xxvd9PFZrPZbDabzf7ETnsdukeP1g695TzT8z7GczS3x2az2Ww2m82e2X/9YrPZbDabzWaz2Ww2m81ms9lsNpvNZrPZbDabzWaz2Wz2/2v/AN/jZuKqqGCfAAAAAElFTkSuQmCC"
   }
 };
 
@@ -12839,6 +13392,12 @@ function zuMktSettingsSync(panelEl) {
 
       selId: "", lockId: "", selLock: false, hoverIdx: -1, range: "recent", drillId: "",
       focusModel: "",   
+      
+
+
+
+      filterKey: "", rankSort: "speed", query: "", compareOn: false, compareIds: [], chartKind: "", gran: "turn",
+      rankOpen: false, rankNote: "", rankNoteAt: 0,
       evicted: false, evictedAt: 0, input: null };
   }
    
@@ -12944,6 +13503,8 @@ function zuMktSettingsSync(panelEl) {
 
 
 
+
+
   function zuHudLayoutDataLabels(points, bounds, options) {
     var o = options || {}, measure = typeof o.measure === "function" ? o.measure : null,   
       fontPx = o.fontPx > 0 ? o.fontPx : 10, gap = o.gap >= 0 ? o.gap : 4,
@@ -12971,18 +13532,22 @@ function zuMktSettingsSync(panelEl) {
     for (k = 0; k < items.length; k++) {
       var it = items[k], D = it.r + gap, d = D * 0.7, cands = [], found = null;
        
-      for (var side = 0; side < 2; side++) {
-        var top = side ? it.y + D : it.y - D - it.h, name = side ? "below" : "above";
+      var ms = o.maxShift > 0 ? o.maxShift : Math.min(Math.round(it.w * 0.5), 16);
+      function addRow(top, name) {
         var l = it.x - it.w / 2, rr = it.x + it.w / 2, ovL = bounds.left - l, ovR = rr - bounds.right;
-        var ms = o.maxShift > 0 ? o.maxShift : Math.min(Math.round(it.w * 0.5), 16);
         cands.push({ left: l, top: top, right: rr, bottom: top + it.h, anchor: "middle", x: it.x, place: name });
         if (ovL > 0 && ovL <= ms) cands.push({ left: bounds.left, top: top, right: bounds.left + it.w, bottom: top + it.h, anchor: "middle", x: it.x + ovL, place: name + "-shift" });
         if (ovR > 0 && ovR <= ms) cands.push({ left: bounds.right - it.w, top: top, right: bounds.right, bottom: top + it.h, anchor: "middle", x: it.x - ovR, place: name + "-shift" });
         if (ovL > 0) cands.push({ left: bounds.left, top: top, right: bounds.left + it.w, bottom: top + it.h, anchor: "start", x: bounds.left, place: name + "-edge" });
         if (ovR > 0) cands.push({ left: bounds.right - it.w, top: top, right: bounds.right, bottom: top + it.h, anchor: "end", x: bounds.right, place: name + "-edge" });
       }
+      addRow(it.y - D - it.h, "above");   
+      addRow(it.y + D, "below");          
       cands.push({ left: it.x - d - it.w, top: it.y - d - it.h, right: it.x - d, bottom: it.y - d, anchor: "end", x: it.x - d, place: "upleft" });
       cands.push({ left: it.x + d, top: it.y - d - it.h, right: it.x + d + it.w, bottom: it.y - d, anchor: "start", x: it.x + d, place: "upright" });
+      
+
+      for (var tier = 2, bands = 1 + (o.stack > 0 ? o.stack : 0); tier <= bands; tier++) addRow(bounds.top + (bands - tier) * (it.h + pad + 1), "above-" + tier);
       for (j = 0; j < cands.length; j++) if (fits(cands[j])) { found = cands[j]; break; }
       var used = found || cands[0];
       out.push({ id: it.id, index: it.idx, text: it.text, visible: !!found, anchor: used.anchor, x: used.x, y: used.top,
@@ -13150,6 +13715,8 @@ function zuMktSettingsSync(panelEl) {
           ttftP50: zuHudIsNum(t.ttft_p50) ? t.ttft_p50 : null,
           wallMs: zuHudPos(t.wall_ms) || null,
           models: Array.isArray(t.models) ? t.models : [],
+           
+          modelStats: zuHudStatsMap(t.model_stats),
           composition: t.composition || null,
           partial: !!(t.coverage && t.coverage.partial),
           reqsTruncated: !!t.reqs_truncated,
@@ -13173,7 +13740,8 @@ function zuMktSettingsSync(panelEl) {
       var p = rows[i];
       pts.push({ x: n > 1 ? i / (n - 1) : 1, y: zuHudIsNum(p.tps) && p.tps >= 0 ? p.tps : null,
         key: (p.provider_id == null ? "" : String(p.provider_id)) + "\x1f" + (p.model_id == null ? "" : String(p.model_id)),
-        t: zuHudPos(p.at) || zuHudPos(p.completed_at) || null, req: p });
+        t: zuHudPos(p.at) || zuHudPos(p.completed_at) || null, req: p,
+        reqs: 1, eligible: p.tps != null ? 1 : 0, out: zuHudIsNum(p.output_tokens) ? p.output_tokens : 0, gen: zuHudPos(p.gen_ms) });   
     }
     return pts;
   }
@@ -13294,6 +13862,7 @@ function zuMktSettingsSync(panelEl) {
     return hm;
   }
   function zuHudDayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function zuHudDayShort(ms) { var d = new Date(ms); return (d.getMonth() + 1) + "/" + d.getDate(); }    
   
 
   function zuHudRequestSegments(it, time) {
@@ -13319,6 +13888,179 @@ function zuMktSettingsSync(panelEl) {
   
 
   function zuHudDur(ms, time) { return zuHudPos(ms) ? (ms < 60000 ? (ms / 1000).toFixed(1) + "s" : (time(ms) || "")) : null; }
+
+  
+
+
+  var ZU_HUD_COMPARE_MAX = 3;        
+  var ZU_HUD_DENSE_BARS_MAX = 16;    
+  var ZU_HUD_RANK_NOTE_MS = 4000;    
+  function zuHudKeyOf(p, m) { return (p == null ? "" : String(p)) + "\x1f" + (m == null ? "" : String(m)); }
+   
+  function zuHudModelTps(e) {
+    if (!e) return null;
+    var g = zuHudPos(e.gen_ms);
+    return g > 0 ? zuHudPos(e.output_tokens) * 1000 / g : null;
+  }
+   
+  function zuHudStatsMap(list) {
+    var out = {}, i, e;
+    if (!Array.isArray(list)) return out;
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      if (!e) continue;
+      out[zuHudKeyOf(e.provider_id, e.model_id)] = { requests: e.requests | 0, eligible: e.eligible | 0,
+        output_tokens: zuHudPos(e.output_tokens), gen_ms: zuHudPos(e.gen_ms) };
+    }
+    return out;
+  }
+  
+
+  function zuHudStatsFromModels(models, otherN) {
+    var out = {}, i, m;
+    for (i = 0; i < (Array.isArray(models) ? models.length : 0); i++) {
+      m = models[i];
+      if (!m) continue;
+      var k = m.model_id === "other" && m.provider_id == null ? "\x1fother" : zuHudKeyOf(m.provider_id, m.model_id);
+      out[k] = out[k] || { provider_id: m.provider_id, model_id: m.model_id, requests: 0, eligible: 0, output_tokens: 0, gen_ms: 0 };
+      out[k].requests += m.n | 0;
+    }
+    if (zuHudPos(otherN)) {
+      out["\x1fother"] = out["\x1fother"] || { provider_id: null, model_id: "other", requests: 0, eligible: 0, output_tokens: 0, gen_ms: 0 };
+      out["\x1fother"].requests += otherN | 0;
+    }
+    var list = [], ks = Object.keys(out);
+    for (i = 0; i < ks.length; i++) list.push(out[ks[i]]);
+    return list;
+  }
+  
+
+
+  function zuHudRank(entries, opts) {
+    var o = opts || {}, q = String(o.query || "").trim().toLowerCase(), by = o.sort === "share" ? "share" : "speed";
+    var rows = [], total = 0, i, e;
+    for (i = 0; i < (Array.isArray(entries) ? entries.length : 0); i++) {
+      e = entries[i];
+      if (!e) continue;
+      var req = e.requests | 0, provider = e.provider_id == null ? "" : String(e.provider_id), model = e.model_id == null ? "" : String(e.model_id);
+      total += req;
+      var other = model === "other" && provider === "";
+      rows.push({ key: zuHudKeyOf(e.provider_id, e.model_id), provider: provider, model: model, other: other,
+        name: other ? L("其他", "other") : (model || L("模型未知", "unknown model")), requests: req, eligible: e.eligible | 0,
+        out: zuHudPos(e.output_tokens), gen: zuHudPos(e.gen_ms), tps: zuHudModelTps(e), share: null });
+    }
+    for (i = 0; i < rows.length; i++) rows[i].share = total > 0 ? rows[i].requests / total * 100 : null;
+    var names = {};
+    for (i = 0; i < rows.length; i++) names[rows[i].name] = (names[rows[i].name] | 0) + 1;
+    for (i = 0; i < rows.length; i++) rows[i].dup = (names[rows[i].name] | 0) > 1 && !!rows[i].provider;
+    var shown = [];
+    for (i = 0; i < rows.length; i++) {
+      if (!q || rows[i].name.toLowerCase().indexOf(q) >= 0 || rows[i].provider.toLowerCase().indexOf(q) >= 0) shown.push(rows[i]);
+    }
+    var metric = function (r) { return by === "share" ? (r.share == null ? -1 : r.share) : (r.tps == null ? -1 : r.tps); };
+    shown.sort(function (a, b) { var d = metric(b) - metric(a); if (d) return d; d = b.requests - a.requests; return d || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); });
+    return { rows: shown, total: total, count: rows.length, query: q, sort: by };
+  }
+  
+
+  function zuHudStatsRow(pts, modelCount) {
+    var out = 0, gen = 0, reqs = 0, latest = null, hi = null, lo = null, i, p, seen = false;
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      if (!p || p.cov === "uncovered") continue;
+      reqs += p.reqs | 0;
+      if (p.y == null || !isFinite(p.y)) continue;
+      var po = p.out != null ? p.out : p.spdOut, pg = p.gen != null ? p.gen : p.spdGen;   
+      if (zuHudIsNum(po) && zuHudIsNum(pg)) { out += po; gen += pg; }
+      latest = p.y;
+      if (!seen || p.y > hi) hi = p.y;
+      if (!seen || p.y < lo) lo = p.y;
+      seen = true;
+    }
+    return { avg: gen > 0 ? out * 1000 / gen : null, latest: latest, hi: seen ? hi : null, lo: seen ? lo : null, reqs: reqs, models: modelCount | 0 };
+  }
+   
+  function zuHudEmphasis(entries, lastKey) {
+    var set = {}, top = null, topN = -1, i, e, n;
+    for (i = 0; i < (Array.isArray(entries) ? entries.length : 0); i++) {
+      e = entries[i];
+      if (!e) continue;
+      n = e.requests | 0;
+      if (n > topN) { topN = n; top = zuHudKeyOf(e.provider_id, e.model_id); }
+    }
+    if (lastKey) set[lastKey] = 1;
+    if (top) set[top] = 1;
+    return set;
+  }
+   
+  function zuHudCompareToggle(ids, key) {
+    var out = ids.slice(), i = out.indexOf(key), note = "";
+    if (!key) return { ids: out, note: note };
+    if (i >= 0) { if (out.length > 1) out.splice(i, 1); else note = "last"; }
+    else if (out.length < ZU_HUD_COMPARE_MAX) out.push(key);
+    else note = "full";
+    return { ids: out, note: note };
+  }
+  function zuHudKeySet(keys) { var s = {}, i; for (i = 0; i < keys.length; i++) s[keys[i]] = 1; return s; }
+  
+
+
+  function zuHudLegendRow(legend, emph, opts) {
+    var o = opts || {}, items = [], i, l, n = Array.isArray(legend) ? legend.length : 0;
+    var cmpOn = !!(o.compareOn && Array.isArray(o.compareIds));
+    var pick = cmpOn ? zuHudKeySet(o.compareIds) : (o.filterKey ? zuHudKeySet([o.filterKey]) : (emph || {}));
+    var all = !cmpOn && !o.filterKey && !!o.buckets, names = {};
+    for (i = 0; i < n; i++) if (legend[i]) names[legend[i].name] = (names[legend[i].name] | 0) + 1;
+    for (i = 0; i < n; i++) {
+      l = legend[i];
+       
+      if (l && !all && pick[l.key]) items.push({ key: l.key, name: l.name, provider: l.provider, color: l.color, dup: (names[l.name] | 0) > 1 && !!l.provider });
+    }
+    return { items: items, rest: n - items.length, all: all, filtered: !!o.filterKey, compare: cmpOn };
+  }
+   
+  function zuHudLastKeyOf(d, turns) {
+    if (!d) return "";
+    var i, j, pv;
+    if (d.last_model) return zuHudKeyOf(d.last_model.provider_id, d.last_model.model_id);
+    for (i = turns.length - 1; i >= 0; i--) {
+      pv = turns[i].preview || [];
+      for (j = pv.length - 1; j >= 0; j--) if (pv[j] && !pv[j].sub) return zuHudKeyOf(pv[j].provider_id, pv[j].model_id);
+    }
+    return d.latest_request ? zuHudKeyOf(d.latest_request.provider_id, d.latest_request.model_id) : "";
+  }
+   
+  function zuHudRequestGranular(turns) {
+    var i, t;
+    if (!turns || !turns.length) return { ok: false, reason: "none" };
+    for (i = 0; i < turns.length; i++) {
+      t = turns[i];
+      if (t.reqsTruncated || t.subTruncated || t.previewTruncated) return { ok: false, reason: "truncated" };
+    }
+    return { ok: true, reason: "" };
+  }
+   
+  function zuHudRequestPoints(turns) {
+    var rows = [], pts = [], i, j, t;
+    for (i = 0; i < turns.length; i++) {
+      t = turns[i];
+      for (j = 0; j < t.preview.length; j++) rows.push({ p: t.preview[j], turn: t });
+    }
+    for (i = 0; i < rows.length; i++) {
+      var p = rows[i].p, rq = p;
+      pts.push({ x: rows.length > 1 ? i / (rows.length - 1) : 1, y: zuHudIsNum(p.tps) && p.tps >= 0 ? p.tps : null, t: zuHudPos(p.at) || zuHudPos(p.completed_at) || null,
+        key: (p.provider_id == null ? "" : String(p.provider_id)) + "\x1f" + (p.model_id == null ? "" : String(p.model_id)),
+        reqs: 1, eligible: p.tps != null ? 1 : 0, out: zuHudIsNum(p.output_tokens) ? p.output_tokens : 0, gen: zuHudPos(p.gen_ms),
+        spdOut: zuHudIsNum(p.output_tokens) ? p.output_tokens : 0, spdGen: zuHudPos(p.gen_ms), segs: null, req: rq, turn: rows[i].turn });
+    }
+    return pts;
+  }
+  
+
+  function zuHudFingerprint(range, extra) {
+    var e = extra || {};
+    return [range, e.gen | 0, e.sid || "", e.scope || "", e.gran || "", e.filter || "", e.asOf | 0, e.turns || "", e.rev || ""].join("|");
+  }
 
   
 
@@ -13350,6 +14092,11 @@ function zuMktSettingsSync(panelEl) {
     var runningSubs = input.runningSubagents | 0;
     var range = ZU_HUD_RANGES.indexOf(input.range) >= 0 ? input.range : "recent";
     var drillId = input.drillId || "";
+     
+    var filterKey = input.filterKey || "";
+    var cmpIds = Array.isArray(input.compareIds) ? input.compareIds.filter(function (k) { return !!k; }) : [];
+    var cmpOn = !!input.compareOn && cmpIds.length >= 2 && !drillId;
+    var byReq = function (mode) { return mode === "drill" || mode === "requests"; };   
     var key = zuHudDecide(input);
     var live = key !== "idle" && key !== "cancel" && key !== "empty" && key !== "stale";
     
@@ -13366,7 +14113,13 @@ function zuMktSettingsSync(panelEl) {
       scope: "",    
       evicted: evicted, pinned: !!input.pinned, center: !!input.centerAvail,
       enrich: en ? en.state : "none", enrichReason: en && en.reason || "",
-      chart: { mode: "none", n: 0, pts: [], min: 0, max: 0, lo: 0, hi: 0, avg: null, xLabels: [], selIdx: -1, hovering: false, locked: false, legend: [], color: "success", cap: "", drillTurn: null },
+      
+
+      stats: null, statsLabels: [], rank: null, filterKey: filterKey, query: String(input.query || ""), rankSort: input.rankSort === "share" ? "share" : "speed",
+      compare: { on: cmpOn, pending: !!input.compareOn && !cmpOn && !drillId, ids: cmpIds, note: String(input.rankNote || "") },
+      rankOpen: !!input.rankOpen, ct: "", fp: "", bodySub: "",
+      chart: { mode: "none", n: 0, pts: [], min: 0, max: 0, lo: 0, hi: 0, avg: null, xLabels: [], selIdx: -1, hovering: false, locked: false, legend: [], color: "success", cap: "", drillTurn: null,
+        kind: "trend", emph: {}, compare: null, gran: "turn", granOk: false, granReason: "", rangeText: "" },
       body: { kind: "notice", tone: "", text: "" }, note: "" };
     function setHero(value, unitText, bandCls) {
       m.hero = value; m.unit = unitText || ""; m.bandCls = bandCls || "";
@@ -13397,7 +14150,17 @@ function zuMktSettingsSync(panelEl) {
       var legendColorOf = null;   
       if (range === "recent") {
         if (!turns.length) { c.cap = L("暂无已完成的轮次", "No completed turns yet"); return; }
+         
+        c.rankEntries = Array.isArray(d.model_stats) ? d.model_stats
+          : zuHudStatsFromModels([].concat.apply([], turns.map(function (t) { return t.models; })));
+        c.rankLegacy = !Array.isArray(d.model_stats);
+        c.statsTruncated = !!d.model_stats_truncated;
+        c.lastKey = zuHudLastKeyOf(d, turns);
         var drillTurn = null;
+        var granGate = drillId ? { ok: false, reason: "" } : zuHudRequestGranular(turns);   
+        c.granOk = granGate.ok; c.granReason = granGate.reason;
+        var reqGran = input.gran === "request" && granGate.ok;
+        c.gran = reqGran ? "request" : "turn";
         if (drillId) {
           for (i = 0; i < turns.length; i++) if (turns[i].id === drillId) drillTurn = turns[i];
           if (!drillTurn) drillId = "";   
@@ -13405,7 +14168,11 @@ function zuMktSettingsSync(panelEl) {
         if (drillId) {
           var dFull = input.drillFull && input.drillFull.turnId === drillId ? input.drillFull : null;
           pts = zuHudDrillPoints(drillTurn, dFull && dFull.items);
+          for (i = 0; i < pts.length; i++) legendPush(pts[i].req.provider_id, pts[i].req.model_id);
           c.drillFull = dFull ? { state: dFull.state, done: !!dFull.done, capped: !!dFull.capped, n: dFull.items ? dFull.items.length : 0 } : null;
+        } else if (reqGran) {   
+          pts = zuHudRequestPoints(turns);
+          for (i = 0; i < pts.length; i++) legendPush(pts[i].req.provider_id, pts[i].req.model_id);
         } else {
           for (i = 0; i < turns.length; i++) {
             var t = turns[i];
@@ -13423,12 +14190,20 @@ function zuMktSettingsSync(panelEl) {
         }
         
         c.avg = drillTurn ? zuHudWindowAvg([{ out: drillTurn.spdOut, gen: drillTurn.spdGen }]) : zuHudWindowAvg(turns);
+        if (reqGran) c.avg = zuHudWindowAvg(pts);
       } else {
         
 
         var ovw = input.overview;
         if (ovw && ovw.data) {
           var arr = ovw.data.buckets;
+           
+          c.rankLegacy = !Array.isArray(ovw.data.model_stats);
+          c.rankEntries = Array.isArray(ovw.data.model_stats) ? ovw.data.model_stats : zuHudStatsFromModels(
+            [].concat.apply([], arr.map(function (b) { return b && Array.isArray(b.models) ? b.models : []; })),
+            arr.reduce(function (s, b) { return s + (b ? zuHudPos(b.models_other_n) : 0); }, 0));
+          c.statsTruncated = !!ovw.data.model_stats_truncated;
+          c.lastKey = ovw.data.last_model ? zuHudKeyOf(ovw.data.last_model.provider_id, ovw.data.last_model.model_id) : "";
           
 
           var anyUncovered = false;
@@ -13440,14 +14215,26 @@ function zuMktSettingsSync(panelEl) {
                 y: null, reqs: 0, eligible: 0, out: 0, gen: 0, ongoing: false, cov: "uncovered" });
               continue;
             }
+            
+
+            var domKey = null, domN = -1, dm;
+            var bms = Array.isArray(bk.models) ? bk.models : [];
+            for (var di = 0; di < bms.length; di++) {
+              dm = bms[di];
+              if (!dm || !(dm.n > 0) || dm.n < domN) continue;
+              var dk = zuHudKeyOf(dm.provider_id, dm.model_id);
+              if (dm.n === domN && (domKey == null || dk >= domKey)) continue;   
+              domN = dm.n; domKey = dk;
+            }
             pts.push({ x: arr.length > 1 ? i / (arr.length - 1) : 1, t: bk.from_ms,
               y: zuHudIsNum(bk.weighted_tps) && bk.weighted_tps >= 0 ? bk.weighted_tps : null,
               reqs: bk.requests | 0, eligible: bk.eligible | 0,
               out: zuHudPos(bk.output_tokens), gen: zuHudPos(bk.gen_ms),
-              ongoing: !!bk.ongoing, cov: bk.cov === "partial" ? "partial" : "complete",
+              ongoing: !!bk.ongoing, cov: bk.cov === "partial" ? "partial" : "complete", key: domKey,
               
 
               models: Array.isArray(bk.models) ? bk.models : [], modelsOther: bk.models_other_n | 0,
+              modelStats: zuHudStatsMap(bk.model_stats),
               samples: Array.isArray(bk.samples) ? bk.samples.filter(function (s) { return s && zuHudIsNum(s.weighted_tps) && s.weighted_tps >= 0 && zuHudIsNum(s.from_ms); }) : [] });
           }
           var anyOv = false;
@@ -13479,24 +14266,67 @@ function zuMktSettingsSync(panelEl) {
           }
         }
       }
+      
+
+      var dense = 0;
+      for (i = 0; i < pts.length; i++) if (pts[i].reqs > 0) dense++;
+      c.kind = cmpOn ? "compare" : (input.chartKind === "bars" || input.chartKind === "trend" ? input.chartKind
+        : (range === "recent" || (range === "today" && dense <= ZU_HUD_DENSE_BARS_MAX) ? "bars" : "trend"));
+      var mode0 = drillId && range === "recent" ? "drill" : (reqGran ? "requests" : (range === "recent" ? "turns" : "buckets"));
+      if (filterKey && !cmpOn) {
+        for (i = 0; i < pts.length; i++) {
+          var pe = pts[i], fe = null, ms = pe.turn ? pe.turn.modelStats : pe.modelStats;
+          if (pe.cov === "uncovered") continue;
+          if (byReq(mode0)) {   
+            if (pe.key !== filterKey) { pe.y = null; pe.reqs = 0; pe.eligible = 0; pe.out = 0; pe.gen = 0; pe.spdOut = 0; pe.spdGen = 0; pe.segs = null; }
+            continue;
+          }
+          fe = ms ? ms[filterKey] : null;
+          if (fe) {
+            pe.y = zuHudModelTps(fe); pe.reqs = fe.requests | 0; pe.eligible = fe.eligible | 0;
+            pe.out = zuHudPos(fe.output_tokens); pe.gen = zuHudPos(fe.gen_ms); pe.spdOut = pe.out; pe.spdGen = pe.gen;
+            pe.segs = null; pe.key = filterKey;
+          } else { pe.y = null; pe.reqs = 0; pe.eligible = 0; pe.out = 0; pe.gen = 0; pe.spdOut = 0; pe.spdGen = 0; pe.segs = null; }
+        }
+        c.avg = zuHudWindowAvg(pts);   
+      }
       var lo = Infinity, hi = -Infinity, maxReqs = 0;
       for (i = 0; i < pts.length; i++) {
         var y = pts[i].y;
         if (zuHudIsNum(y)) { if (y < lo) lo = y; if (y > hi) hi = y; }
         if (pts[i].reqs > maxReqs) maxReqs = pts[i].reqs;
         if (pts[i].segs === undefined || pts[i].segs === null) {
-          if (pts[i].turn) pts[i].segs = zuHudRingSegs(pts[i].turn.models, colorOf);
+          if (pts[i].turn && !filterKey && !cmpOn) pts[i].segs = zuHudRingSegs(pts[i].turn.models, colorOf);
         }
       }
+      var clo = Infinity, chi = -Infinity;
+      if (cmpOn) {   
+        c.compare = cmpIds.map(function (k) {
+          return { key: k, pts: pts.map(function (pe) {
+             
+            if (mode0 === "requests") {
+              var own = pe.cov !== "uncovered" && pe.key === k;
+              return { x: pe.x, t: pe.t, y: own ? pe.y : null, reqs: own ? (pe.reqs | 0) : 0 };
+            }
+            var e = pe.cov === "uncovered" ? null : ((pe.turn ? pe.turn.modelStats : pe.modelStats) || {})[k];
+            return { x: pe.x, t: pe.t, y: e ? zuHudModelTps(e) : null, reqs: e ? e.requests | 0 : 0 };
+          }) };
+        });
+        for (i = 0; i < c.compare.length; i++) for (var q2 = 0; q2 < c.compare[i].pts.length; q2++) {
+          var cy = c.compare[i].pts[q2].y;
+          if (zuHudIsNum(cy)) { if (cy < clo) clo = cy; if (cy > chi) chi = cy; }
+        }
+        lo = clo; hi = chi;
+      }
       if (!(hi >= lo)) { lo = 0; hi = 1; }   
-      var b = zuHudBounds(lo, hi);
+      var b = c.kind === "bars" && !cmpOn ? zuHudBounds(0, hi) : zuHudBounds(lo, hi);   
       var nValid = 0;
       for (i = 0; i < pts.length; i++) if (zuHudIsNum(pts[i].y)) nValid++;
-      c.mode = drillId && range === "recent" ? "drill" : (range === "recent" ? "turns" : "buckets");
+      c.mode = mode0;
       c.n = pts.length; c.pts = pts; c.min = lo; c.max = hi; c.lo = b.lo; c.hi = b.hi;
       c.nValid = nValid;
       c.maxReqs = maxReqs;
-      c.barsOff = c.mode === "drill";   
+      c.barsOff = byReq(c.mode) || c.kind === "bars";   
       for (i = 0; i < pts.length; i++) c.pts[i].bar = maxReqs > 0 && c.pts[i].reqs > 0 ? c.pts[i].reqs / maxReqs : null;
       c.turns = turns; c.range = range;
       c.drillTurn = c.mode === "drill" ? drillTurn : null;
@@ -13504,7 +14334,7 @@ function zuMktSettingsSync(panelEl) {
       var selIdx = -1;
       if (input.selId) {
         for (i = 0; i < pts.length; i++) {
-          var pid = c.mode === "drill" ? (pts[i].req && String(pts[i].req.id)) : (pts[i].turn && pts[i].turn.id);
+          var pid = byReq(c.mode) ? (pts[i].req && String(pts[i].req.id)) : (pts[i].turn && pts[i].turn.id);
           if (pid === String(input.selId)) { selIdx = i; break; }
         }
       }
@@ -13526,9 +14356,22 @@ function zuMktSettingsSync(panelEl) {
         for (i = 0; i < turns.length; i++) c.xLabels.push({ x: pts[i].x, text: zuHudStamp(turns[i].at, now) });
       } else if (c.mode === "drill" && drillTurn) {
         for (i = 0; i < pts.length; i++) c.xLabels.push({ x: pts[i].x, text: pts[i].t ? zuHudClock(pts[i].t) : "" });
+      } else if (c.mode === "requests") {
+        for (i = 0; i < pts.length; i++) c.xLabels.push({ x: pts[i].x, text: pts[i].t ? zuHudStamp(pts[i].t, now) : "" });
       }
+      
+
+      c.legend = cmpOn ? zuHudLegend(cmpIds.map(function (k) { var q3 = k.split("\x1f"); return { provider: q3[0], model: q3[1] }; })) : zuHudLegend(legendKeys);
+      
+
+      var palOf = {};
+      zuHudLegend((c.rankEntries || []).map(function (e) { return { provider: (e || {}).provider_id, model: (e || {}).model_id }; })).forEach(function (l) { palOf[l.key] = l.color; });
+      for (i = 0; i < c.legend.length; i++) if (palOf[c.legend[i].key]) c.legend[i].color = palOf[c.legend[i].key];
        
-      c.legend = zuHudLegend(legendKeys);
+      
+
+      c.emph = cmpOn ? zuHudKeySet(cmpIds) : (filterKey ? zuHudKeySet([filterKey])
+        : (c.mode === "buckets" ? null : zuHudEmphasis(c.rankEntries, c.lastKey)));
       c.truncated = pool.truncated;
       c.src = pool.src;
       legendColorOf = {};
@@ -13544,7 +14387,7 @@ function zuMktSettingsSync(panelEl) {
         c.focusModel = input.focusModel;
         for (i = 0; i < pts.length; i++) {
           var ptD = pts[i], has = false;
-          if (c.mode === "drill") has = ptD.key === input.focusModel;
+          if (byReq(c.mode)) has = ptD.key === input.focusModel;
           else if (ptD.models) {   
             if (ptD.key === input.focusModel) has = true;
             else for (var fb = 0; fb < ptD.models.length; fb++) {
@@ -13564,23 +14407,114 @@ function zuMktSettingsSync(panelEl) {
       }
     }
     fillChart();
+    
+
+    var rgE = m.chart.rankEntries || null, rgHas = !!rgE, rgCount = rgE ? rgE.length : 0, ri;
+    var rgColorOf = {};
+    zuHudLegend((rgE || []).map(function (e) { return { provider: (e || {}).provider_id, model: (e || {}).model_id }; })).forEach(function (l) { rgColorOf[l.key] = l.color; });
+    m.rank = zuHudRank(rgE || [], { query: input.query, sort: input.rankSort });
+    m.rank.loaded = rgHas; m.rank.single = rgCount === 1; m.rank.truncated = !!m.chart.statsTruncated; m.rank.legacy = !!m.chart.rankLegacy;   
+    m.rank.lastKey = m.chart.lastKey || ""; m.rank.lastRank = -1; m.rank.lastListed = false; m.rank.lastName = ""; m.rank.lastColor = "";
+    for (ri = 0; ri < (rgE || []).length; ri++) {
+      var le = rgE[ri];
+      if (le && zuHudKeyOf(le.provider_id, le.model_id) === m.rank.lastKey) {
+        m.rank.lastName = le.model_id === "other" && le.provider_id == null ? L("其他", "other") : (String(le.model_id || "") || L("模型未知", "unknown model"));
+        m.rank.lastColor = rgColorOf[m.rank.lastKey] || "";
+      }
+    }
+    for (ri = 0; ri < m.rank.rows.length; ri++) {
+      m.rank.rows[ri].color = rgColorOf[m.rank.rows[ri].key] || "";
+      m.rank.rows[ri].selected = m.rank.rows[ri].key === filterKey;
+      m.rank.rows[ri].inCompare = cmpIds.indexOf(m.rank.rows[ri].key) >= 0;
+      m.rank.rows[ri].isLast = m.rank.rows[ri].key === m.rank.lastKey;
+      if (m.rank.rows[ri].isLast) { m.rank.lastRank = ri; m.rank.lastListed = true; }
+    }
+     
+    m.filterLost = !!(filterKey && rgHas && !m.chart.rankLegacy && !rgE.some(function (e) { return e && zuHudKeyOf(e.provider_id, e.model_id) === filterKey; }));   
+     
+    var rgState = range === "recent" ? (en ? en.state : "none") : (input.overview ? input.overview.state : (en ? en.state : "none"));
+    m.rank.fail = !rgHas && rgState !== "" && rgState !== "none" && rgState !== "loading" && rgState !== "ready";
+     
+    var gUnit = m.chart.mode === "buckets" ? (range === "today" ? ["小时", "hour"] : ["日", "day"])
+      : (m.chart.mode === "turns" ? ["轮", "turn"] : ["请求", "request"]);
+    m.statsLabels = [["最新" + gUnit[0], "latest " + gUnit[1]], ["最高" + gUnit[0], "top " + gUnit[1]], ["最低" + gUnit[0], "low " + gUnit[1]],
+      ["请求数", "requests"], ["模型数", "models"]];
+    if (m.chart.mode !== "none" && !(m.chart.skeleton)) {
+       
+      m.stats = zuHudStatsRow(m.chart.compare ? [].concat.apply([], m.chart.compare.map(function (s) { return s.pts.map(function (p) { return { y: p.y, reqs: p.reqs, out: 0, gen: 0, spdOut: 0, spdGen: 0 }; }); })) : m.chart.pts,
+        filterKey ? 1 : m.chart.compare ? m.chart.compare.length : (byReq(m.chart.mode) ? m.chart.legend.length : rgCount));
+       
+      if (m.chart.compare) {
+        var cOut = 0, cGen = 0;
+        var reqModeC = m.chart.mode === "requests";   
+        for (ri = 0; ri < m.chart.compare.length; ri++) for (var rj = 0; rj < m.chart.pts.length; rj++) {
+          var peC = m.chart.pts[rj], cE = null;
+          if (peC.cov !== "uncovered") {   
+             
+            if (reqModeC) { if (peC.key === m.chart.compare[ri].key) cE = { output_tokens: peC.out, gen_ms: peC.gen }; }
+            else if (peC.turn) cE = peC.turn.modelStats[m.chart.compare[ri].key];
+            else if (peC.modelStats) cE = peC.modelStats[m.chart.compare[ri].key];
+          }
+          if (cE && cE.gen_ms > 0) { cOut += cE.output_tokens; cGen += cE.gen_ms; }
+        }
+        m.stats.avg = cGen > 0 ? cOut * 1000 / cGen : null;
+      }
+       
+      if (m.chart.mode === "drill" && m.chart.drillTurn) {
+        var dT = m.chart.drillTurn;
+        m.stats.avg = dT.spdGen > 0 ? dT.spdOut * 1000 / dT.spdGen : null;
+      }
+    }
+     
+    var dtC = m.chart.drillTurn;
+    m.ct = cmpOn ? L("模型速度对比", "Model comparison")
+      : m.chart.mode === "drill" && dtC ? L("本轮 · ", "turn · ") + ((dtC.reqsTruncated || dtC.subTruncated) ? "≥ " : "") + (dtC.reqs | 0) +
+          (dtC.subReqs ? "+" + (dtC.subReqs | 0) : "") + L(" 次请求", " requests")
+      : m.chart.mode === "requests" ? L("最近 ", "last ") + m.chart.n + L(" 次请求", " requests")
+      : m.chart.mode === "turns" ? L("最近 ", "last ") + turns.length + L(" 轮", " turns")
+      : range === "today" ? L("今天 · 小时均速", "today · hourly") : range === "7d" ? L("7 天 · 日均速度", "7d · daily") : L("30 天 · 日均速度", "30d · daily");
+    var spanA = "", spanB = "";
+    for (ri = 0; ri < m.chart.pts.length; ri++) {
+      var sp = m.chart.pts[ri];
+      if (!sp.t || sp.cov === "uncovered" || !(sp.reqs > 0) ) continue;
+      var spl = m.chart.mode === "buckets" ? (range === "today" ? zuHudClock(sp.t) : zuHudDayShort(sp.t)) : zuHudStamp(sp.t, now);
+      if (!spanA) spanA = spl;
+      spanB = spl;
+    }
+    m.chart.rangeText = spanA ? spanA + " – " + spanB : "";
+    m.sid = input.sid || "";
+    m.fp = zuHudFingerprint(range, { gen: input.gen, sid: input.sid, scope: m.chart.scopeEffect || "", gran: m.chart.mode,
+      filter: filterKey, asOf: range === "recent" ? (input.enrich && (input.enrich.asOfMs || input.enrich.as_of_ms) || 0) : (input.overview ? input.overview.asOfMs : 0),
+      turns: turns.map(function (t2) { return t2.id; }).join(","), rev: range !== "recent" && input.overview && input.overview.data ? input.overview.data.revision : "" });
+     
+    var setLegendRow = function () {
+      m.legendRow = m.chart.mode === "none" ? null : zuHudLegendRow(m.chart.legend, m.chart.emph,
+        { compareOn: cmpOn, compareIds: cmpIds, filterKey: filterKey, buckets: m.chart.mode === "buckets" });
+    };
     if (range !== "recent") {
       
 
       var chB = m.chart;
       var partialCov = !!chB.partialCov;    
+       
+      var unitAgg = cmpOn ? L("比较均速 t/s", "compare avg t/s") : filterKey ? L("模型均速 t/s", "model avg t/s") : (partialCov ? L("样本均速 t/s", "sample avg t/s") : L("窗口均速 t/s", "window avg t/s"));   
       if (chB.avg) {
-        setHero(chB.avg.tps.toFixed(1), partialCov ? L("样本均速 t/s", "sample avg t/s") : L("窗口均速 t/s", "window avg t/s"),
+        setHero(chB.avg.tps.toFixed(1), unitAgg,
           tpsBand(chB.avg.tps) ? tpsBand(chB.avg.tps).cls : "");
-        var reqSum = 0, k2;
-        for (k2 = 0; k2 < chB.pts.length; k2++) reqSum += chB.pts[k2].reqs | 0;
-        side(String(reqSum), partialCov ? L("已统计请求", "requests counted") : L("范围内请求", "requests in range"));
+        
+
         var bandB = tpsBand(chB.avg.tps);
         if (bandB) { m.cap = tpsBandText(bandB); m.capCls = bandB.cls; }
       } else {
-        setHero("—", chB.n ? (partialCov ? L("样本均速 t/s", "sample avg t/s") : L("窗口均速 t/s", "window avg t/s")) : "", "");
+        setHero("—", chB.n ? unitAgg : "", "");
         var hlB = heroLastTurn();
         side(hlB ? hlB.v : "—", L("最近实测", "last measured"));
+      }
+      if (m.stats && m.stats.avg != null) {   
+        m.hero = m.stats.avg.toFixed(1);
+        var bandS = tpsBand(m.stats.avg);
+        m.bandCls = bandS ? bandS.cls : "";
+        if (bandS) { m.cap = tpsBandText(bandS); m.capCls = bandS.cls; }
       }
       if (chB.scopeEffect) {
         var scopeLabel = chB.scopeEffect === "project" ? L("当前项目", "current project")
@@ -13594,12 +14528,14 @@ function zuMktSettingsSync(panelEl) {
       if (chB.legend && chB.legend.length) m.modelsLine = chB.legend;
       var covTo = input.overview && input.overview.coverage && zuHudIsNum(input.overview.coverage.to_ms)
         ? input.overview.coverage.to_ms : (input.overview && input.overview.asOfMs);
+       
       if (zuHudIsNum(covTo)) {
-        m.time = L("截至 ", "as of ") + zuHudFullStamp(covTo);
-        m.timeFull = new Date(covTo).toLocaleString();
+        m.asOf = zuHudFullStamp(covTo);
+        m.asOfFull = new Date(covTo).toLocaleString();
       }
-      m.cap2 = zuHudPos(sess.avg_tps) ? L("会话均速（当前会话） ", "session avg (this session) ") + sess.avg_tps.toFixed(1) + L(" t/s", " t/s") : "";
+      m.cap2 = "";
       fillBody();
+      setLegendRow();
       return m;
     }
     
@@ -13611,10 +14547,11 @@ function zuMktSettingsSync(panelEl) {
 
       var selTurn = null;
       if (m.chart.mode === "drill" && m.chart.drillTurn) selTurn = m.chart.drillTurn;
-      else if (m.chart.mode === "turns" && m.chart.selIdx >= 0 && m.chart.pts[m.chart.selIdx] && m.chart.pts[m.chart.selIdx].turn) selTurn = m.chart.pts[m.chart.selIdx].turn;
+      else if ((m.chart.mode === "turns" || m.chart.mode === "requests") && m.chart.selIdx >= 0 && m.chart.pts[m.chart.selIdx] && m.chart.pts[m.chart.selIdx].turn) selTurn = m.chart.pts[m.chart.selIdx].turn;
       else selTurn = lastCompleted;
-      m.bodyTitle = m.chart.mode === "drill" ? L("所属轮次耗时", "Turn time")
-        : (viewing ? L("历史轮次耗时", "History turn time") : L("最近轮次耗时", "Latest turn time"));
+      m.bodyTitle = m.chart.mode === "drill" ? L("所属轮次", "Turn")
+        : (m.chart.mode === "requests" ? L("请求所属轮次", "Turn of request")
+        : (viewing ? L("历史轮次", "History turn") : L("最近轮次", "Latest turn")));   
       if (selTurn && selTurn.composition) {
         m.body = { kind: "segment", wallText: zuHudDur(selTurn.wallMs, time) || "—",
           segments: zuHudSegments(selTurn.composition, function (ms) { return zuHudDur(ms, time) || ""; }),
@@ -13702,8 +14639,9 @@ function zuMktSettingsSync(panelEl) {
     if (layout === "think") {
       var hlK = heroLastTurn();
       setHero(hlK ? hlK.v : "—", hlK ? hlK.unit : "", hlK && hlK.band ? hlK.band.cls : "");
-      m.line2 = L("宿主已提供推理行", "host reports reasoning");
-      m.cap = L("未收到可见输出", "no visible output yet");
+       
+      m.line2 = L("模型正在思考，还没有可见输出", "the model is thinking; no visible output yet");
+      m.cap = L("思考内容不显示，正文还没开始", "reasoning is not shown; the answer has not started");
       side(time(since) || "—", L("思考经过", "thinking for"));
       fillBody();
       return m;
@@ -13734,47 +14672,43 @@ function zuMktSettingsSync(panelEl) {
       fillBody();
       return m;
     }
-     
+    
+
     fillBody();
     var chart = m.chart, selPt = chart.selIdx >= 0 ? chart.pts[chart.selIdx] : null;
     var selTurn = chart.mode === "drill" ? chart.drillTurn : (selPt && selPt.turn ? selPt.turn : null);
-    var selReq = chart.mode === "drill" && selPt ? selPt.req : null;
+    var selReq = byReq(chart.mode) && selPt ? selPt.req : null;
+    var sampleRecent = false;
+    for (var sr2 = 0; sr2 < turns.length; sr2++) if (turns[sr2].reqsTruncated || turns[sr2].subTruncated) sampleRecent = true;
+    if (m.stats && m.stats.avg != null) {
+      setHero(m.stats.avg.toFixed(1), chart.mode === "drill" ? L("本轮均速 t/s", "turn avg t/s") : cmpOn ? L("比较均速 t/s", "compare avg t/s") : filterKey ? L("模型均速 t/s", "model avg t/s")
+        : (sampleRecent ? L("样本均速 t/s", "sample avg t/s") : L("窗口均速 t/s", "window avg t/s")), tpsBand(m.stats.avg) ? tpsBand(m.stats.avg).cls : "");
+      var bandR = tpsBand(m.stats.avg);
+      if (bandR) { m.cap = tpsBandText(bandR); m.capCls = bandR.cls; }
+      m.cap2 = "";   
+    } else {
+      setHero("—", chart.mode === "none" || chart.skeleton ? "" : (cmpOn ? L("比较均速 t/s", "compare avg t/s") : filterKey ? L("模型均速 t/s", "model avg t/s")
+        : (sampleRecent ? L("样本均速 t/s", "sample avg t/s") : L("窗口均速 t/s", "window avg t/s"))), "");
+    }
     if (selReq) {
-      var rTps = zuHudPos(selReq.tps);
-      var rBand = rTps ? tpsBand(rTps) : null;
-      setHero(rTps ? rTps.toFixed(1) : "—", rTps ? L(" t/s", " t/s") : "", rBand ? rBand.cls : "");
-      if (rBand) { m.cap = tpsBandText(rBand); m.capCls = rBand.cls; }
-      m.line2 = (selReq.model_id || L("模型未知", "unknown model")) + L(" · 单次请求", " · single request");
-      m.time = (zuHudDayStamp(selReq.at || selReq.completed_at) ? zuHudDayStamp(selReq.at || selReq.completed_at) + L(" · ", " · ") : "") + L("请求 ", "request ") + (chart.selIdx + 1) + "/" + chart.n;
+      m.bodySub = (selReq.model_id || L("模型未知", "unknown model")) + L(" · 单次请求 ", " · request ") + (chart.selIdx + 1) + "/" + chart.n +
+        " · " + (zuHudIsNum(selReq.tps) && selReq.tps >= 0 ? selReq.tps.toFixed(1) + L(" t/s", " t/s") : "—");
       m.timeFull = (selReq.at || selReq.completed_at) ? new Date(selReq.at || selReq.completed_at).toLocaleString() : "";
       m.modelsLine = chart.legend;   
-      side("—", L("单次请求无轮内波动", "no intra-turn spread"));
     } else if (selTurn) {
-      var heroTps = selTurn.tps;
-      var heroBand = heroTps ? tpsBand(heroTps) : null;
-       
-      setHero(heroTps ? heroTps.toFixed(1) : "—", selTurn.reqsTruncated ? L("轮均 t/s（样本）", " avg t/s (sample)") : L("轮均 t/s", " avg t/s"), heroBand ? heroBand.cls : "");
-      if (heroBand) { m.cap = tpsBandText(heroBand); m.capCls = heroBand.cls; }
-      else m.cap = ready ? (selTurn.reqs > 0 ? L("本轮没有可比的速度样本", "no comparable speed samples this turn") : "") : "";
       
 
-      if (selTurn.models.length > 1) {
-        side(String(selTurn.models.length) + L(" 个模型", " model(s)"), L("混合模型 · 不比较", "mixed models · not compared"));
-      } else {
-        side(selTurn.models[0] ? (selTurn.models[0].model_id || L("模型未知", "unknown model")) : L("模型未知", "unknown model"), L("单模型轮", "single-model turn"));
-      }
-      m.line2 = "";
-      
-
-      m.modelsLine = chart.legend;
-      m.time = (zuHudDayStamp(selTurn.at) ? zuHudDayStamp(selTurn.at) + L(" · ", " · ") : "") +
-        L("本轮 ", "turn · ") + ((selTurn.reqsTruncated || selTurn.subTruncated) ? "≥ " : "") + (selTurn.reqs | 0) +
-        (selTurn.subReqs ? "+" + (selTurn.subReqs | 0) : "") + L(" 次请求", " request(s)");
+      var selModels = selTurn.models.length > 1 ? selTurn.models.length + L(" 个模型", " model(s)")
+        : (selTurn.models[0] ? (selTurn.models[0].model_id || L("模型未知", "unknown model")) : L("模型未知", "unknown model"));
+      m.bodySub = selModels +
+        L(" · 本轮 ", " · turn ") + ((selTurn.reqsTruncated || selTurn.subTruncated) ? "≥ " : "") + (selTurn.reqs | 0) +
+        (selTurn.subReqs ? "+" + (selTurn.subReqs | 0) : "") + L(" 次请求", " request(s)") +
+        (filterKey ? "" : " · " + (selTurn.tps != null ? selTurn.tps.toFixed(1) + L(" t/s", " t/s") : "—"));
       m.timeFull = selTurn.at ? new Date(selTurn.at).toLocaleString() : "";
-      m.cap2 = zuHudPos(sess.avg_tps) ? L("会话均速 ", "session avg ") + sess.avg_tps.toFixed(1) + L(" t/s", " t/s") : "";
-    } else {
-      setHero("—", "", "");
     }
+     
+    m.modelsLine = chart.legend;
+    setLegendRow();
     if (chart.mode === "drill" && chart.drillTurn && chart.drillTurn.previewTruncated && !m.note) {
       var dF = chart.drillFull;
       if (dF && dF.state === "ready" && dF.done)
@@ -13829,23 +14763,41 @@ function zuMktSettingsSync(panelEl) {
 
 
 
+
+
   function zuHudEsc(s) { return zuEsc(s == null ? "" : s, { gt: true, quote: true }); }
   function zuHudCss() {
     var dim = "var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6))", border = "var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)))";
     var bg = "var(--zu-ui-c-tooltip-bg,var(--color-tooltip,#171717))", focus = "var(--zu-ui-c-focus,var(--color-input-border-focused,#57c8ff))";
     var surface = "var(--zu-ui-c-surface,var(--color-card,rgba(255,255,255,.06)))";
     return "<style>" +
-      ".tip:has(.zu-perf-hud){box-sizing:border-box;width:min(560px,calc(100vw - 24px))!important;max-width:min(560px,calc(100vw - 24px))!important;max-height:calc(100vh - 12px)!important;overflow:hidden!important}" +
-      ".zu-perf-hud{white-space:normal;color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));line-height:1.45;font-size:var(--zu-ui-fs-base);font-variant-numeric:tabular-nums}" +
+      
+
+
+
+
+
+      ".tip:has(.zu-perf-hud){--zu-hud-w:760px;--zu-hud-split-h:225px;--zu-hud-split-min:150px;box-sizing:border-box;width:min(var(--zu-hud-w),calc(100vw - 24px))!important;max-width:min(var(--zu-hud-w),calc(100vw - 24px))!important;max-height:var(--zu-hud-max-h,calc(100vh - 12px))!important;overflow:hidden!important}" +
+      "@media (min-width:1600px){.tip:has(.zu-perf-hud){--zu-hud-w:800px;--zu-hud-split-h:245px}}" +
+      "@media (max-width:1279px){.tip:has(.zu-perf-hud){--zu-hud-w:720px;--zu-hud-split-h:205px}}" +
+      "@media (max-width:1023px){.tip:has(.zu-perf-hud){--zu-hud-w:680px;--zu-hud-split-h:185px}}" +
+      
+
+      ".tip:has(.zu-perf-hud) .tbody{max-height:none!important;overflow:visible!important;scrollbar-gutter:auto!important}" +
+      
+
+
+
+      ".zu-perf-hud{--zu-ui-fs-2xs:max(9px,calc(var(--ui-font-size,14px) - 4.5px));--zu-ui-fs-xs:max(10px,calc(var(--ui-font-size,14px) * 0.75));--zu-ui-fs-sm:max(10px,calc(var(--ui-font-size,14px) - 3px));--zu-ui-fs-caption:max(10.5px,calc(var(--ui-font-size,14px) - 2.5px));--zu-ui-fs-base:max(11px,calc(var(--ui-font-size,14px) - 2px));--zu-ui-fs-lg:max(12px,calc(var(--ui-font-size,14px) - 1px));--zu-ui-fs-xl:max(12px,calc(var(--ui-font-size,14px) - 1px));white-space:normal;color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));line-height:1.33;font-size:var(--zu-ui-fs-base);padding-top:5px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;min-height:0;container-type:inline-size;container-name:zuhud}" +
       ".zu-perf-hud *{box-sizing:border-box}" +
       "/* 隐藏必须说了算：图例、耗时构成标题行都是 flex 容器，作者样式里的 display 会盖掉 UA 的 [hidden]{display:none} */" +
       ".zu-perf-hud [hidden]{display:none!important}" +
-      ".zu-perf-hud .zu-hud-top{display:flex;align-items:center;gap:8px;min-width:0}" +
-      ".zu-perf-hud .zu-hud-title{display:inline-flex;align-items:center;gap:6px;font-weight:650;min-width:0}" +
+      ".zu-perf-hud .zu-hud-top{display:flex;align-items:center;gap:6px;min-width:0}" +
+      ".zu-perf-hud .zu-hud-title{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:var(--zu-ui-fs-lg);min-width:0}" +
       ".zu-perf-hud .zu-hud-title .zu-ico{color:var(--zu-ui-c-success,var(--color-success,#40bd83))}" +
       "/* 聚合作用域标签：紧跟标题、低强调一行；放不下自己截断，不挤右侧门与四档 Tab */" +
       ".zu-perf-hud .zu-hud-agg-note{font-size:var(--zu-ui-fs-sm);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}" +
-      ".zu-perf-hud .zu-hud-state{display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;font-size:var(--zu-ui-fs-sm)}" +
+      ".zu-perf-hud .zu-hud-state{display:inline-flex;align-items:center;gap:4px;margin-left:auto;white-space:nowrap;font-size:var(--zu-ui-fs-sm)}" +
       ".zu-perf-hud .zu-hud-dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:0 0 auto}" +
       ".zu-perf-hud .zu-hud-c-success{color:var(--zu-ui-c-success,var(--color-success,#40bd83))}" +
       ".zu-perf-hud .zu-hud-c-warning{color:var(--zu-ui-c-warning,var(--color-warning,#ff8a30))}" +
@@ -13854,47 +14806,40 @@ function zuMktSettingsSync(panelEl) {
       ".zu-perf-hud .zu-hud-c-purple{color:var(--zu-ui-c-chart-3,var(--color-usage-chart-3,#7b5ce5))}" +
       ".zu-perf-hud .zu-hud-c-faint{color:" + dim + "}" +
       ".zu-perf-hud .zu-hud-dim{color:" + dim + "}" +
-      ".zu-perf-hud .zu-hud-btn{cursor:pointer;background:none;border:1px solid " + border + ";border-radius:6px;padding:2px 8px;font:inherit;font-size:var(--zu-ui-fs-sm);color:inherit;white-space:nowrap}" +
+      ".zu-perf-hud .zu-hud-btn{cursor:pointer;background:none;border:1px solid " + border + ";border-radius:5px;min-height:20px;padding:1px 7px;font:inherit;font-size:var(--zu-ui-fs-sm);color:inherit;white-space:nowrap}" +
+      "/* 宿主样式表带 svg{display:block} 一类的规则（12-18 真机实测）：按钮里的图标会被换到文字上一行、按钮高 34px——图标行内化并对齐基线 */" +
+      ".zu-perf-hud .zu-hud-btn svg{display:inline-block;vertical-align:-2px}" +
       ".zu-perf-hud .zu-hud-btn:hover,.zu-perf-hud .zu-hud-btn:focus-visible{border-color:" + focus + "}" +
       ".zu-perf-hud .zu-hud-btn:focus-visible{outline:2px solid " + focus + ";outline-offset:1px}" +
       ".zu-perf-hud .zu-hud-btn[aria-pressed=\"true\"]{background:" + surface + "}" +
       "/* 顶部门：状态点、性能洞察图标（与 Pin 同尺寸对齐，§22）、图钉 */" +
-      ".zu-perf-hud .zu-hud-pin,.zu-perf-hud .zu-hud-insight{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;padding:0;border-color:transparent;color:" + dim + "}" +
+      ".zu-perf-hud .zu-hud-pin,.zu-perf-hud .zu-hud-insight{display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;padding:0;border-color:transparent;color:" + dim + "}" +
       ".zu-perf-hud .zu-hud-pin[aria-pressed=\"true\"]{background:none;border-color:" + border + ";color:var(--zu-ui-c-success,var(--color-success,#40bd83))}" +
       ".zu-perf-hud .zu-hud-insight:hover,.zu-perf-hud .zu-hud-insight:focus-visible{border-color:" + border + ";color:inherit}" +
-      ".zu-perf-hud .zu-hud-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 2px;min-width:0}" +
-      ".zu-perf-hud .zu-hud-meta>span{min-width:0;overflow-wrap:anywhere}" +
-      ".zu-perf-hud .zu-hud-models{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-      ".zu-perf-hud .zu-hud-models .zu-hud-dot{width:6px;height:6px}" +
       "/* 模型条目（色点＋简称）：横向排列、色点与文字垂直居中（此前无规则，行内色点底边贴基线、看着偏下） */" +
       ".zu-perf-hud .zu-hud-lg-i,.zu-hud-lens .zu-hud-lg-i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}" +
       ".zu-perf-hud .zu-hud-time{white-space:nowrap;flex:0 0 auto}" +
-      ".zu-perf-hud .zu-hud-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap}" +
-      ".zu-perf-hud .zu-hud-val{font-size:calc(var(--zu-ui-fs-xl) * 1.6);line-height:1.1;font-weight:700;letter-spacing:-.02em;min-width:0;overflow-wrap:anywhere}" +
+      ".zu-perf-hud .zu-hud-hero{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}" +
+      ".zu-perf-hud .zu-hud-hero>div{min-height:calc(var(--zu-ui-fs-base) * 2 * 1.1)}" +    
+      ".zu-perf-hud .zu-hud-val{font-size:max(21px,calc(var(--zu-ui-fs-base) * 2));line-height:1.1;font-weight:700;letter-spacing:-.02em;min-width:0;overflow-wrap:anywhere}" +
       ".zu-perf-hud .zu-hud-val.zu-hud-none{font-size:var(--zu-ui-fs-lg);font-weight:600;letter-spacing:0;color:" + dim + "}" +
-      ".zu-perf-hud .zu-hud-unit{margin-left:6px;color:" + dim + "}" +
-      ".zu-perf-hud .zu-hud-side{text-align:right;margin-left:auto;max-width:45%;min-width:0}" +
+      ".zu-perf-hud .zu-hud-unit{margin-left:5px;color:" + dim + "}" +
+      ".zu-perf-hud .zu-hud-side{text-align:right;margin-left:auto;max-width:42%;min-width:0;padding-right:8px}" +   
       ".zu-perf-hud .zu-hud-side b{font-weight:600}" +
       ".zu-perf-hud .zu-hud-side.zu-hud-side-dim b{font-weight:400;color:" + dim + "}" +
-      ".zu-perf-hud .zu-hud-cap{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin:6px 0 0;min-width:0}" +
+      ".zu-perf-hud .zu-hud-cap{display:flex;justify-content:space-between;gap:1px 8px;flex-wrap:wrap;margin:2px 0 0;min-width:0}" +
       ".zu-perf-hud .zu-hud-cap>span{min-width:0;overflow-wrap:anywhere}" +
       "/* 顶层提示行（固定节点，空时隐藏不占位） */" +
       ".zu-perf-hud .zu-hud-note{margin-top:4px;font-size:var(--zu-ui-fs-sm);min-width:0;overflow-wrap:anywhere}" +
+      "/* line2 状态行常驻一行高：实时态有字、查看态空——空时 visibility 藏字不藏行，实时态↔查看态（悬停历史轮次）面板高度不跳（12-18 用户反馈） */" +
+      ".zu-perf-hud .zu-hud-line2{min-height:1.33em}" +
       ".zu-perf-hud .zu-hud-cap .zu-hud-band{font-weight:600}" +
       "/* 趋势控制行：左侧标题（下钻时变「‹ 返回轮次」）；四档 Tab 已上移标题行最右（无外层边框，§10） */" +
-      ".zu-perf-hud .zu-hud-ctls{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 0;min-width:0}" +
-      ".zu-perf-hud .zu-hud-ctls-title{font-weight:650;min-width:0;overflow-wrap:anywhere}" +
-      "/* 趋势标题旁的一次性单位（低强调、同一行、不新增行高）；左组让标题与单位贴在一起，窄屏时标题自己换行 */" +
-      ".zu-perf-hud .zu-hud-ctls-l{display:flex;align-items:baseline;gap:6px;min-width:0}" +
-      ".zu-perf-hud .zu-hud-ctls-unit{color:" + dim + ";font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));font-weight:400;white-space:nowrap;flex:0 0 auto}" +
       ".zu-perf-hud .zu-hud-back{border-color:transparent;padding-left:0;color:var(--zu-ui-c-chart-1,var(--color-usage-chart-1,#4099ff))}" +
       ".zu-perf-hud .zu-hud-tabs{display:inline-flex;gap:2px;flex:0 0 auto}" +
-      ".zu-perf-hud .zu-hud-tab{padding:1px 8px;border-color:transparent}" +
+      ".zu-perf-hud .zu-hud-tab{padding:0 7px;border-color:transparent}" +
       ".zu-perf-hud .zu-hud-tab[aria-pressed=\"true\"]{border-color:" + border + "}" +
       "/* 模型图例行：左「均速图标+值 │ 请求数图标」、右模型 chips（§16 精致微图元＋竖线分隔） */" +
-      ".zu-perf-hud .zu-hud-lg-avg,.zu-perf-hud .zu-hud-lg-reqs{display:inline-flex;align-items:center;gap:5px;color:" + dim + ";white-space:nowrap}" +
-      ".zu-perf-hud .zu-hud-lg-avg b,.zu-perf-hud .zu-hud-lg-reqs b{font-weight:550;color:inherit}" +
-      ".zu-perf-hud .zu-hud-lg-sep{width:1px;height:10px;background:" + border + ";flex:0 0 auto;margin:0 2px}" +
       "/* 绘图区：折线 SVG 铺满 .zu-hud-plot；左侧是纵轴刻度列（宽度按刻度文本自适应，js 里量）。数据点、比例环、准线、数值标签、Hover Lens 都是盖在上面的 HTML/SVG 元素（不随主 SVG 拉伸变形）。 */" +
       ".zu-perf-hud .zu-hud-chart{height:84px;margin:6px 0 0;position:relative;min-width:0;padding:0 0 14px 22px;outline:none}" +
       ".zu-perf-hud .zu-hud-chart-trend{padding-left:34px}" +
@@ -13902,9 +14847,9 @@ function zuMktSettingsSync(panelEl) {
       ".zu-perf-hud .zu-hud-chart-trend .zu-hud-plot{left:34px;width:calc(100% - 34px)}" +
       ".zu-perf-hud .zu-hud-plot svg{position:absolute;left:0;top:0;display:block;width:100%;height:100%;overflow:visible}" +
       ".zu-perf-hud .zu-hud-chart:focus-visible .zu-hud-plot{outline:2px solid " + focus + ";outline-offset:2px;border-radius:4px}" +
-      ".zu-perf-hud .zu-hud-pt{position:absolute;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}" +
-      ".zu-perf-hud .zu-hud-pt.zu-hud-pt-last{width:8px;height:8px}" +
-      ".zu-perf-hud .zu-hud-pt.zu-hud-pt-sel{width:10px;height:10px;box-shadow:0 0 0 2px white}" +   
+      ".zu-perf-hud .zu-hud-pt{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}" +
+      ".zu-perf-hud .zu-hud-pt.zu-hud-pt-last{width:10px;height:10px}" +
+      ".zu-perf-hud .zu-hud-pt.zu-hud-pt-sel{width:12px;height:12px;box-shadow:0 0 0 2px white}" +   
       ".zu-perf-hud .zu-hud-plot svg.zu-hud-pring{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);pointer-events:none;overflow:visible}" +
       ".zu-perf-hud .zu-hud-xh{position:absolute;top:0;bottom:0;width:1px;background:currentColor;opacity:.28;pointer-events:none}" +
       "/* X 轴时间标签（每点真实完成时间，碰撞自动跳标）与 Y 轴刻度 */" +
@@ -13921,10 +14866,8 @@ function zuMktSettingsSync(panelEl) {
       ".zu-perf-hud .zu-hud-chart-cap{margin-top:2px}" +
       "/* Hover Lens：轮次放大镜（§17）——可停留可点击（v761）；指针进出守卫见 zuHudWire 与本块 pointerleave */" +
       "/* Lens＝body 级 Portal（WP02）：fixed 视口坐标、不进 HUD 文档流、不被 overflow:hidden 裁剪 */" +
-      ".zu-hud-lens{position:fixed;width:268px;max-width:min(268px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;border:1px solid " + border + ";background:" + bg + ";color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));box-shadow:0 6px 18px color-mix(in srgb, black 28%, transparent);pointer-events:auto;cursor:default;-webkit-app-region:no-drag;z-index:2147483647;font-size:var(--zu-ui-fs-sm);line-height:1.45}" +
-      ".zu-hud-lens.zu-hud-click{cursor:pointer}" +
-      "/* 点之上档的透明尾巴：气泡底边高过绘图区顶边时，用 10px 把两者接上——指针从绘图区上移进气泡不断悬停（可停留可点击）；只盖图顶上方那条空档，不占绘图区 */" +
-      ".zu-hud-lens.zu-hud-lens-tail::after{content:\"\";position:absolute;left:0;right:0;top:100%;height:10px}" +
+      ".zu-hud-lens{position:fixed;width:268px;max-width:min(268px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;border:1px solid " + border + ";background:" + bg + ";color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));box-shadow:0 6px 18px color-mix(in srgb, black 28%, transparent);pointer-events:none;-webkit-app-region:no-drag;z-index:2147483647;font-size:var(--zu-ui-fs-sm);line-height:1.45}" +
+      "/* V4.5：气泡不拦指针（pointer-events:none）——指针「进气泡」实际还在绘图区上，悬停不会冻住；点击落到绘图区即下钻／锁定 */" +
       ".zu-hud-lens .zu-hud-lens-h{display:flex;justify-content:space-between;gap:8px;font-weight:650}" +
       ".zu-hud-lens .zu-hud-lens-models{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;color:" + dim + "}" +
       ".zu-hud-lens .zu-hud-lens-models .zu-hud-dot{width:6px;height:6px}" +
@@ -13941,7 +14884,7 @@ function zuMktSettingsSync(panelEl) {
       ".zu-hud-lens.zu-hud-lens-compact .zu-hud-lens-mini-wrap{display:none}" +
       ".zu-hud-lens.zu-hud-lens-compact .zu-hud-lens-rows,.zu-hud-lens.zu-hud-lens-compact .zu-hud-lens-foot{margin-top:4px;padding-top:4px}" +
       "/* 本轮耗时：标题+条+总值一行，阶段图例次行（§21） */" +
-      ".zu-perf-hud .zu-hud-timerow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:9px;min-width:0}" +
+      ".zu-perf-hud .zu-hud-timerow{display:grid;grid-template-columns:minmax(0,max-content) minmax(120px,1fr) auto;align-items:center;gap:8px;margin-top:6px;min-width:0;min-height:calc(var(--zu-ui-fs-base) * 1.33)}" +   
       ".zu-perf-hud .zu-hud-timerow strong{white-space:nowrap}" +
       ".zu-perf-hud .zu-hud-timerow .zu-hud-timerow-bar{margin:0}" +
       ".zu-perf-hud .zu-hud-wall{white-space:nowrap;font-weight:650}" +
@@ -13951,18 +14894,109 @@ function zuMktSettingsSync(panelEl) {
       ".zu-perf-hud .zu-hud-skel-bars i{width:12px;border-radius:6px;background:color-mix(in srgb, var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa)) 13%, transparent);animation:zuHudSkelPulse 1.3s ease-in-out infinite}" +
       ".zu-perf-hud .zu-hud-chart-skeleton::after{content:attr(data-zu-hud-skel);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:38px;color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6));font-size:var(--zu-ui-fs-sm)}" +
       "@keyframes zuHudSkelPulse{0%,100%{opacity:.45}50%{opacity:1}}" +
-      "@media (prefers-reduced-motion:reduce){.zu-perf-hud .zu-hud-skel-bars i{animation:none}}" +
 
-      ".zu-perf-hud .zu-hud-seg{display:flex;gap:2px;height:8px;border-radius:3px;overflow:hidden;background:" + surface + ";margin:9px 0 0}" +
+      ".zu-perf-hud .zu-hud-seg{display:flex;gap:1px;height:7px;border-radius:3px;overflow:hidden;background:" + surface + ";margin:5px 0 0}" +
       ".zu-perf-hud .zu-hud-seg i{display:block;min-width:2px;height:100%;background:currentColor}" +
-      ".zu-perf-hud .zu-hud-legend-seg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:var(--zu-ui-fs-sm)}" +
-      ".zu-perf-hud .zu-hud-notice{border-left:3px solid currentColor;padding:8px 12px;border-radius:4px;background:" + surface + ";color:" + dim + ";margin-top:9px}" +
+      ".zu-perf-hud .zu-hud-legend-seg{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:var(--zu-ui-fs-sm)}" +
+      ".zu-perf-hud .zu-hud-notice{border-left:3px solid currentColor;padding:0 6px;border-radius:4px;background:" + surface + ";color:" + dim + ";margin-top:calc(4px - (var(--zu-ui-fs-base) - var(--zu-ui-fs-sm)) * 1.33)}" +   
       ".zu-perf-hud .zu-hud-notice.zu-hud-c-warning{color:var(--zu-ui-c-warning,var(--color-warning,#ff8a30))}" +
-      ".zu-perf-hud .zu-hud-sep{height:1px;background:" + border + ";margin:9px 0 0}" +
-      "@media (max-width:340px){.zu-perf-hud .zu-hud-ctls-unit{display:none}}" +
+      ".zu-perf-hud .zu-hud-sep{height:1px;background:" + border + ";margin:6px 0 0}" +
+      "/* ---------- V4.5 双栏 ---------- */" +
+      "/* 统计行：左＝主值＋说明（辅值、状态行、档位、会话均速、提示、时间行）；右＝五个辅助格。进行中状态只出主值与辅值（辅助格隐藏）。 */" +
+       
+      ".zu-perf-hud .zu-hud-stats{display:grid;grid-template-columns:calc(clamp(200px,33%,280px) - 1px) repeat(5,minmax(0,1fr));align-items:center;min-width:0;height:calc(var(--zu-ui-fs-base) * 4.86 + 7.7px);margin:8px 0 0}" +    
+      ".zu-perf-hud .zu-hud-stats.zu-hud-live{grid-template-columns:minmax(0,1fr) minmax(0,auto)}" +
+      ".zu-perf-hud .zu-hud-main{min-width:0;padding:0 4px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}" +
+      ".zu-perf-hud .zu-hud-main .zu-hud-cap{margin:0;flex-wrap:nowrap;overflow:hidden}" +
+      ".zu-perf-hud .zu-hud-main .zu-hud-cap>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-time{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-stat{min-width:0;text-align:center;padding:0 3px;border-left:1px solid " + border + "}" +
+      ".zu-perf-hud .zu-hud-stat small{display:block;font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));color:" + dim + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-stat b{display:block;font-size:max(14px,calc(var(--zu-ui-fs-base,calc(var(--ui-font-size,14px) + 0px)) + 4px));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-stats.zu-hud-live .zu-hud-stat{display:none}" +
+       
+      ".zu-perf-hud .zu-hud-split{display:grid;grid-template-columns:clamp(200px,33%,280px) minmax(0,1fr);height:var(--zu-hud-split-h,225px);min-height:0;min-width:0;margin-top:6px;border-top:1px solid " + border + "}" +
+      ".zu-perf-hud .zu-hud-aside,.zu-perf-hud .zu-hud-art{display:flex;flex-direction:column;min-width:0;min-height:0}" +
+      ".zu-perf-hud .zu-hud-aside{padding:5px 8px 2px 0;border-right:1px solid " + border + "}" +
+      ".zu-perf-hud .zu-hud-art{padding:6px 0 2px 10px;position:relative}" +
+      ".zu-perf-hud .zu-hud-rank-h,.zu-perf-hud .zu-hud-art-h{display:flex;align-items:center;gap:4px;min-width:0;flex:0 0 auto}" +
+      ".zu-perf-hud .zu-hud-rank-h strong{font-weight:650;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-search{flex:1 1 auto;min-width:36px;width:0;box-sizing:border-box;background:" + surface + ";border:1px solid transparent;border-radius:5px;padding:1px 6px;font:inherit;font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px));color:inherit;cursor:text;outline:none}" +
+      ".zu-perf-hud .zu-hud-search:focus{border-color:" + focus + "}" +
+      ".zu-perf-hud .zu-hud-search::placeholder{color:" + dim + "}" +
+      ".zu-perf-hud .zu-hud-rank-cols{display:grid;grid-template-columns:minmax(0,1fr) 46px 42px;gap:4px;align-items:center;padding:1px 6px 1px 20px;background:" + surface + ";font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));color:" + dim + ";flex:0 0 auto}" +
+      ".zu-perf-hud .zu-hud-rank-cols .zu-hud-btn{padding:0;font-size:inherit;border-color:transparent;color:inherit;min-width:0}" +
+      ".zu-perf-hud .zu-hud-rank-cols .zu-hud-btn[aria-pressed=\"true\"]{color:inherit;font-weight:650}" +
+      ".zu-perf-hud .zu-hud-rank-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding:2px 2px 2px 0}" +
+      ".zu-perf-hud .zu-hud-rank-row{display:block;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;border-radius:5px;padding:2px 5px;cursor:pointer;color:inherit;font:inherit;white-space:normal;line-height:1.25}" +
+      ".zu-perf-hud .zu-hud-rank-row:hover,.zu-perf-hud .zu-hud-rank-row.zu-hud-lit{background:" + surface + "}" +
+      ".zu-perf-hud .zu-hud-rank-row:focus-visible{outline:2px solid " + focus + ";outline-offset:-1px}" +
+      ".zu-perf-hud .zu-hud-rank-row[aria-pressed=\"true\"]{background:var(--zu-rk-tint," + surface + ")}" +   
+      ".zu-perf-hud .zu-hud-rk-data{display:grid;grid-template-columns:minmax(0,1fr) 46px 42px;gap:4px;align-items:center;text-align:right}" +
+      ".zu-perf-hud .zu-hud-rk-data>span:first-child{display:flex;align-items:center;gap:4px;min-width:0;text-align:left}" +
+      
+
+      ".zu-perf-hud .zu-hud-rk-nm{flex:1 1 0;min-width:0;overflow:hidden}" +
+      ".zu-perf-hud .zu-hud-rk-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}" +
+      ".zu-perf-hud .zu-hud-rk-fit{display:none;white-space:nowrap;font-weight:500}" +
+      ".zu-perf-hud .zu-hud-rk-nm.zu-hud-rk-clip .zu-hud-rk-name{display:none}" +
+      ".zu-perf-hud .zu-hud-rk-nm.zu-hud-rk-clip .zu-hud-rk-fit{display:block}" +
+      ".zu-perf-hud .zu-hud-rk-em{font-style:normal;flex:0 0 max(14px,2ch);font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));color:" + dim + ";text-align:right}" +    
+      ".zu-perf-hud .zu-hud-rk-data b{font-weight:550}" +
+      ".zu-perf-hud .zu-hud-rk-track{display:block;position:relative;height:3px;margin:2px 0 0 18px;border-radius:2px;background:" + border + "}" +
+      ".zu-perf-hud .zu-hud-rk-fill{display:block;height:100%;border-radius:2px}" +
+      ".zu-perf-hud .zu-hud-rank-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:0 0 auto;min-height:18px;margin-top:2px;padding-top:2px;border-top:1px solid " + border + ";font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));color:" + dim + ";white-space:nowrap;min-width:0}" +
+      ".zu-perf-hud .zu-hud-rank-foot>span{min-width:0;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px}" +
+      ".zu-perf-hud .zu-hud-rank-foot .zu-hud-btn{font-size:inherit;padding:0 2px;border-color:transparent;color:" + dim + ";min-width:0}" +
+      ".zu-perf-hud .zu-hud-rank-empty{padding:8px 6px;color:" + dim + ";font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px))}" +
+      ".zu-perf-hud .zu-hud-art-h b{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".zu-perf-hud .zu-hud-segc{display:inline-flex;gap:1px;flex:0 0 auto}" +
+      ".zu-perf-hud .zu-hud-segc .zu-hud-btn{padding:0 6px;border-color:transparent}" +
+      ".zu-perf-hud .zu-hud-segc .zu-hud-btn[aria-pressed=\"true\"]{border-color:" + border + "}" +
+      ".zu-perf-hud .zu-hud-art-h .zu-hud-btn[disabled]{opacity:.45;cursor:not-allowed}" +
+      ".zu-perf-hud .zu-hud-sp{flex:1 1 auto;min-width:0}" +
+      ".zu-perf-hud .zu-hud-art-h .zu-hud-back{padding:1px 4px 1px 0}" +
+      ".zu-perf-hud .zu-hud-lg{display:flex;align-items:center;gap:2px;flex:0 0 auto;min-width:0;min-height:18px;margin-top:2px;overflow:hidden;white-space:nowrap}" +
+      ".zu-perf-hud .zu-hud-lg .zu-hud-chip{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;max-width:min(230px,32%);padding:0 6px;border-color:transparent;font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px))}" +
+      ".zu-perf-hud .zu-hud-lg .zu-hud-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}" +
+      "/* 折并项「其他 N 个」与整行说明「全部模型 · 加权均速」：不可点、不进 Tab 序 */" +
+      ".zu-perf-hud .zu-hud-chip-more{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:1px 6px;white-space:nowrap;font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px));color:" + dim + "}" +
+      ".zu-perf-hud .zu-hud-lg .zu-hud-chip[aria-pressed=\"true\"],.zu-perf-hud .zu-hud-lg .zu-hud-chip.zu-hud-lit{border-color:" + border + "}" +
+      ".zu-perf-hud .zu-hud-art .zu-hud-chart{flex:1 1 auto;min-height:0;margin-top:2px}" +
+      ".zu-perf-hud .zu-hud-art-foot{display:flex;justify-content:space-between;gap:8px;flex:0 0 auto;min-height:16px;margin-top:2px;font-size:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));color:" + dim + ";white-space:nowrap;min-width:0}" +
+      ".zu-perf-hud .zu-hud-art-foot>span{min-width:0;overflow:hidden;text-overflow:ellipsis}" +
+       
+      ".zu-perf-hud .zu-hud-bars{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}" +
+      ".zu-perf-hud .zu-hud-plot>svg{z-index:1}.zu-perf-hud .zu-hud-pt,.zu-perf-hud .zu-hud-pring,.zu-perf-hud .zu-hud-xh{z-index:2}" +
+      ".zu-perf-hud .zu-hud-bar{position:absolute;bottom:0;transform:translateX(-50%);width:min(20px,calc(100% / var(--zu-hud-n,1) * 0.63));border-radius:2px 2px 0 0;background:currentColor;pointer-events:none}" +
+      ".zu-perf-hud .zu-hud-bar.zu-hud-bar-dim{opacity:.45}" +   
+      "/* 未被强调的单模型点／柱：中性灰（悬停或聚焦恢复身份色） */" +
+      ".zu-perf-hud .zu-hud-bar.zu-hud-bar-neutral,.zu-perf-hud .zu-hud-pt.zu-hud-pt-neutral{background:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6))}" +
+      "/* 聚合档（桶）无筛选：桶是多个模型的合计，不属于任何一个身份色——折线、点、柱统一中性灰（预览口径）；筛选态与比较模式才用身份色 */" +
+      ".zu-perf-hud .zu-hud-timerow .zu-hud-bodysub{font-weight:400;color:" + dim + "}" +
+      ".zu-perf-hud .zu-hud-tt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".zu-perf-hud .zu-hud-rank-toggle{display:none}" +
+       
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-cap,.zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-note,.zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-line2,.zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-stats .zu-hud-stat:nth-child(n+6){display:none}" +
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-val{font-size:calc(var(--zu-ui-fs-base) * 1.5)}" +
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-stats{height:calc(var(--zu-ui-fs-base) * 2.2 + 9.6px);margin-top:4px;grid-template-columns:calc(clamp(200px,33%,280px) - 1px) repeat(4,minmax(0,1fr))}" +    
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-stats .zu-hud-stat:nth-child(5) b::after{content:\" · \" attr(data-zu-hud-v2)}" +
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-stats .zu-hud-stat:nth-child(5) small::after{content:\" · \" attr(data-zu-hud-l2)}" +
+      ".zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-split{height:clamp(var(--zu-hud-split-min,150px),calc(var(--zu-hud-max-h,9999px) - var(--zu-hud-chrome,120px)),var(--zu-hud-split-h,225px))}" +    
+       
+      ".tip:has(.zu-perf-hud[data-zu-hud-min=\"1\"]){display:flex!important;flex-direction:column}" +
+      ".tip:has(.zu-perf-hud[data-zu-hud-min=\"1\"]) .tbody{flex:1 1 auto;min-height:0;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin}" +
+      ".zu-perf-hud[data-zu-hud-min=\"1\"]{overflow-x:clip}" +    
+      ".zu-perf-hud[data-zu-hud-min=\"1\"] .zu-hud-top{position:sticky;top:0;z-index:6;background:" + bg + "}" +
+      
+
+
+      "@container zuhud (min-width:650px) and (max-width:759px){.zu-perf-hud .zu-hud-split{grid-template-columns:36% minmax(0,1fr)}.zu-perf-hud .zu-hud-stats{grid-template-columns:calc(36% - 1px) repeat(5,minmax(0,1fr))}.zu-perf-hud .zu-hud-rank-cols,.zu-perf-hud .zu-hud-rk-data{grid-template-columns:minmax(0,1fr) 44px 40px}}" +    
+      "@container zuhud (max-width:649px){.zu-perf-hud .zu-hud-split{grid-template-columns:37% minmax(0,1fr)}.zu-perf-hud .zu-hud-stats{grid-template-columns:calc(clamp(200px,37%,280px) - 1px) repeat(4,minmax(0,1fr))}.zu-perf-hud .zu-hud-stats .zu-hud-stat:nth-child(6){display:none}.zu-perf-hud .zu-hud-stats .zu-hud-stat:nth-child(5) b::after{content:\" · \" attr(data-zu-hud-v2)}.zu-perf-hud .zu-hud-stats .zu-hud-stat:nth-child(5) small::after{content:\" · \" attr(data-zu-hud-l2)}.zu-perf-hud .zu-hud-rank-cols{grid-template-columns:minmax(0,1fr) 46px 32px}.zu-perf-hud .zu-hud-rk-data{grid-template-columns:minmax(0,1fr) 46px}.zu-perf-hud .zu-hud-rk-data .zu-hud-share{display:none}.zu-perf-hud .zu-hud-rank-cols .zu-hud-btn{padding:0}}" +    
+      "@container zuhud (max-width:539px){.zu-perf-hud .zu-hud-split{display:block;position:relative}.zu-perf-hud .zu-hud-aside{display:none;position:absolute;inset:0;z-index:5;background:" + bg + ";padding:5px 8px 2px;border-right:0}.zu-perf-hud .zu-hud-art{padding-left:0;height:100%}.zu-perf-hud[data-zu-hud-rank-open=\"1\"] .zu-hud-aside{display:flex}.zu-perf-hud .zu-hud-rank-toggle{display:inline-flex}.zu-perf-hud .zu-hud-art-h .zu-hud-segc-gran{display:none}}" +
+      "@container zuhud (max-width:439px){.zu-perf-hud .zu-hud-stats{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}.zu-perf-hud[data-zu-hud-low=\"1\"] .zu-hud-stats{grid-template-columns:calc(clamp(200px,33%,280px) - 1px) repeat(3,minmax(0,1fr))}.zu-perf-hud .zu-hud-stats .zu-hud-stat:nth-child(4),.zu-perf-hud .zu-hud-stats .zu-hud-stat:nth-child(6){display:none}.zu-perf-hud .zu-hud-top{flex-wrap:wrap;row-gap:4px}.zu-perf-hud .zu-hud-tabs{margin-left:auto}.zu-perf-hud .zu-hud-main .zu-hud-cap{flex-wrap:wrap}}" +
       "@media (max-width:480px){.zu-perf-hud .zu-hud-side{max-width:100%;text-align:left;margin-left:0}" +
       "}}" +
-      "@media (prefers-reduced-motion:reduce){.zu-perf-hud *{animation:none!important;transition:none!important}}" +
       "</style>";
   }
   function zuHudHeroClass(m) {
@@ -14010,7 +15044,7 @@ function zuMktSettingsSync(panelEl) {
       '" data-zu-hud-enrich="' + zuHudEsc(m.enrich) + '" data-zu-hud-pinned="' + (m.pinned ? "1" : "0") + '" role="group" aria-label="' +
       zuHudEsc(L("生成性能", "Generation performance")) + '">' + zuHudCss();
      
-    var drill = m.chart.mode === "drill";
+    var drill = m.chart.mode === "drill", i;
     h += '<div class="zu-hud-top"><span class="zu-hud-title">' + zuIcon("performance", 16, "zu-hud-ico") + "<span data-zu-hud-f=\"title\">" + zuHudEsc(m.title) + '</span></span>' +
       '<span class="zu-hud-dim zu-hud-agg-note" data-zu-hud-f="scope"' + (m.scope ? "" : " hidden") + '></span>' +
       '<span class="zu-hud-state' + color + '" aria-live="polite"><i class="zu-hud-dot" aria-hidden="true"></i><span data-zu-hud-f="stateLabel">' + zuHudEsc(m.label) + "</span></span>" +
@@ -14019,32 +15053,63 @@ function zuMktSettingsSync(panelEl) {
       '<button type="button" class="zu-hud-btn zu-hud-pin" data-zu-hud-act="pin" data-zu-hud-f="pin" aria-pressed="' + (m.pinned ? "true" : "false") +
       '" aria-label="' + zuHudEsc(pinLabel) + '" title="' + zuHudEsc(pinLabel) + '">' + zuIcon("pin", 14) + "</button>" +
       '<span class="zu-hud-tabs" data-zu-hud-f="tabs"' + (drill ? " hidden" : "") + '>';
-    for (var ri = 0; ri < ZU_HUD_RANGES.length; ri++) {
-      var rg = ZU_HUD_RANGES[ri];
+    for (i = 0; i < ZU_HUD_RANGES.length; i++) {
+      var rg = ZU_HUD_RANGES[i];
       h += '<button type="button" class="zu-hud-btn zu-hud-tab" data-zu-hud-act="range-' + rg + '" data-zu-hud-f="tab-' + rg + '" aria-pressed="' + (m.range === rg ? "true" : "false") + '">' + zuHudEsc(zuHudRangeLabel(rg)) + "</button>";
     }
     h += '</span></div>';
-    h += '<div class="zu-hud-meta"><span class="zu-hud-models" data-zu-hud-f="modelsLine"' + (m.modelsLine && m.modelsLine.length ? "" : " hidden") + '></span>' +
-      '<span data-zu-hud-f="line2"' + (m.modelsLine && m.modelsLine.length ? " hidden" : "") + '></span>' +
-      '<span class="zu-hud-dim zu-hud-time" data-zu-hud-f="time">' + zuHudEsc(m.time) + "</span></div>";
-    h += '<div class="zu-hud-hero"><div><span class="' + zuHudHeroClass(m) + '" data-zu-hud-f="hero">' + zuHudEsc(m.hero) + '</span><span class="zu-hud-unit" data-zu-hud-f="unit">' + zuHudEsc(m.unit) + '</span></div>' +
-      '<div class="zu-hud-side" data-zu-hud-f="side"' + (m.sideV ? "" : " hidden") + '><b data-zu-hud-f="sideV">' + zuHudEsc(m.sideV) + '</b><br><span class="zu-hud-dim" data-zu-hud-f="sideL">' + zuHudEsc(m.sideL) + "</span></div></div>";
-    h += '<div class="zu-hud-cap"><span' + (zuHudCapClass(m) ? ' class="' + zuHudCapClass(m) + '"' : '') + ' data-zu-hud-f="cap">' + zuHudEsc(m.cap) + '</span><span class="zu-hud-dim" data-zu-hud-f="cap2">' + zuHudEsc(m.cap2) + "</span></div>";
-    h += '<div class="zu-hud-note zu-hud-dim" data-zu-hud-f="note"' + (m.note ? "" : " hidden") + ">" + zuHudEsc(m.note) + "</div>";
-     
-    h += '<div class="zu-hud-ctls" data-zu-hud-f="ctls"><span class="zu-hud-ctls-l"><span class="zu-hud-ctls-title" data-zu-hud-f="ctlsTitle">' + zuHudEsc(L("性能趋势", "Performance trend")) + '</span>' +
-      '<span class="zu-hud-ctls-unit" aria-hidden="true">t/s</span></span>' +
-      '<button type="button" class="zu-hud-btn zu-hud-back" data-zu-hud-act="back" data-zu-hud-f="back"' + (drill ? "" : " hidden") + '>‹ ' + zuHudEsc(L("返回轮次", "Back to turns")) + "</button></div>";
-     
-     
-    h += '<div class="zu-hud-chart' + (m.chart.color ? " zu-hud-c-" + m.chart.color : "") + '" data-zu-hud-f="chart"' + (m.chart.mode === "none" ? " hidden" : "") +
+    
+
+    h += '<div class="zu-hud-stats' + (m.stats ? "" : " zu-hud-live") + '" data-zu-hud-f="stats"><div class="zu-hud-main">' +
+      '<div class="zu-hud-hero"><div><span class="' + zuHudHeroClass(m) + '" data-zu-hud-f="hero">' + zuHudEsc(m.hero) + '</span><span class="zu-hud-unit" data-zu-hud-f="unit">' + zuHudEsc(m.unit) + '</span></div>' +
+      '<div class="zu-hud-side" data-zu-hud-f="side"' + (m.sideV ? "" : " hidden") + '><b data-zu-hud-f="sideV">' + zuHudEsc(m.sideV) + '</b><br><span class="zu-hud-dim" data-zu-hud-f="sideL">' + zuHudEsc(m.sideL) + "</span></div></div>" +
+      '<div class="zu-hud-dim zu-hud-line2" data-zu-hud-f="line2">' + zuHudEsc(m.line2) + "</div>" +
+      '<div class="zu-hud-cap"><span' + (zuHudCapClass(m) ? ' class="' + zuHudCapClass(m) + '"' : "") + ' data-zu-hud-f="cap">' + zuHudEsc(m.cap) + '</span><span class="zu-hud-dim" data-zu-hud-f="cap2">' + zuHudEsc(m.cap2) + "</span></div>" +
+      '<div class="zu-hud-note zu-hud-dim" data-zu-hud-f="note"' + (m.note ? "" : " hidden") + ">" + zuHudEsc(m.note) + "</div>" +
+      '<span class="zu-hud-dim zu-hud-time" data-zu-hud-f="time"' + (m.time ? "" : " hidden") + ">" + zuHudEsc(m.time) + "</span>" +
+      "</div>";
+    for (i = 0; i < 5; i++) h += '<div class="zu-hud-stat" data-zu-hud-f="stat-' + i + '" hidden><small data-zu-hud-f="statL-' + i + '"></small><b data-zu-hud-f="statV-' + i + '"></b></div>';
+    h += "</div>";
+    
+
+    var searchLabel = L("搜索模型", "Search models");
+    h += '<div class="zu-hud-split" data-zu-hud-f="split"><aside class="zu-hud-aside" data-zu-hud-f="aside">' +
+      '<div class="zu-hud-rank-h"><strong data-zu-hud-f="rankTitle"></strong>' +
+      '<input type="text" class="zu-hud-search" data-zu-hud-f="search" data-zu-hud-act="search" autocomplete="off" spellcheck="false" aria-label="' + zuHudEsc(searchLabel) + '" placeholder="' + zuHudEsc(searchLabel) + '">' +
+      '<button type="button" class="zu-hud-btn zu-hud-cmp" data-zu-hud-act="compare" data-zu-hud-f="cmpBtn" aria-pressed="false">' + zuHudEsc(L("对比", "Compare")) + "</button>" +
+      '<button type="button" class="zu-hud-btn zu-hud-rank-toggle" data-zu-hud-act="rank-toggle" data-zu-hud-f="rankClose" aria-label="' + zuHudEsc(L("关闭排行", "Close model rank")) + '" title="' + zuHudEsc(L("关闭排行", "Close model rank")) + '">' + zuIcon("x", 14) + "</button>" +
+      "</div>" +
+      '<div class="zu-hud-rank-cols"><span>' + zuHudEsc(L("模型", "Model")) + "</span>" +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="sort-speed" data-zu-hud-f="sortSpeed" aria-pressed="true"></button>' +
+      '<button type="button" class="zu-hud-btn zu-hud-share" data-zu-hud-act="sort-share" data-zu-hud-f="sortShare" aria-pressed="false"></button></div>' +
+      '<div class="zu-hud-rank-list" data-zu-hud-f="rankList" role="listbox" aria-label="' + zuHudEsc(L("模型排行", "Model rank")) + '"></div>' +
+      '<div class="zu-hud-rank-foot" data-zu-hud-f="rankFoot"><span data-zu-hud-f="rankLast"></span><button type="button" class="zu-hud-btn" data-zu-hud-act="locate" data-zu-hud-f="locate" aria-label="' + zuHudEsc(L("定位最近使用的模型", "Locate the most recently used model")) + '" hidden></button></div>' +
+      "</aside>" +
+      '<article class="zu-hud-art" data-zu-hud-f="art">' +
+      '<div class="zu-hud-art-h"><button type="button" class="zu-hud-btn zu-hud-rank-toggle" data-zu-hud-act="rank-toggle" data-zu-hud-f="rankOpenBtn" aria-pressed="false">' + zuHudEsc(L("排行", "Rank")) + "</button>" +
+      '<button type="button" class="zu-hud-btn zu-hud-back" data-zu-hud-act="back" data-zu-hud-f="back"' + (drill ? "" : " hidden") + ">‹ " + zuHudEsc(L("返回轮次", "Back to turns")) + "</button>" +
+      '<b data-zu-hud-f="ct">' + zuHudEsc(m.ct) + "</b>" +
+       
+      '<span class="zu-hud-sp"></span><span class="zu-hud-segc" role="group" aria-label="' + zuHudEsc(L("图表类型", "Chart type")) + '">' +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="kind-bars" data-zu-hud-f="kind-bars" aria-pressed="false">' + zuIcon("chartBars", 13) + " " + zuHudEsc(L("柱状", "Bars")) + "</button>" +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="kind-trend" data-zu-hud-f="kind-trend" aria-pressed="false">' + zuIcon("activity", 13) + " " + zuHudEsc(L("趋势", "Trend")) + "</button>" +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="compare" data-zu-hud-f="kind-compare" aria-pressed="false">' + zuHudEsc(L("对比", "Compare")) + "</button></span>" +
+      '<span class="zu-hud-segc zu-hud-segc-gran" role="group" aria-label="' + zuHudEsc(L("粒度", "Granularity")) + '" data-zu-hud-f="gran"' + (m.range === "recent" && !drill ? "" : " hidden") + ">" +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="gran-turn" data-zu-hud-f="gran-turn" aria-pressed="true">' + zuHudEsc(L("轮次", "Turns")) + "</button>" +
+      '<button type="button" class="zu-hud-btn" data-zu-hud-act="gran-request" data-zu-hud-f="gran-request" aria-pressed="false">' + zuHudEsc(L("请求", "Requests")) + "</button></span>" +
+      "</div>" +
+      '<div class="zu-hud-lg" data-zu-hud-f="modelsLine"' + (m.legendRow && (m.legendRow.items.length || m.legendRow.all || m.legendRow.rest > 0) ? "" : " hidden") + "></div>" +
+      
+
+      '<div class="zu-hud-chart' + (m.chart.color ? " zu-hud-c-" + m.chart.color : "") + '" data-zu-hud-f="chart"' + (m.chart.mode === "none" ? " hidden" : "") +
       ' aria-label="' + zuHudEsc(L("性能趋势", "Performance trend")) + '">' +
       '<span class="zu-hud-ax zu-hud-ax-max" data-zu-hud-f="axMax" aria-hidden="true"></span><span class="zu-hud-ax zu-hud-ax-min" data-zu-hud-f="axMin" aria-hidden="true"></span>' +
-      '<div class="zu-hud-plot" data-zu-hud-f="plot"></div></div>';    
-
-    h += '<div class="zu-hud-chart-cap zu-hud-dim" data-zu-hud-f="chartCap"' + (m.chart.cap && m.chart.mode === "none" ? "" : " hidden") + ">" + zuHudEsc(m.chart.cap) + "</div>";
+      '<div class="zu-hud-plot" data-zu-hud-f="plot"></div></div>' +    
+      '<div class="zu-hud-chart-cap zu-hud-dim" data-zu-hud-f="chartCap"' + (m.chart.cap && m.chart.mode === "none" ? "" : " hidden") + ">" + zuHudEsc(m.chart.cap) + "</div>" +
+      '<div class="zu-hud-art-foot"><span data-zu-hud-f="avgLine"></span><span data-zu-hud-f="rangeText"></span><span data-zu-hud-f="asOf" hidden></span></div>' +
+      "</article></div>";
      
-    h += '<div class="zu-hud-sep"></div><div class="zu-hud-timerow"><strong data-zu-hud-f="bodyTitle"></strong>' +
+    h += '<div class="zu-hud-sep"></div><div class="zu-hud-timerow"><span class="zu-hud-tt" data-zu-hud-f="tt"><strong data-zu-hud-f="bodyTitle"></strong> <span class="zu-hud-bodysub" data-zu-hud-f="bodySub"' + (m.bodySub ? "" : " hidden") + ">" + zuHudEsc(m.bodySub) + "</span></span>" +
       '<div class="zu-hud-seg zu-hud-timerow-bar" data-zu-hud-f="barRow" role="img" aria-label="' + zuHudEsc(L("耗时构成", "Time breakdown")) + '"></div>' +
       '<span class="zu-hud-wall" data-zu-hud-f="wall"></span></div><div data-zu-hud-f="body">' + zuHudBodyHtml(m.body) + "</div>";
     h += "</div>";
@@ -14069,22 +15134,23 @@ function zuMktSettingsSync(panelEl) {
   }
    
   function zuHudPtAt(chart, p) {
-    var yp = ZU_HUD_YPAD, v = chart.hi > chart.lo && p.y != null ? (p.y - chart.lo) / (chart.hi - chart.lo) : 0.5;
+    var yp = chart.ypad > 0 ? chart.ypad : ZU_HUD_YPAD, v = chart.hi > chart.lo && p.y != null ? (p.y - chart.lo) / (chart.hi - chart.lo) : 0.5;   
     var xp = ZU_HUD_XPAD;
     return { x: xp + p.x * (100 - 2 * xp), y: yp + (1 - v) * (100 - 2 * yp) };
   }
   
 
   function zuHudChartSig(chart) {
-    return chart.mode + "#" + chart.n + "#" + (chart.avg ? chart.avg.tps.toFixed(2) : "na") + "#" + chart.min.toFixed(2) + "#" + chart.max.toFixed(2) + "#" + chart.lo.toFixed(2) + "#" + chart.hi.toFixed(2) + "#" +
+    return chart.mode + "/" + (chart.kind || "") + "#" + chart.n + "#" + (chart.avg ? chart.avg.tps.toFixed(2) : "na") + "#" + chart.min.toFixed(2) + "#" + chart.max.toFixed(2) + "#" + chart.lo.toFixed(2) + "#" + chart.hi.toFixed(2) + "#" +
       chart.pts.map(function (p) { return p.x.toFixed(3) + ":" + (p.y == null ? "na" : p.y.toFixed(2)) + ":" + (p.key || "") + ":" + (p.t || 0) + ":" + (p.reqs | 0) + ":" + (p.bar == null ? "na" : p.bar.toFixed(3)) + ":" + (p.segs ? p.segs.map(function (s) { return s.key + "@" + s.frac.toFixed(3) + "=" + (s.color || ""); }).join("~") : "-"); }).join(",") + "#" +
-      chart.xLabels.map(function (l) { return l.x.toFixed(3) + "=" + l.text; }).join("|");
+      chart.xLabels.map(function (l) { return l.x.toFixed(3) + "=" + l.text; }).join("|") + "#y" + (chart.ypad || 0) +
+      (chart.compare ? "#" + chart.compare.map(function (se) { return se.key + ":" + se.pts.map(function (q) { return q.y == null ? "na" : q.y.toFixed(2); }).join(","); }).join(";") : "");
   }
   function zuHudChartOf(chart) {
     var tl = zuHudIsNum(chart.lo) ? chart.lo : 0, th = zuHudIsNum(chart.hi) ? chart.hi : 0;
     if (!(th > tl)) { var tb = zuHudBounds(chart.min, chart.max); tl = tb.lo; th = tb.hi; }
-    return { mode: chart.mode, n: chart.n, pts: chart.pts, min: chart.min, max: chart.max, lo: tl, hi: th,
-      avg: chart.avg, xLabels: chart.xLabels, barsOff: chart.barsOff, maxReqs: chart.maxReqs, range: chart.range };
+    return { mode: chart.mode, kind: chart.kind, compare: chart.compare, n: chart.n, pts: chart.pts, min: chart.min, max: chart.max, lo: tl, hi: th,
+      avg: chart.avg, xLabels: chart.xLabels, barsOff: chart.barsOff, maxReqs: chart.maxReqs, range: chart.range, ypad: chart.ypad };   
   }
   
 
@@ -14152,8 +15218,32 @@ function zuMktSettingsSync(panelEl) {
     }
     
 
+    if (chart.compare) {
+      var cmpColors = {};
+      for (k = 0; k < chart.legend.length; k++) cmpColors[chart.legend[k].key] = chart.legend[k].color;
+      for (var cs = 0; cs < chart.compare.length; cs++) {
+        var run = [];
+        for (k = 0; k <= chart.compare[cs].pts.length; k++) {
+          var cp = k < chart.compare[cs].pts.length ? chart.compare[cs].pts[k] : null;
+          if (cp && cp.y != null && isFinite(cp.y)) { run.push(zuHudPtAt(c, { x: cp.x, y: cp.y })); continue; }
+          if (run.length >= 2) {
+            var cd = "M" + run[0].x.toFixed(2) + " " + run[0].y.toFixed(2);
+            for (var q4 = 1; q4 < run.length; q4++) cd += "L" + run[q4].x.toFixed(2) + " " + run[q4].y.toFixed(2);
+            var cpath = document.createElementNS(ns, "path");
+            cpath.setAttribute("d", cd);
+            cpath.setAttribute("fill", "none"); cpath.setAttribute("stroke", cmpColors[chart.compare[cs].key] || "currentColor");
+            cpath.setAttribute("stroke-width", "1.7"); cpath.setAttribute("stroke-linejoin", "round"); cpath.setAttribute("stroke-linecap", "round"); cpath.setAttribute("vector-effect", "non-scaling-stroke");
+            svg.appendChild(cpath);
+          }
+          run = [];
+        }
+      }
+    }
+    
+
+
     var segs = [], cur = [];
-    for (k = 0; k < chart.pts.length; k++) {
+    for (k = 0; chart.kind !== "bars" && !chart.compare && k < chart.pts.length; k++) {
       var p = chart.pts[k];
       if (p.y != null && isFinite(p.y)) cur.push(p);
     }
@@ -14202,7 +15292,10 @@ function zuMktSettingsSync(panelEl) {
     var r = plot.__zuHudRect;
     if (!r) r = plot.__zuHudRect = plot.getBoundingClientRect();
     if (!(r.width > 0)) return false;
-    var fx = (clientX - r.left) / r.width, py = clientY - r.top, pts = chart.pts, i, lo = -1, hi = -1;
+    
+
+
+    var fx = ((clientX - r.left) / r.width - ZU_HUD_XPAD / 100) / (1 - 2 * ZU_HUD_XPAD / 100), py = clientY - r.top, pts = chart.pts, i, lo = -1, hi = -1;
     for (i = 0; i < pts.length; i++) {
       var q = pts[i];
       if (q.y == null || !isFinite(q.y) || q.cov === "uncovered") continue;
@@ -14237,6 +15330,21 @@ function zuMktSettingsSync(panelEl) {
     }
     return bestI;
   }
+  
+
+
+  function zuHudValidateSel(hud, m) {
+    var ents = m && m.chart && m.chart.rankEntries;
+    if (!hud || !ents || !m.rank || !m.rank.loaded || m.rank.legacy) return false;
+    var has = function (k) { for (var i = 0; i < ents.length; i++) if (ents[i] && zuHudKeyOf(ents[i].provider_id, ents[i].model_id) === k) return true; return false; };
+    var changed = false;
+    if (hud.filterKey && !has(hud.filterKey)) { hud.filterKey = ""; zuHudNote(hud, "lost"); changed = true; }
+    if ((hud.compareIds || []).length) {
+      var kept = hud.compareIds.filter(has);
+      if (kept.length !== hud.compareIds.length) { hud.compareIds = kept; zuHudNote(hud, "dropped"); changed = true; }
+    }
+    return changed;
+  }
    
   function zuHudResync(hud, el) {
     if (!hud || !hud.input || typeof zuHudModel !== "function") return false;
@@ -14248,8 +15356,10 @@ function zuMktSettingsSync(panelEl) {
     var input = hud.input;
     input.now = Date.now(); input.selId = hud.selId; input.selLock = !!hud.selLock; input.lockId = hud.lockId;
     input.hoverIdx = hud.hoverIdx; input.range = hud.range; input.drillId = hud.drillId; input.evicted = false;
+    zuHudInputState(hud, input);   
     var h0 = typeof root.offsetHeight === "number" ? root.offsetHeight : -1;   
     hud.model = zuHudModel(input);
+    if (zuHudValidateSel(hud, hud.model)) { zuHudInputState(hud, input); hud.model = zuHudModel(input); }   
     var ok = zuHudSync(root, hud.model, hud);
     if (ok && typeof hud.reposition === "function") {
       var h1 = typeof root.offsetHeight === "number" ? root.offsetHeight : -1;
@@ -14263,18 +15373,20 @@ function zuMktSettingsSync(panelEl) {
     if (!hud || !hud.model || !hud.model.chart) return;
     if (idx < 0) {   
       if (hud.hoverIdx < 0) return;
-      hud.hoverIdx = -1; hud.selId = hud.lockId;
+      hud.hoverIdx = -1; hud.selId = hud.lockId; hud.focusModel = "";
     } else {
       var pts = hud.model.chart.pts;
       if (!pts || !pts[idx] || (hud.hoverIdx === idx && hud.selId === zuHudPointSelId(hud.model.chart, idx))) return;
       hud.hoverIdx = idx; hud.selId = zuHudPointSelId(hud.model.chart, idx);
+       
+      hud.focusModel = pts[idx] && pts[idx].key && !hud.model.chart.compare ? pts[idx].key : "";
     }
     zuHudResync(hud, plot);
   }
   function zuHudPointSelId(chart, idx) {
     var p = chart.pts[idx];
     if (!p) return "";
-    if (chart.mode === "drill") return p.req && String(p.req.id) || "";
+    if (chart.mode === "drill" || chart.mode === "requests") return p.req && String(p.req.id) || "";
     if (chart.mode === "turns") return p.turn && p.turn.id || "";
     return "";
   }
@@ -14321,17 +15433,34 @@ function zuMktSettingsSync(panelEl) {
     var ok = zuHudResync(hud, plot);
     return same ? false : ok;   
   }
-   
+  
+
+  function zuHudHasLayers(hud) {
+    return !!(hud && (hud.rankOpen || hud.lockId || hud.selLock || hud.drillId || hud.compareOn || hud.filterKey || hud.query));
+  }
   function zuHudClearSel(hud, root) {
     if (!hud) return false;
+    if (hud.rankOpen) { hud.rankOpen = false; return zuHudResync(hud, root); }
     if (hud.lockId || hud.selLock) { hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1; return zuHudResync(hud, root); }
     if (hud.drillId) { hud.drillId = ""; hud.selId = ""; hud.hoverIdx = -1; return zuHudResync(hud, root); }
+    if (hud.compareOn) { hud.compareOn = false; return zuHudResync(hud, root); }
+    if (hud.filterKey) { hud.filterKey = ""; return zuHudResync(hud, root); }
+    if (hud.query) return zuHudSetQuery(hud, root, "");
     if (!hud.selId && hud.hoverIdx < 0) return false;
     hud.selId = ""; hud.hoverIdx = -1;
     return zuHudResync(hud, root);
   }
+   
+  function zuHudInputState(hud, input) {
+    var now = Date.now();
+    input.filterKey = hud.filterKey || ""; input.compareOn = !!hud.compareOn; input.compareIds = hud.compareIds || [];
+    input.chartKind = hud.chartKind || ""; input.gran = hud.gran || "turn"; input.query = hud.query || ""; input.rankSort = hud.rankSort || "speed";
+    input.rankOpen = !!hud.rankOpen; input.gen = hud.gen | 0;
+    input.rankNote = hud.rankNote && now - (hud.rankNoteAt || 0) < ZU_HUD_RANK_NOTE_MS ? hud.rankNote : "";
+  }
+  function zuHudNote(hud, n) { hud.rankNote = n; hud.rankNoteAt = Date.now(); }
   function zuHudResetSel(hud) {
-    if (hud) { hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1; hud.selGen = (hud.selGen | 0) + 1; }
+    if (hud) { hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1; hud.selGen = (hud.selGen | 0) + 1; hud.rankOpen = false; hud.locateAt = 0; hud.focusModel = ""; }
     if (typeof zuHudLensHide === "function") zuHudLensHide();   
   }
   
@@ -14402,12 +15531,64 @@ function zuMktSettingsSync(panelEl) {
     }
     return e;
   }
+  function zuHudComparePick(hud, root, key) {
+    var r = zuHudCompareToggle(hud.compareIds || [], key);
+    hud.compareIds = r.ids;
+    if (r.note) zuHudNote(hud, r.note);
+    return zuHudResync(hud, root);
+  }
+  
+
+
   function zuHudAct(hud, root, act) {
     if (act === "back" && hud) { hud.drillId = ""; hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1; return zuHudResync(hud, root); }
+    if (act === "search") return false;   
+    var srcEl = arguments[3], actEl = srcEl && srcEl.closest ? srcEl.closest("[data-zu-hud-act]") : srcEl;   
+    var key = zuHudKeyOfEl(actEl || srcEl);
+    if (act === "pick" && hud && key) {
+      if (hud.compareOn) return zuHudComparePick(hud, root, key);
+      hud.filterKey = hud.filterKey === key ? "" : key;
+      return zuHudResync(hud, root);
+    }
+    if (act === "clear-filter" && hud && hud.filterKey) { hud.filterKey = ""; return zuHudResync(hud, root); }
+    if ((act === "sort-speed" || act === "sort-share") && hud) {
+      var srt = act === "sort-share" ? "share" : "speed";
+      if (hud.rankSort === srt) return false;
+      hud.rankSort = srt;
+      return zuHudResync(hud, root);
+    }
+    if (act === "compare" && hud) {
+      hud.compareOn = !hud.compareOn;
+       
+      if (hud.compareOn && !(hud.compareIds || []).length && hud.model && hud.model.rank && hud.model.rank.loaded && !hud.model.rank.legacy) {
+        hud.compareIds = Object.keys(zuHudEmphasis(hud.model.chart.rankEntries || [], hud.model.rank.lastKey));   
+      }
+      return zuHudResync(hud, root);
+    }
+    if ((act === "kind-bars" || act === "kind-trend") && hud) {
+      var kd = act === "kind-bars" ? "bars" : "trend";
+      if (hud.chartKind === kd && !hud.compareOn) return false;
+      hud.chartKind = kd; hud.compareOn = false;
+      return zuHudResync(hud, root);
+    }
+    if ((act === "gran-turn" || act === "gran-request") && hud) {
+      var gr = act === "gran-request" ? "request" : "turn";
+      if (hud.gran === gr) return false;
+      if (gr === "request" && !(hud.model && hud.model.chart.granOk)) return false;   
+      hud.gran = gr; hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1;
+      return zuHudResync(hud, root);
+    }
+    if (act === "rank-toggle" && hud) { hud.rankOpen = !hud.rankOpen; return zuHudResync(hud, root); }
+    if (act === "locate" && hud) {
+      if (hud.query) hud.query = "";   
+      hud.locateAt = Date.now();
+      return zuHudResync(hud, root);
+    }
     var m = /^range-(recent|today|7d|30d)$/.exec(String(act || ""));
     if (m && hud) {
       if (hud.range === m[1]) return false;
       hud.range = m[1]; hud.drillId = ""; hud.selId = ""; hud.lockId = ""; hud.selLock = false; hud.hoverIdx = -1;
+       
       
 
       if (hud.input) {
@@ -14430,37 +15611,35 @@ function zuMktSettingsSync(panelEl) {
     function apply() {   
       frame = 0; if (gen !== (hud.selGen | 0)) return;
       var idx = zuHudIndexAt(plot, pendingX), hit = idx >= 0 ? plot.__zuHudChart.pts[idx] : null;
-       
-      if (hit && hit.y != null && isFinite(hit.y) && !zuHudNearCurve(plot, plot.__zuHudChart, pendingX, pendingY)) idx = -1;
+      
+
+      if (hit && hit.y != null && isFinite(hit.y) && plot.__zuHudChart.kind === "trend" && !plot.__zuHudChart.compare && !zuHudNearCurve(plot, plot.__zuHudChart, pendingX, pendingY)) idx = -1;
       zuHudHover(hud, plot, idx);
     }
     plot.addEventListener("pointerenter", function () { plot.__zuHudRect = null; });
     plot.addEventListener("pointermove", function (e) {
-      pendingX = e.clientX; pendingY = e.clientY; plot.__zuHudPtrX = e.clientX; plot.__zuHudPtrY = e.clientY; gen = hud.selGen | 0;   
+      pendingX = e.clientX; pendingY = e.clientY; gen = hud.selGen | 0;
       if (!frame) frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(apply) : (apply(), 0);
     });
     plot.addEventListener("pointerleave", function (e) {
-      
-
-      if (e.relatedTarget && ZU_HUD_LENS && ZU_HUD_LENS.el && ZU_HUD_LENS.el.contains(e.relatedTarget)) return;
-      plot.__zuHudPtrX = null; plot.__zuHudPtrY = null;   
       if (frame && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
-      frame = 0; zuHudHover(hud, plot, -1);
+      frame = 0;
+      if (typeof zuHudLensHold === "function" && zuHudLensHold("plot", function () { zuHudHover(hud, plot, -1); }, e.clientX, e.clientY)) return;   
+      zuHudHover(hud, plot, -1);   
     });
     plot.addEventListener("click", function (e) { zuHudLockAt(hud, plot, zuHudIndexAt(plot, e.clientX)); });
     var focusEl = plot.parentNode || plot;
     focusEl.addEventListener("keydown", function (e) {
-      
-
-      var acted = false;
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); acted = zuHudArrow(hud, plot, e.key === "ArrowRight" ? 1 : -1) === true; }
-      else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); acted = zuHudArrow(hud, plot, -1, true) === true; }
-      else if (e.key === "End") { e.preventDefault(); e.stopPropagation(); acted = zuHudArrow(hud, plot, 1, true) === true; }
-      else if ((e.key === " " || e.key === "Enter") && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); acted = zuHudLockAt(hud, plot, zuHudCurIdx(hud)) === true; }
+       
+      if (e.isComposing) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); zuHudArrow(hud, plot, e.key === "ArrowRight" ? 1 : -1); }
+      else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); zuHudArrow(hud, plot, -1, true); }
+      else if (e.key === "End") { e.preventDefault(); e.stopPropagation(); zuHudArrow(hud, plot, 1, true); }
+      else if ((e.key === " " || e.key === "Enter") && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); zuHudLockAt(hud, plot, zuHudCurIdx(hud)); }
       else if (e.key === "Escape" && zuHudClearSel(hud, plot)) { e.preventDefault(); e.stopPropagation(); }
-      if (acted) plot.__zuHudSynthAt = Date.now();
     });
     focusEl.addEventListener("focusout", function () {
+      if (hud.focusModel) { hud.focusModel = ""; zuHudResync(hud, plot); }
       if (hud.lockId || hud.drillId || !hud.selId) return;
       hud.selId = ""; hud.hoverIdx = -1; zuHudResync(hud, plot);
     });
@@ -14498,6 +15677,12 @@ function zuMktSettingsSync(panelEl) {
       for (var i = 0; i < s.length; i++) w += s.charAt(i) === "." ? m.dot : m.digit;
       return w;
     };
+  }
+  
+
+  function zuHudLabelRows(chart, plotW, labelPx) {
+    if (!chart || chart.kind !== "bars" || chart.compare || !(chart.n > 1) || !(plotW > 0)) return 1;
+    return Math.min(2, Math.ceil(chart.n * (labelPx * 3 + 4) / plotW));
   }
   
 
@@ -14552,7 +15737,7 @@ function zuMktSettingsSync(panelEl) {
       if (drawn) {
         
 
-        var rad = p.segs ? 7 : (i === chart.selIdx ? 5 : 4);
+        var rad = p.segs ? 8 : (i === chart.selIdx ? 7 : (i === chart.pts.length - 1 ? 6 : 4));   
         inPts.push({ id: i, x: px, y: py, value: p.y, radius: rad, selected: i === chart.selIdx });
       }
       if (barDrawn) {   
@@ -14560,11 +15745,28 @@ function zuMktSettingsSync(panelEl) {
         bars.push({ left: px - bw / 2, top: h - bh, right: px + bw / 2, bottom: h });
       }
     }
+    if (chart.compare) {   
+      for (i = 0; i < chart.compare.length; i++) for (var cj2 = 0; cj2 < chart.compare[i].pts.length; cj2++) {
+        var cp3 = chart.compare[i].pts[cj2];
+        if (cp3.y == null || !isFinite(cp3.y)) continue;
+        var cq3 = zuHudPtAt(chart, cp3), cx3 = cq3.x / 100 * w, cy3 = cq3.y / 100 * h;
+        bars.push({ left: cx3 - 4, top: cy3 - 4, right: cx3 + 4, bottom: cy3 + 4 });
+      }
+    }
+    if (chart.kind === "bars" && !chart.compare) {   
+      var bbw = Math.min(20, w / Math.max(1, chart.n) * 0.63), bj;   
+      for (bj = 0; bj < chart.pts.length; bj++) {
+        var bpt = chart.pts[bj];
+        if (bpt.cov === "uncovered" || bpt.y == null || !isFinite(bpt.y)) continue;
+        var bq5 = zuHudPtAt(chart, bpt), bx5 = bq5.x / 100 * w;
+        bars.push({ left: bx5 - bbw / 2, top: bq5.y / 100 * h, right: bx5 + bbw / 2, bottom: h });
+      }
+    }
     holder.__zuHudObstacles = bars;   
     var pri = zuHudLabelPriority(inPts);
     for (i = 0; i < inPts.length; i++) inPts[i].priority = pri[i];
     var res = zuHudLayoutDataLabels(inPts, { left: 0, top: 0, right: w, bottom: h },
-      { measure: zuHudTextMeasurer(font.css), fontPx: font.px, gap: 4, pad: 2, obstacles: bars });
+      { measure: zuHudTextMeasurer(font.css), fontPx: font.px, gap: 4, pad: 2, obstacles: bars, stack: zuHudLabelRows(chart, w, font.px) - 1 });   
     for (i = 0; i < res.length; i++) {
       if (!res[i].visible) continue;
       var sp = document.createElement("span");
@@ -14597,7 +15799,7 @@ function zuMktSettingsSync(panelEl) {
       
 
       if (plot) {
-        var olds = plot.querySelectorAll(".zu-hud-pt,.zu-hud-pring"), oi;
+        var olds = plot.querySelectorAll(".zu-hud-pt,.zu-hud-pring,.zu-hud-bars"), oi;
         for (oi = olds.length - 1; oi >= 0; oi--) plot.removeChild(olds[oi]);
         plot.__zuHudDotsSig = null;   
         var xs = plot.__zuHudAxXs;
@@ -14616,11 +15818,36 @@ function zuMktSettingsSync(panelEl) {
     var sig = zuHudChartSig(chart);
     if (plot.__zuHudDotsSig !== sig) {
       plot.__zuHudDotsSig = sig; plot.__zuHudRect = null;
-      for (var old = plot.querySelectorAll(".zu-hud-pt,.zu-hud-pring"), i = old.length - 1; i >= 0; i--) plot.removeChild(old[i]);
+      for (var old = plot.querySelectorAll(".zu-hud-pt,.zu-hud-pring,.zu-hud-bars"), i = old.length - 1; i >= 0; i--) plot.removeChild(old[i]);
       var colors = {}, j;
       for (j = 0; j < chart.legend.length; j++) colors[chart.legend[j].key] = chart.legend[j].color;
       var ns = "http://www.w3.org/2000/svg";
-      for (j = 0; j < chart.pts.length; j++) {
+      var cmp = chart.compare;   
+      if (chart.kind === "bars" && !cmp) {   
+        var bhold = document.createElement("div");
+        bhold.className = "zu-hud-bars"; bhold.setAttribute("aria-hidden", "true");
+        bhold.style.cssText = "--zu-hud-n:" + Math.max(1, chart.n);   
+        for (j = 0; j < chart.pts.length; j++) {
+          if (chart.pts[j].cov === "uncovered" || chart.pts[j].y == null || !isFinite(chart.pts[j].y)) continue;
+          var bq = zuHudPtAt(chart, chart.pts[j]);
+          var bel = document.createElement("i");
+          bel.className = "zu-hud-bar"; bel.setAttribute("data-zu-hud-i", String(j));
+          bel.style.left = bq.x.toFixed(2) + "%"; bel.style.height = (100 - bq.y).toFixed(2) + "%";
+          bhold.appendChild(bel);
+        }
+        plot.appendChild(bhold);   
+      }
+      if (cmp) {
+        for (j = 0; j < cmp.length; j++) for (var cj = 0; cj < cmp[j].pts.length; cj++) {
+          var cp2 = cmp[j].pts[cj];
+          if (cp2.y == null || !isFinite(cp2.y)) continue;
+          var cq = zuHudPtAt(chart, cp2);
+          var cdot = document.createElement("i");
+          cdot.className = "zu-hud-pt"; cdot.setAttribute("data-zu-hud-i", String(cj)); cdot.setAttribute("data-zu-hud-s", String(j)); cdot.setAttribute("aria-hidden", "true");
+          cdot.style.left = cq.x.toFixed(2) + "%"; cdot.style.top = cq.y.toFixed(2) + "%";
+          plot.appendChild(cdot);
+        }
+      } else for (j = 0; j < chart.pts.length; j++) {
         
 
 
@@ -14662,17 +15889,37 @@ function zuMktSettingsSync(panelEl) {
     }
     plot.__zuHudChart = chart;
     zuHudLabelsSync(plot, chart, sig);
+    
+
+    var colorsNow = {}, ci;
+    for (ci = 0; ci < chart.legend.length; ci++) colorsNow[chart.legend[ci].key] = chart.legend[ci].color;
+    var emph = chart.emph || null, foc = chart.focusModel || "", hasCmp = !!chart.compare;
+    var litOf = function (k2) { return !k2 || hasCmp || !emph || !!emph[k2] || foc === k2; };
     var dots = plot.querySelectorAll(".zu-hud-pt"), k, sel = chart.selIdx;
     for (k = 0; k < dots.length; k++) {   
       
 
       var pi = parseInt(dots[k].getAttribute("data-zu-hud-i") || "", 10);
       if (!(pi >= 0)) continue;
+      var sj = parseInt(dots[k].getAttribute("data-zu-hud-s") || "", 10);
+      var dkey = hasCmp ? (chart.compare[sj] ? chart.compare[sj].key : "") : (chart.pts[pi] ? chart.pts[pi].key || "" : "");
+      var dlit = litOf(dkey), dneutral = !dkey && !hasCmp && chart.mode === "turns";   
+      var dbg = !dkey ? (dneutral ? "" : "currentColor") : (dlit ? (colorsNow[dkey] || "currentColor") : "");
+      if ((dots[k].style.background || "") !== dbg) dots[k].style.background = dbg;
       var on = pi === sel, last = pi === chart.pts.length - 1 && chart.mode !== "drill";
-      var want = "zu-hud-pt" + (last ? " zu-hud-pt-last" : "") + (on ? " zu-hud-pt-sel" : "");
+      var want = "zu-hud-pt" + (last ? " zu-hud-pt-last" : "") + (on ? " zu-hud-pt-sel" : "") + ((dkey && !dlit) || dneutral ? " zu-hud-pt-neutral" : "");
       if (dots[k].getAttribute("class") !== want) dots[k].setAttribute("class", want);
-      var op = chart.focusModel && chart.pts[pi] && chart.pts[pi].dim ? "0.2" : "";   
+      var op = foc ? (hasCmp ? (dkey !== foc ? "0.45" : "") : (chart.pts[pi] && chart.pts[pi].dim ? "0.45" : "")) : "";   
       if ((dots[k].style.opacity || "") !== op) dots[k].style.opacity = op;
+    }
+    var bars = plot.querySelectorAll(".zu-hud-bar");
+    for (k = 0; k < bars.length; k++) {
+      var bi2 = parseInt(bars[k].getAttribute("data-zu-hud-i") || "", 10);
+      var bkey = chart.pts[bi2] ? chart.pts[bi2].key || "" : "", blit = litOf(bkey), bneutral = !bkey && !hasCmp && chart.mode === "turns";   
+      var bbg = bkey && blit && colorsNow[bkey] ? colorsNow[bkey] : "";
+      if ((bars[k].style.background || "") !== bbg) bars[k].style.background = bbg;
+      var bwant = "zu-hud-bar" + ((bkey && !blit) || bneutral ? " zu-hud-bar-neutral" : "") + (foc && bkey && bkey !== foc ? " zu-hud-bar-dim" : "");
+      if (bars[k].getAttribute("class") !== bwant) bars[k].setAttribute("class", bwant);
     }
     zuHudLabelsSelSync(plot, chart);
     var xh = plot.__zuHudXh, pt = sel >= 0 ? chart.pts[sel] : null;
@@ -14712,7 +15959,11 @@ function zuMktSettingsSync(panelEl) {
       if (cp && chart.mode === "turns" && cp.y == null) continue;
       xl.push(all[i]);
     }
-    var sig = xl.map(function (l) { return l.x.toFixed(3) + "=" + l.text; }).join("|") + "@" + (w | 0);
+    
+
+    var fsx = 10;
+    try { if (typeof getComputedStyle === "function") { var bpx = parseFloat(getComputedStyle(plot).fontSize); if (bpx > 0) fsx = Math.max(10, bpx * 0.75); } } catch (eFs) { fsx = 10; }
+    var sig = xl.map(function (l) { return l.x.toFixed(3) + "=" + l.text; }).join("|") + "@" + (w | 0) + "@" + fsx;
     if (holder.__zuHudSig === sig) return;
     holder.__zuHudSig = sig;
     holder.innerHTML = "";
@@ -14720,7 +15971,7 @@ function zuMktSettingsSync(panelEl) {
     chart = { xLabels: xl };   
     chart.xLabels = xl;
     var n = chart.xLabels.length;
-    var half = function (i2) { return (chart.xLabels[i2].text.length * 6 + 2) / 2; };   
+    var half = function (i2) { return (chart.xLabels[i2].text.length * (fsx * 0.62) + 2 + 4) / 2; };   
     var keep = new Array(n);
     for (i = 0; i < n; i++) keep[i] = false;
     keep[0] = true; keep[n - 1] = true;
@@ -14758,8 +16009,73 @@ function zuMktSettingsSync(panelEl) {
    
   var ZU_HUD_LENS = null;   
   var ZU_HUD_LENS_CACHE_MAX = 24;   
+  
+
+
+
+  function zuHudLensAt(x, y) {
+    var L = ZU_HUD_LENS;
+    if (!L || !L.el || L.el.hidden) return false;
+    var r = L.rect;   
+    if (!r) { if (!L.el.getBoundingClientRect) return false; r = L.el.getBoundingClientRect(); }   
+    return x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2;
+  }
+  function zuHudLensIsFrame(el) { var tag = el && el.tagName ? String(el.tagName).toUpperCase() : ""; return tag === "IFRAME" || tag === "FRAME" || tag === "WEBVIEW"; }   
+  function zuHudLensHold(owner, onRelease, x, y) {
+    if (!zuHudLensAt(x, y)) return false;
+    
+
+    var under = typeof document !== "undefined" && document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+    if (under && zuHudLensIsFrame(under)) return false;
+    var L = ZU_HUD_LENS;
+    L.hold = L.hold || {}; L.hold[owner] = onRelease;
+    L.lastX = x; L.lastY = y;   
+    if (!L.track) {
+      L.track = function (e) { zuHudLensTrack(e.clientX, e.clientY); };
+       
+      L.guard = function (e) {
+        if (e.type === "mouseover" ? zuHudLensIsFrame(e.target) : e.type === "mouseleave") zuHudLensRelease(true, e.clientX, e.clientY);
+      };
+      document.addEventListener("mousemove", L.track, true);
+      document.addEventListener("mouseover", L.guard, true);
+      (document.documentElement || document).addEventListener("mouseleave", L.guard);
+    }
+    return true;
+  }
+  function zuHudLensRelease(fire, x, y) {
+    var L = ZU_HUD_LENS;
+    if (!L || !L.hold) return;
+    if (!(x >= 0)) { x = L.lastX; y = L.lastY; }   
+    var holds = L.hold; L.hold = null;
+    if (L.track) {
+      document.removeEventListener("mousemove", L.track, true);
+      if (L.guard) { document.removeEventListener("mouseover", L.guard, true); (document.documentElement || document).removeEventListener("mouseleave", L.guard); L.guard = null; }
+      L.track = null;
+    }
+    if (!fire) return;
+    var run = function () { for (var k in holds) { try { holds[k](x, y); } catch (e) { } } };
+    if (typeof Promise === "function" && typeof Promise.resolve === "function") Promise.resolve().then(run);   
+    else run();
+  }
+  function zuHudLensTrack(x, y) {
+    ZU_HUD_LENS.lastX = x; ZU_HUD_LENS.lastY = y;
+    if (!zuHudLensAt(x, y)) {
+      var L = ZU_HUD_LENS, plot = L.plot, r = L.plotRect, inPlot = false;
+      if (!r && plot && plot.getBoundingClientRect) r = plot.getBoundingClientRect();
+      if (r) inPlot = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      zuHudLensRelease(!inPlot, x, y);
+    }
+  }
+   
+  function zuHudLensMoved() {
+    var L = ZU_HUD_LENS;
+    if (L && L.hold && !zuHudLensAt(L.lastX, L.lastY)) zuHudLensRelease(true, L.lastX, L.lastY);
+  }
   function zuHudLensHide() {
-    if (ZU_HUD_LENS && !ZU_HUD_LENS.el.hidden) ZU_HUD_LENS.el.hidden = true;
+    zuHudLensRelease(true);   
+    if (!ZU_HUD_LENS) return;
+    ZU_HUD_LENS.rect = null;
+    if (!ZU_HUD_LENS.el.hidden) ZU_HUD_LENS.el.hidden = true;
   }
   
 
@@ -14809,43 +16125,13 @@ function zuMktSettingsSync(panelEl) {
       el.className = "zu-hud-lens";
       el.hidden = true;
       el.setAttribute("aria-hidden", "true");
-      el.addEventListener("mousedown", function (e) { e.preventDefault(); });   
-      el.addEventListener("click", function () {   
-        var owner = ZU_HUD_LENS ? ZU_HUD_LENS.plot : null;
-        if (owner) owner.__zuHudSynthAt = Date.now();   
-        var hudO = owner && owner.__zuHudHud;
-        var chartO = hudO && hudO.model && hudO.model.chart ? hudO.model.chart : null;
-        if (chartO && chartO.selIdx >= 0) zuHudLockAt(hudO, owner, chartO.selIdx);
-      });
-      el.addEventListener("pointerleave", function (e) {   
-        var own = ZU_HUD_LENS ? ZU_HUD_LENS.plot : null;
-        var rt = e.relatedTarget;
-        if (own && rt && own.contains(rt)) return;   
-        
+      
 
-
-
-
-        if (Date.now() - (own.__zuHudSynthAt || 0) < 600) return;
-        own.__zuHudPtrX = null; own.__zuHudPtrY = null;
-        var hudO = own && own.__zuHudHud;
-        if (hudO) zuHudHover(hudO, own, -1);
-      });
-      el.addEventListener("pointermove", function (e) {   
-
-
-        var L = ZU_HUD_LENS, own = L && L.plot;
-        if (!own || !L.last) return;
-        own.__zuHudPtrX = e.clientX; own.__zuHudPtrY = e.clientY;
-        own.__zuHudLensDodge = Date.now();
-        zuHudLensSync(L.last.plot, L.last.chart, L.last.sel, L.last.colors);
-      });
       (document.body || document.documentElement).appendChild(el);
-      ZU_HUD_LENS = { el: el, plot: null, cache: {}, order: [], sel: null, last: null };   
+      ZU_HUD_LENS = { el: el, plot: null, cache: {}, order: [], sel: null };   
     }
-    if (ZU_HUD_LENS.plot !== plot) { ZU_HUD_LENS.el.hidden = true; ZU_HUD_LENS.plot = plot; ZU_HUD_LENS.sel = null; }   
+    if (ZU_HUD_LENS.plot !== plot) { ZU_HUD_LENS.el.hidden = true; ZU_HUD_LENS.rect = null; ZU_HUD_LENS.plot = plot; ZU_HUD_LENS.sel = null; }   
     var lens = ZU_HUD_LENS.el;
-    ZU_HUD_LENS.last = { plot: plot, chart: chart, sel: sel, colors: colors };
      
     var lightOn = !!(plot.closest && plot.closest(".zu-light"));
     if (lightOn && !lens.classList.contains("zu-light")) lens.classList.add("zu-light");
@@ -14868,8 +16154,6 @@ function zuMktSettingsSync(panelEl) {
 
 
 
-
-
     var pos = zuHudPtAt(chart, pt);
     var rect = plot.getBoundingClientRect();
     lens.hidden = false;
@@ -14884,28 +16168,17 @@ function zuMktSettingsSync(panelEl) {
       lens.classList.remove("zu-hud-lens-compact");
       if (lens.offsetHeight > vh - 2 * MG) lens.classList.add("zu-hud-lens-compact");
     }
-    lens.classList.toggle("zu-hud-click", !!zuHudPointSelId(chart, sel));   
     var lw = lens.offsetWidth, lh = lens.offsetHeight;
     var vx = rect.left + pos.x / 100 * rect.width, vy = rect.top + pos.y / 100 * rect.height;
     
 
 
 
-    var px2 = plot.__zuHudPtrX, py = plot.__zuHudPtrY, on = null, sameSel = ZU_HUD_LENS.sel === zuHudLensSelKey(chart, pt);
-    try { if (!lens.hidden && typeof lens.getBoundingClientRect === "function") on = lens.getBoundingClientRect(); } catch (e) { on = null; }
-    if (on && sameSel && Date.now() - (plot.__zuHudLensDodge || 0) > 300 &&
-        typeof py === "number" && typeof px2 === "number" && px2 >= on.left && px2 <= on.right && py >= on.top && on.bottom - py > 10) {
-      lens.classList.toggle("zu-hud-lens-tail", on.bottom < rect.top);
-      lens.style.left = Math.max(MG, Math.min(vx - lw / 2, vw - lw - MG)).toFixed(1) + "px";
-      return;
-    }
-    var anchorY = (typeof py === "number" && py < vy) ? py : vy;
-    var bottom = anchorY - 10;   
+    var bottom = vy - 10;   
     if (bottom < rect.top) bottom = rect.top - 10;
-    var best = null, tail = false;
+    var best = null;
     if (bottom - lh >= MG) {
       best = { x: vx - lw / 2, y: bottom - lh };
-      tail = bottom < rect.top;
     } else {
       var cands = [
         { x: vx - lw / 2, y: vy - 10 - lh },
@@ -14924,10 +16197,14 @@ function zuMktSettingsSync(panelEl) {
         if (score < bestScore) { bestScore = score; best = cd; }
       }
     }
-    lens.classList.toggle("zu-hud-lens-tail", tail);
     lens.style.left = Math.max(MG, Math.min(best.x, vw - lw - MG)).toFixed(1) + "px";
     lens.style.top = Math.max(MG, Math.min(best.y, vh - lh - MG > MG ? vh - lh - MG : MG)).toFixed(1) + "px";
+     
+    ZU_HUD_LENS.rect = { left: parseFloat(lens.style.left), top: parseFloat(lens.style.top), right: 0, bottom: 0 };
+    ZU_HUD_LENS.rect.right = ZU_HUD_LENS.rect.left + lw; ZU_HUD_LENS.rect.bottom = ZU_HUD_LENS.rect.top + lh;
+    ZU_HUD_LENS.plotRect = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
     ZU_HUD_LENS.sel = zuHudLensSelKey(chart, pt);
+    zuHudLensMoved();
   }
   
 
@@ -15106,15 +16383,131 @@ function zuMktSettingsSync(panelEl) {
     }
     return h;
   }
-   
-  function zuHudPlaceTps(tipEl, anchor) {
-    if (!tipEl || !anchor || !anchor.getBoundingClientRect || anchor.isConnected === false) return;
-    var r = anchor.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var left = Math.max(8, Math.min(r.left, vw - tw - 8)), top = r.top - th - 8;
-    if (top < 8) top = Math.max(8, Math.min(r.bottom + 8, vh - th - 8));
+  
+
+
+
+
+
+
+
+
+  var ZU_HUD_PLACE_GAP = 8, ZU_HUD_PLACE_SAFE = 8;
+  
+
+  var ZU_HUD_SPLIT_MIN_FALLBACK = 150, ZU_HUD_SPLIT_MAX_FALLBACK = 245;
+  
+
+
+  function zuHudTipFrame(tipEl) {
+    var cs = typeof window.getComputedStyle === "function" ? window.getComputedStyle(tipEl) : null;
+    if (!cs) return 0;
+    var px = function (v) { var n = parseFloat(v); return isFinite(n) ? n : 0; };
+    return px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth);
+  }
+  function zuHudCssPx(cs, name, dflt) {
+    var v = cs && typeof cs.getPropertyValue === "function" ? parseFloat(cs.getPropertyValue(name)) : NaN;
+    return isFinite(v) && v > 0 ? v : dflt;
+  }
+  
+
+  function zuHudLowChromeOf(root, f, frame) {
+    var splitH = f && f.split && f.split.getBoundingClientRect ? f.split.getBoundingClientRect().height : 0, total = root.scrollHeight;
+    return total > splitH ? Math.max(0, total - splitH + frame) : 0;
+  }
+  
+
+
+
+
+
+
+
+
+
+  function zuHudPlace(tipEl, anchor, align) {
+    if (!tipEl || !anchor || !anchor.getBoundingClientRect || anchor.isConnected === false) return false;
+    var root = tipEl.querySelector ? tipEl.querySelector(".zu-perf-hud") : null;
+    if (!root || !tipEl.style || typeof tipEl.style.setProperty !== "function") return false;
+    var r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, f = root.__zuHudFields;
+    var cs = typeof window.getComputedStyle === "function" ? window.getComputedStyle(root) : null;   
+    var frame = zuHudTipFrame(tipEl);
+    var splitMax = zuHudCssPx(cs, "--zu-hud-split-h", ZU_HUD_SPLIT_MAX_FALLBACK), splitMin = Math.min(splitMax, zuHudCssPx(cs, "--zu-hud-split-min", ZU_HUD_SPLIT_MIN_FALLBACK));
+    var low = root.getAttribute("data-zu-hud-low") === "1", mode0 = (low ? "1" : "0") + (root.getAttribute("data-zu-hud-min") === "1" ? "1" : "0");
+    
+
+    var envSig = Math.round(tipEl.offsetWidth) + "|" + splitMax + "|" + (cs ? cs.fontSize + "|" + cs.fontFamily : "");
+    if (!low) { tipEl.__zuHudNeedH = root.scrollHeight + frame; tipEl.__zuHudNeedSig = envSig; }
+    else {
+      if (tipEl.__zuHudNeedSig !== envSig || !(tipEl.__zuHudNeedH > 0)) {   
+        var min0 = root.getAttribute("data-zu-hud-min");
+        root.setAttribute("data-zu-hud-low", "0"); if (min0 != null) root.removeAttribute("data-zu-hud-min");
+        tipEl.__zuHudNeedH = root.scrollHeight + frame;
+        root.setAttribute("data-zu-hud-low", "1"); if (min0 != null) root.setAttribute("data-zu-hud-min", min0);
+        tipEl.__zuHudNeedSig = envSig;
+      }
+      var lc = zuHudLowChromeOf(root, f, frame);
+      if (lc > 0) { tipEl.__zuHudLowChrome = lc; tipEl.__zuHudLowChromeSig = envSig; }
+    }
+    var needH = tipEl.__zuHudNeedH > 0 ? tipEl.__zuHudNeedH : 0, chromeMeasured = tipEl.__zuHudLowChrome > 0 && tipEl.__zuHudLowChromeSig === envSig;   
+    
+
+    var lowChrome = chromeMeasured ? tipEl.__zuHudLowChrome : Math.max(120, needH - splitMax - 35);
+    var above = r.top - 2 * ZU_HUD_PLACE_GAP, below = vh - r.bottom - 2 * ZU_HUD_PLACE_GAP, tw = tipEl.offsetWidth;
+    var side = needH <= above ? "above" : (needH <= below ? "below" : (above >= below ? "above" : "below"));
+    var avail = Math.floor(side === "above" ? above : below);
+    var lowNow = needH > avail && avail >= lowChrome + splitMin, whole = needH > avail && !lowNow, lowOrMin = lowNow || whole;
+    var maxH = avail;   
+     
+    if (tipEl.style.getPropertyValue("--zu-hud-max-h") !== maxH + "px") tipEl.style.setProperty("--zu-hud-max-h", maxH + "px");
+    if (lowOrMin && tipEl.style.getPropertyValue("--zu-hud-chrome") !== lowChrome + "px") tipEl.style.setProperty("--zu-hud-chrome", lowChrome + "px");
+    zuHudAria(root, "data-zu-hud-low", lowOrMin ? "1" : "0");
+    zuHudAria(root, "data-zu-hud-min", whole ? "1" : "0");
+    if (lowOrMin && !chromeMeasured) {   
+      var lc2 = zuHudLowChromeOf(root, f, frame);
+      if (lc2 > 0) {
+        tipEl.__zuHudLowChrome = lc2; tipEl.__zuHudLowChromeSig = envSig; lowChrome = lc2;
+        var lowNow2 = needH > avail && avail >= lowChrome + splitMin, whole2 = needH > avail && !lowNow2, lowOrMin2 = lowNow2 || whole2;
+        if (lowOrMin2 && tipEl.style.getPropertyValue("--zu-hud-chrome") !== lowChrome + "px") tipEl.style.setProperty("--zu-hud-chrome", lowChrome + "px");   
+        if (lowOrMin2 !== lowOrMin || whole2 !== whole) {
+          zuHudAria(root, "data-zu-hud-low", lowOrMin2 ? "1" : "0");
+          zuHudAria(root, "data-zu-hud-min", whole2 ? "1" : "0");
+          lowOrMin = lowOrMin2; whole = whole2;
+        }
+      }
+    }
+     
+    var th = tipEl.getBoundingClientRect().height;
+    if (!(th > 0)) th = lowOrMin ? lowChrome + Math.max(splitMin, Math.min(splitMax, avail - lowChrome)) : needH;   
+    var left = align === "center" ? r.left + r.width / 2 - tw / 2 : r.left;
+    left = Math.max(ZU_HUD_PLACE_SAFE, Math.min(left, vw - tw - ZU_HUD_PLACE_SAFE));
+    var top = side === "above" ? r.top - th - ZU_HUD_PLACE_GAP : r.bottom + ZU_HUD_PLACE_GAP;
+    top = Math.max(ZU_HUD_PLACE_SAFE, Math.min(top, vh - th - ZU_HUD_PLACE_SAFE));
     tipEl.style.left = Math.round(left) + "px";
     tipEl.style.top = Math.round(top) + "px";
+    
+
+    if ((lowOrMin ? "1" : "0") + (whole ? "1" : "0") !== mode0 && root.__zuHudHud && !root.__zuHudPlaceResync) {
+      root.__zuHudPlaceResync = true;
+      try { zuHudResync(root.__zuHudHud, root); } catch (e) { }
+      root.__zuHudPlaceResync = false;
+    }
+    return true;
+  }
+   
+  function zuHudUnplace(tipEl) {
+    if (!tipEl || !tipEl.style || typeof tipEl.style.removeProperty !== "function") return;
+    tipEl.style.removeProperty("--zu-hud-max-h");
+    tipEl.style.removeProperty("--zu-hud-chrome");
+    tipEl.__zuHudNeedH = 0; tipEl.__zuHudLowChrome = 0; tipEl.__zuHudNeedSig = ""; tipEl.__zuHudLowChromeSig = "";
+    
+
+    var root = tipEl.querySelector ? tipEl.querySelector(".zu-perf-hud") : null;
+    if (root) { zuHudAria(root, "data-zu-hud-low", "0"); zuHudAria(root, "data-zu-hud-min", "0"); }
+  }
+   
+  function zuHudPlaceTps(tipEl, anchor) {
+    return zuHudPlace(tipEl, anchor, "left");
   }
   function zuHudSetPressed(el, on) {
     if (el && el.getAttribute("aria-pressed") !== (on ? "true" : "false")) el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -15122,15 +16515,403 @@ function zuMktSettingsSync(panelEl) {
   function zuHudAria(el, name, value) {
     if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
+   
+   
+  function zuHudKeyAttr(key) { try { return encodeURIComponent(String(key || "")); } catch (e) { return ""; } }
+  function zuHudKeyOfEl(el) {
+    var v = el && el.getAttribute ? el.getAttribute("data-zu-hud-key") : "";
+    if (!v) return "";
+    try { return decodeURIComponent(v); } catch (e) { return ""; }
+  }
+  function zuHudToneOf(i) { return i === 1 ? "success" : i === 2 ? "warning" : ""; }
   
 
+  function zuHudShortProvider(p) { return p.length > 16 ? "\u2026" + p.slice(-14) : p; }
+  function zuHudRankName(r) { return r.dup ? r.name + " \u00b7 " + zuHudShortProvider(r.provider) : r.name; }
+  
+
+
+  function zuHudRankRowsHtml(m) {
+    var rk = m.rank, cmp = !!(m.compare && m.compare.on), by = rk.sort === "share";
+    var h = "", i, r, maxT = 0, maxS = 0;
+    for (i = 0; i < rk.rows.length; i++) {
+      r = rk.rows[i];
+      if (r.tps != null && r.tps > maxT) maxT = r.tps;
+      if (r.share != null && r.share > maxS) maxS = r.share;
+    }
+    for (i = 0; i < rk.rows.length; i++) {
+      r = rk.rows[i];
+      var v = by ? (r.share == null ? "—" : r.share.toFixed(1) + "%") : (r.tps == null ? "—" : r.tps.toFixed(1));
+      var alt = by ? (r.tps == null ? "—" : r.tps.toFixed(1)) : (r.share == null ? "—" : r.share.toFixed(1) + "%");
+      var frac = by ? (maxS > 0 && r.share != null ? r.share / maxS : 0) : (maxT > 0 && r.tps != null ? r.tps / maxT : 0);
+      var spT = r.share == null ? "—" : r.share.toFixed(1) + "%", tpT = r.tps == null ? "—" : r.tps.toFixed(1);
+      
+
+      var title = (r.provider ? r.provider + " / " : "") + r.name + " · " + L("请求 ", "requests ") + r.requests +
+        (r.eligible ? " · " + L("有效 ", "valid ") + r.eligible : "") + " · " + L("占比 ", "share ") + spT;
+      var aria = L("第 ", "# ") + (i + 1) + L(" 名，", ", ") + r.name + (r.provider ? L("，", ", ") + L("提供商 ", "provider ") + r.provider : "") +
+        "，" + L("平均速度 ", "average speed ") + tpT + L("，请求占比 ", ", request share ") + spT;
+      var on = cmp ? r.inCompare : r.selected;   
+      h += '<button type="button" class="zu-hud-btn zu-hud-rank-row' + (r.isLast ? " zu-hud-rk-last" : "") + '" role="option" data-zu-hud-act="pick"' + (r.isLast ? ' data-zu-hud-last="1"' : "") + (r.color ? ' style="--zu-rk-tint:color-mix(in srgb, ' + zuHudEsc(r.color) + ' 16%, transparent)"' : "") + ' data-zu-hud-key="' + zuHudEsc(zuHudKeyAttr(r.key)) +
+        '" data-zu-hud-rk="' + i + '" aria-pressed="' + (on ? "true" : "false") + '" aria-selected="' + (on ? "true" : "false") + '" aria-label="' + zuHudEsc(aria) + '" title="' + zuHudEsc(title) + '">' +
+        '<span class="zu-hud-rk-data"><span><em class="zu-hud-rk-em">' + (cmp ? (r.inCompare ? "✓" : "□") : String(i + 1)) + "</em>" +
+        '<i class="zu-hud-dot"' + (r.color ? ' style="background:' + zuHudEsc(r.color) + '"' : "") + ' aria-hidden="true"></i><span class="zu-hud-rk-nm"><span class="zu-hud-rk-name">' + zuHudEsc(zuHudRankName(r)) + '</span><span class="zu-hud-rk-fit" aria-hidden="true"></span></span></span>' +
+        '<b>' + zuHudEsc(v) + '</b><span class="zu-hud-share">' + zuHudEsc(alt) + "</span></span>" +
+        '<span class="zu-hud-rk-track" aria-hidden="true">' + (frac > 0 ? '<span class="zu-hud-rk-fill" style="width:' + (frac * 100).toFixed(1) + "%" + (r.color ? ";background:" + zuHudEsc(r.color) : "") + '"></span>' : "") + "</span></button>";
+    }
+    if (h) return h;
+    return '<div class="zu-hud-rank-empty">' + zuHudEsc(!rk.loaded ? (rk.fail ? (m.chart.cap || L("性能域读不到数据", "performance data unavailable")) : L("读取中…", "loading"))
+      : (rk.query ? L("无匹配模型", "No matching model") : L("这个范围内还没有请求", "No requests in this range"))) + "</div>";
+  }
+  
+
+
+  function zuHudLegendHtml(m) {
+    var row = m.legendRow;
+    if (!row) return "";
+    if (row.all) return '<span class="zu-hud-lg-i zu-hud-dim">' + zuHudEsc(L("全部模型 · 加权均速", "all models · weighted avg")) + "</span>";
+    var h = "", i, l;
+    for (i = 0; i < row.items.length; i++) {
+      l = row.items[i];
+      var nm = l.dup ? l.name + " \u00b7 " + zuHudShortProvider(l.provider) : (l.key === "\x1fother" ? L("其他", "other") : l.name);
+      h += '<button type="button" class="zu-hud-btn zu-hud-chip" data-zu-hud-act="pick" data-zu-hud-key="' + zuHudEsc(zuHudKeyAttr(l.key)) +
+        '" aria-pressed="' + (row.compare || row.filtered ? "true" : "false") + '" title="' + zuHudEsc((l.provider ? l.provider + " / " : "") + l.name) + '"><i class="zu-hud-dot"' +
+        (l.color ? ' style="background:' + zuHudEsc(l.color) + '"' : "") + ' aria-hidden="true"></i><span>' + zuHudEsc(nm) + "</span></button>";
+    }
+    if (row.filtered) h += '<button type="button" class="zu-hud-btn zu-hud-chip zu-hud-chip-clear" data-zu-hud-act="clear-filter" title="' + zuHudEsc(L("恢复全部模型", "Show all models")) + '">' + zuHudEsc(L("恢复全部 ×", "All ×")) + "</button>";
+    else if (row.rest > 0) h += '<span class="zu-hud-chip-more"><i class="zu-hud-dot" aria-hidden="true"></i>' + zuHudEsc(L("其他 ", "other ") + row.rest + L(" 个", "")) + "</span>";
+    return h;
+  }
+  var ZU_HUD_RANK_NOTE_TEXT = { full: ["最多 3 个，请先取消一个", "Up to 3; deselect one first"], last: ["至少保留一个", "Keep at least one"],
+    lost: ["筛选的模型不在这一档，已恢复全部", "The filtered model is not in this range; showing all"],
+    dropped: ["有的模型不在这一档，已移出比较", "Some compared models are not in this range; removed"] };
+  function zuHudSetFocus(hud, key, root) {
+    if (!hud || hud.focusModel === key) return;
+    hud.focusModel = key;
+    zuHudResync(hud, root || hud.root);
+  }
+   
+  function zuHudWireFocus(el, hud, sel) {
+    if (!el || el.__zuHudFocusWired) return;
+    el.__zuHudFocusWired = true;
+    var rowOf = function (t) { return t && t.closest ? t.closest(sel) : null; };
+    var hover = null;
+    el.addEventListener("pointerover", function (e) {
+      var row = rowOf(e.target);
+      if (!row || row === hover) return;
+      hover = row;
+      zuHudSetFocus(hud, zuHudKeyOfEl(row));
+    });
+    el.addEventListener("pointerleave", function () { hover = null; zuHudSetFocus(hud, ""); });
+    el.addEventListener("focusin", function (e) { var row = rowOf(e.target); if (row) zuHudSetFocus(hud, zuHudKeyOfEl(row)); });
+    el.addEventListener("focusout", function (e) { if (!e.relatedTarget || !el.contains(e.relatedTarget)) zuHudSetFocus(hud, ""); });
+  }
+  function zuHudSetQuery(hud, root, q) {
+    if (!hud) return false;
+    var v = String(q == null ? "" : q);
+    if (hud.query === v) return false;
+    hud.query = v;
+    return zuHudResync(hud, root || hud.root);
+  }
+   
+  function zuHudWireSearch(el, hud, root) {
+    if (!el || el.__zuHudSearchWired) return;
+    el.__zuHudSearchWired = true;
+    el.__zuHudIme = false;
+    el.addEventListener("compositionstart", function () { el.__zuHudIme = true; });
+    el.addEventListener("compositionend", function () { el.__zuHudIme = false; zuHudSetQuery(hud, root, el.value); });
+    el.addEventListener("blur", function () { if (el.__zuHudIme) el.__zuHudIme = false; });   
+    el.addEventListener("input", function () { if (!el.__zuHudIme) zuHudSetQuery(hud, root, el.value); });
+    el.addEventListener("keydown", function (e) {
+      if (e.isComposing || el.__zuHudIme) return;
+      if (e.key === "Escape" && hud && hud.query) { e.preventDefault(); e.stopPropagation(); zuHudSetQuery(hud, root, ""); }
+    });
+  }
+  
+
+  
+
+
+
+
+
+
+
+
+  var ZU_HUD_FIT = { cv: null, ctx: null, act: null, actCtx: null, map: {}, order: [], max: 800, fonts: {}, epoch: 0, seg: null, segOk: null };
+  var ZU_HUD_FIT_VER = 4;   
+  var ZU_HUD_FIT_PROBE = "1px zu-hud-fit-probe";   
+   
+  function zuHudFontsChanged() { ZU_HUD_FIT.epoch++; ZU_HUD_FIT.map = {}; ZU_HUD_FIT.order = []; ZU_HUD_FIT.fonts = {}; ZU_HUD_FIT.act = null; ZU_HUD_FIT.actCtx = null; }
+  
+
+
+  function zuHudFitFont(el, weight) {
+    var cs = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+    var px = cs ? parseFloat(cs.fontSize) || 0 : 0; if (!(px > 0)) px = 12;
+    var fam = cs && cs.fontFamily ? cs.fontFamily : "sans-serif", style = cs && cs.fontStyle ? cs.fontStyle : "normal", ls = cs && cs.letterSpacing && cs.letterSpacing !== "normal" ? cs.letterSpacing : "0px";
+    var wt = cs && cs.fontWeight ? cs.fontWeight : (weight || 500);
+    return { px: px, letterSpacing: ls, css: style + " " + wt + " " + px + "px " + fam,
+      key: style + "|" + wt + "|" + px + "|" + fam + "|" + ls + "|" + ZU_HUD_FIT.epoch };
+  }
+  
+
+
+
+  function zuHudFitActivate(ctx, st) {
+    if (!ctx) return false;
+    if (ZU_HUD_FIT.actCtx === ctx && ZU_HUD_FIT.act === st.key && st.set !== undefined && ctx.font === st.set && ctx.letterSpacing === st.setLs) return true;
+    try {
+      if (st.set === undefined) { ctx.font = ZU_HUD_FIT_PROBE; if (ctx.font !== ZU_HUD_FIT_PROBE) { ZU_HUD_FIT.act = null; ZU_HUD_FIT.actCtx = null; return false; } }   
+      ctx.font = st.css;
+      if (typeof ctx.letterSpacing === "string") ctx.letterSpacing = st.letterSpacing || "0px";   
+    } catch (e) { ZU_HUD_FIT.act = null; ZU_HUD_FIT.actCtx = null; return false; }
+    var now = ctx.font, lsNow = ctx.letterSpacing;   
+    if (st.set === undefined) { if (now === ZU_HUD_FIT_PROBE) { ZU_HUD_FIT.act = null; ZU_HUD_FIT.actCtx = null; return false; } st.set = now; st.setLs = lsNow; }
+    else if (now !== st.set || lsNow !== st.setLs) { ZU_HUD_FIT.act = null; ZU_HUD_FIT.actCtx = null; return false; }
+    ZU_HUD_FIT.actCtx = ctx; ZU_HUD_FIT.act = st.key; return true;
+  }
+  
+
+  function zuHudFitDigits(ctx, st) {
+    var max = 0, w = {};
+    try { for (var dg = 0; dg < 10; dg++) { var dw = ctx.measureText(String(dg)).width; w[dg] = dw; if (dw > max) max = dw; } } catch (e) { return false; }
+    st.digitMax = max; st.digitW = w; st.epoch = ZU_HUD_FIT.epoch; return true;
+  }
+  
+
+
+  function zuHudFitMeasurer(font) {
+    var st = ZU_HUD_FIT.fonts[font.key];
+    if (!st) {
+      try {
+        if (typeof document !== "undefined" && document.createElement) {
+          if (!ZU_HUD_FIT.cv) ZU_HUD_FIT.cv = document.createElement("canvas");   
+          if (ZU_HUD_FIT.cv && !ZU_HUD_FIT.ctx && typeof ZU_HUD_FIT.cv.getContext === "function") ZU_HUD_FIT.ctx = ZU_HUD_FIT.cv.getContext("2d");   
+        }
+      } catch (e) { ZU_HUD_FIT.ctx = null; }
+      var ctx = ZU_HUD_FIT.ctx;
+      if (!ctx || typeof ctx.measureText !== "function") { ZU_HUD_FIT.ctx = null; return null; }   
+      st = { key: font.key, css: font.css, letterSpacing: font.letterSpacing, set: undefined, epoch: -1, digitMax: 0, digitW: null, m: null };
+      if (!zuHudFitActivate(ctx, st) || !zuHudFitDigits(ctx, st)) return null;   
+      st.m = function (t) {
+        var cx = ZU_HUD_FIT.ctx;
+        if (!zuHudFitActivate(cx, st)) return NaN;   
+        if (st.epoch !== ZU_HUD_FIT.epoch) zuHudFitDigits(cx, st);   
+        var w; try { w = cx.measureText(t).width; } catch (e) { return NaN; }   
+        for (var i = 0; i < t.length; i++) { var cd = t.charCodeAt(i) - 48; if (cd >= 0 && cd <= 9 && st.digitMax > st.digitW[cd]) w += st.digitMax - st.digitW[cd]; }
+        return w;
+      };
+      var keys = Object.keys(ZU_HUD_FIT.fonts);
+      if (keys.length >= 8) delete ZU_HUD_FIT.fonts[keys[0]];   
+      ZU_HUD_FIT.fonts[font.key] = st;
+    }
+    return zuHudFitActivate(ZU_HUD_FIT.ctx, st) ? st.m : null;
+  }
+   
+  function zuHudGraphemes(text) {
+    if (ZU_HUD_FIT.segOk === null) {
+      try { ZU_HUD_FIT.seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : false; } catch (e) { ZU_HUD_FIT.seg = false; }
+      ZU_HUD_FIT.segOk = !!ZU_HUD_FIT.seg;
+    }
+    if (ZU_HUD_FIT.seg) { var out = []; for (const x of ZU_HUD_FIT.seg.segment(text)) out.push(x.segment); return out; }   
+    return Array.from(text);
+  }
+  function zuHudTokens(text) {   
+    var toks = [], re = /[^\s\-.\/]+/g, mt;
+    while ((mt = re.exec(text))) toks.push({ s: mt.index, t: mt[0] });
+    return toks;
+  }
+  
+
+  function zuHudFitName(measure, text, avail, fontKey) {
+    var q = Math.floor(avail * 2 + 1e-6), room = q / 2;   
+    var key = "f" + ZU_HUD_FIT_VER + "\x1f" + (fontKey || "") + "\x1f" + text.length + ":" + text + "\x1f" + q, hit = ZU_HUD_FIT.map[key];
+    if (hit !== undefined) return hit;
+    var out = text, EL = "\u2026", bad = false, fit = function (t) { var w = measure(t); if (!(typeof w === "number" && isFinite(w))) { bad = true; return false; } return w <= room; };   
+    if (!fit(text)) {
+      out = EL;
+      var toks = zuHudTokens(text);
+      if (toks.length && fit(EL)) {
+        var k, suf, fam = toks[0].t, best = null;
+        
+
+        for (var fi = 0; fi < 2; fi++) {
+          var fk = fi === 0 ? 1 : (toks.length > 2 && toks[1].t.length <= 4 && toks[1].t.indexOf(EL) < 0 ? 2 : -1);
+          if (fk < 0) continue;
+          var f2 = text.slice(0, toks[fk - 1].s) + toks[fk - 1].t;
+          for (k = fk; k < toks.length; k++) {
+            suf = text.slice(toks[k].s).replace(/^[\s\-.\u2026]+/, "");
+            if (!suf) continue;
+            if (fit(f2 + EL + suf)) { var score = fk + (toks.length - k); if (!best || score > best.score) best = { text: f2 + EL + suf, score: score }; break; }
+          }
+        }
+        if (best) out = best.text;
+        if (out === EL) {   
+          var g = zuHudGraphemes(fam), last = toks[toks.length - 1].t, lo = 0, hi = g.length, mid, n = 0;
+          var head = function (c) { return g.slice(0, c).join(""); };
+          if (fit(EL + last)) { while (lo <= hi) { mid = (lo + hi) >> 1; if (fit(head(mid) + EL + last)) { n = mid; lo = mid + 1; } else hi = mid - 1; } out = head(n) + EL + last; }
+          else { lo = 1; while (lo <= hi) { mid = (lo + hi) >> 1; if (fit(head(mid) + EL)) { n = mid; lo = mid + 1; } else hi = mid - 1; } out = head(n) + EL; }
+        }
+      }
+    }
+    if (bad) return text;   
+    if (ZU_HUD_FIT.order.length >= ZU_HUD_FIT_MAX) { delete ZU_HUD_FIT.map[ZU_HUD_FIT.order.shift()]; }   
+    ZU_HUD_FIT.map[key] = out; ZU_HUD_FIT.order.push(key);
+    return out;
+  }
+  var ZU_HUD_FIT_MAX = 800;
+  
+
+
+  function zuHudFitDistinct(measure, full, peers, avail, fontKey) {
+    var toks = zuHudTokens(full), EL = "\u2026", k, p;
+    if (!toks.length) return null;
+    var pt = peers.map(zuHudTokens), lead = 0, tail = 0;
+    for (k = 0; k < toks.length; k++) { var same = true; for (p = 0; p < pt.length; p++) if (!pt[p][k] || pt[p][k].t !== toks[k].t) { same = false; break; } if (!same) break; lead++; }
+    for (k = 0; k < toks.length - lead; k++) { var same2 = true; for (p = 0; p < pt.length; p++) { var o = pt[p][pt[p].length - 1 - k]; if (!o || o.t !== toks[toks.length - 1 - k].t) { same2 = false; break; } } if (!same2) break; tail++; }
+    if (lead + tail >= toks.length) return null;
+    var lastMid = toks[toks.length - 1 - tail], mStart = toks[lead].s;
+    if (lead > 0 && toks[lead - 1].t.length <= 3) mStart = toks[lead - 1].s;   
+    var mid = full.slice(mStart, lastMid.s + lastMid.t.length);
+    var g = zuHudGraphemes(toks[0].t), fit = function (t) { return measure(t) <= avail; }, head = function (c) { return g.slice(0, c).join(""); };
+    for (var e = toks.length; e >= toks.length - tail; e--) {
+      var suf = e > toks.length - tail ? full.slice(toks[toks.length - tail].s, toks[e - 1].s + toks[e - 1].t.length) : "";
+      var lo = 0, hi = g.length, n = -1, m2, cand;
+      while (lo <= hi) { m2 = (lo + hi) >> 1; cand = head(m2) + EL + mid + (suf ? EL + suf : ""); if (fit(cand)) { n = m2; lo = m2 + 1; } else hi = m2 - 1; }
+      if (n >= 0) { var txt = head(n) + EL + mid + (suf ? EL + suf : ""); if (txt !== full) return txt; }
+    }
+    return null;
+  }
+   
+  function zuHudFitBalanced(measure, full, avail) {
+    var g = zuHudGraphemes(full), EL = "\u2026", a = 0, b = g.length, mid, best = full;
+    while (a <= b) { mid = (a + b) >> 1; var cand = g.slice(0, Math.ceil(mid / 2)).join("") + EL + g.slice(g.length - (mid >> 1)).join(""); if (cand.length < full.length && measure(cand) <= avail) { best = cand; a = mid + 1; } else b = mid - 1; }
+    return best;
+  }
+   
+  function zuHudFitUnique(measure, full, peers, avail, fontKey, owner) {
+    var has = function (t) { return Object.prototype.hasOwnProperty.call(owner, t); };
+    var d = zuHudFitDistinct(measure, full, peers, avail, fontKey);
+    if (d && !has(d)) return d;
+    var g = zuHudGraphemes(full), EL = "\u2026", n = g.length;
+    for (var drop = 0; drop < n; drop++) {
+      var keep = n - drop, cand = g.slice(0, Math.ceil(keep / 2)).join("") + EL + g.slice(n - (keep >> 1)).join("");
+      if (cand !== full && measure(cand) <= avail && !has(cand)) return cand;
+    }
+    return null;
+  }
+   
+  function zuHudFitApply(rows, fontKey, measure, width) {
+    var base = {}, byFull = {}, full, i;
+    for (i = 0; i < rows.length; i++) { full = rows[i].full; if (byFull[full] === undefined) { byFull[full] = zuHudFitName(measure, full, width, fontKey); base[full] = []; } base[full].push(i); }
+    var groups = {};
+    for (full in base) { var t0 = byFull[full]; if (t0 !== full) (groups[t0] = groups[t0] || []).push(full); }
+    var fits = {};
+    for (var t in groups) {
+      if (groups[t].length < 2) continue;   
+      var mem = groups[t].slice().sort();
+      var used = {};
+      for (i = 0; i < mem.length; i++) {   
+        var f1 = mem[i], others = mem.filter(function (x) { return x !== f1; });
+        var d = zuHudFitDistinct(measure, f1, others, width, fontKey), bal = d && !used[d] ? d : zuHudFitBalanced(measure, f1, width);
+        var txt = used[bal] && d && !used[d] ? d : bal;
+        used[txt] = 1; fits[f1] = txt;
+      }
+    }
+    for (full in base) if (fits[full] === undefined) fits[full] = byFull[full];
+    
+
+    var owner = {};
+    for (i = 0; i < rows.length; i++) {
+      var fu = rows[i].full, tx = fits[fu];
+      if (Object.prototype.hasOwnProperty.call(owner, tx) && owner[tx] !== fu) { var alt = zuHudFitUnique(measure, fu, [owner[tx]], width, fontKey, owner); if (alt) { tx = alt; fits[fu] = alt; } }
+      owner[tx] = fu;
+    }
+    for (i = 0; i < rows.length; i++) {   
+      var it = rows[i], txt2 = fits[it.full], clip = txt2 !== it.full;
+      if (clip) { if (it.el.textContent !== txt2) it.el.textContent = txt2; }
+      else if (it.el.__zuHudFitDirty) it.el.textContent = it.full;
+      it.el.__zuHudFitDirty = clip;
+      if (it.clip && it.clip.classList.contains("zu-hud-rk-clip") !== clip) it.clip.classList.toggle("zu-hud-rk-clip", clip);
+    }
+    return fits;
+  }
+  
+
+  function zuHudFitNames(list, sig, setSig, filtered, env) {
+    if (!list || !list.querySelectorAll || !list.querySelector) return;
+    if (!sig) { list.__zuHudFitSig = ""; return; }
+    var font = zuHudFitFont(list.querySelector(".zu-hud-rk-name") || list, 500);
+    zuHudGraphemes("");   
+    var stamp = sig + "@" + font.key + "#" + ZU_HUD_FIT.segOk + "@" + (env || "na");   
+    var rows = list.__zuHudFitRows;
+    
+
+
+    var stale = !!(rows && rows.length && rows[0].nm && rows[0].nm.isConnected === false);
+    if (list.__zuHudFitSig === stamp && !stale) return;   
+    if (stale || !rows || list.__zuHudFitRowsSig !== sig) {   
+      var nms = list.querySelectorAll(".zu-hud-rk-nm"); rows = [];
+      for (var i = 0; i < nms.length; i++) { var fullEl = nms[i].querySelector(".zu-hud-rk-name"), fitEl = nms[i].querySelector(".zu-hud-rk-fit"); if (fullEl && fitEl) rows.push({ nm: nms[i], el: fitEl, full: fullEl.textContent, clip: nms[i], fitEl: fitEl, fullEl: fullEl }); }
+      list.__zuHudFitRows = rows; list.__zuHudFitRowsSig = sig;
+    }
+    if (!rows.length) { list.__zuHudFitSig = stamp; return; }
+    var width = rows[0].nm.clientWidth;   
+    if (!(width > 0)) { list.__zuHudFitSig = ""; return; }   
+    var measure = zuHudFitMeasurer(font);
+    if (!measure) return;                 
+    list.__zuHudFitSig = stamp;
+    var avail = Math.max(0, width - 0.5), plan = list.__zuHudFitPlan, usePlan = plan && plan.font === font.key && plan.width === width && setSig && plan.setSig === setSig;   
+    if (usePlan && rows.every(function (r) { return typeof plan.fits[r.full] === "string"; })) {   
+      for (var j = 0; j < rows.length; j++) { var it = rows[j], txt = plan.fits[it.full], clip = txt !== it.full;
+        if (clip) { if (it.el.textContent !== txt) it.el.textContent = txt; } else if (it.el.__zuHudFitDirty) it.el.textContent = it.full;
+        it.el.__zuHudFitDirty = clip; if (it.clip.classList.contains("zu-hud-rk-clip") !== clip) it.clip.classList.toggle("zu-hud-rk-clip", clip); }
+      return;
+    }
+    
+
+    var bad = false, m2 = function (t) { var w = measure(t); if (!(typeof w === "number" && isFinite(w))) { bad = true; return NaN; } return w; };
+    var fits = zuHudFitApply(rows, font.key, m2, avail);
+    if (bad) { list.__zuHudFitSig = ""; return; }
+    if (!filtered && setSig) list.__zuHudFitPlan = { setSig: setSig, font: font.key, width: width, fits: fits };
+  }
+  
+
+
+  function zuHudFitChips(row, sig, env) {
+    if (!row || !row.querySelectorAll || !row.querySelector) return;
+    if (!sig) { row.__zuHudFitSig = ""; return; }
+    var first = row.querySelector(".zu-hud-chip span");
+    if (!first) { row.__zuHudFitSig = ""; return; }
+    var font = zuHudFitFont(first, 500), stamp = sig + "@" + font.key + "@" + (env || "na");
+    if (row.__zuHudFitSig === stamp) return;
+    var rowW = row.clientWidth;
+    if (!(rowW > 0)) return;   
+    var chips = row.querySelectorAll(".zu-hud-chip");
+    if (!(row.__zuHudChipChrome >= 0)) row.__zuHudChipChrome = Math.max(0, chips[0].clientWidth - first.clientWidth);
+    var measure = zuHudFitMeasurer(font);
+    if (!measure) return;   
+    row.__zuHudFitSig = stamp;
+    var avail = Math.max(0, Math.min(230, rowW * 0.32) - row.__zuHudChipChrome - 0.5);
+    var rows = [];   
+    for (var i = 0; i < chips.length; i++) {
+      var sp = chips[i].querySelector("span");
+      if (!sp) continue;
+      if (sp.__zuHudFull === undefined) sp.__zuHudFull = sp.textContent;
+      rows.push({ el: sp, full: sp.__zuHudFull, clip: null });
+    }
+    var bad = false, m2 = function (t) { var w = measure(t); if (!(typeof w === "number" && isFinite(w))) { bad = true; return NaN; } return w; };
+    zuHudFitApply(rows, font.key, m2, avail);
+    if (bad) row.__zuHudFitSig = "";   
+  }
   function zuHudSync(container, m, hud) {
     if (!container || !m) return false;
     var root = container.classList && container.classList.contains("zu-perf-hud") ? container
       : (container.querySelector ? container.querySelector(".zu-perf-hud") : null);
     if (!root) return false;
     var f = zuHudFields(root), i;
-    if (hud) hud.root = root;
+    if (hud) { hud.root = root; root.__zuHudHud = hud; }   
     zuHudAria(root, "data-zu-hud-state", m.state);
     zuHudAria(root, "data-zu-hud-view", m.view || "state");
     zuHudAria(root, "data-zu-hud-enrich", m.enrich);
@@ -15149,47 +16930,151 @@ function zuMktSettingsSync(panelEl) {
       zuHudSetPressed(f.pin, m.pinned); zuHudAria(f.pin, "aria-label", pinLabel); zuHudAria(f.pin, "title", pinLabel);
     }
     zuHudHidden(f.insight, !m.center);
+    zuHudAria(root, "data-zu-hud-kind", m.chart.kind || "");
+    zuHudAria(root, "data-zu-hud-rank-open", m.rankOpen ? "1" : "0");
+    zuHudAria(root, "data-zu-hud-filter", m.filterKey ? "1" : "0");
+    zuHudAria(root, "data-zu-hud-fp", m.fp || "");
      
-    var ml = m.modelsLine && m.modelsLine.length ? m.modelsLine : null;
+    var row = m.legendRow || null;
+    var ml = !!(row && (row.items.length || row.all || row.rest > 0));
     if (ml && f.modelsLine) {
-      var sig = ml.map(function (l) { return l.key + "=" + l.name + "=" + l.color; }).join("|");
+      var sig = row.items.map(function (l) { return l.key + "=" + l.name + "=" + l.color; }).join("|") + "#" + row.rest + "#" + row.all + "#" + row.filtered + "#" + row.compare;
       if (f.modelsLine.__zuHudSig !== sig) {
         f.modelsLine.__zuHudSig = sig;
-        f.modelsLine.innerHTML = zuHudChipsHtml(ml);
+        f.modelsLine.innerHTML = zuHudLegendHtml(m);
+        f.modelsLine.__zuHudFitSig = "";   
+        f.modelsLine.__zuHudChipChrome = -1;   
       }
+      var chips = f.modelsLine.querySelectorAll(".zu-hud-chip"), ck;
+      for (ck = 0; ck < chips.length; ck++) {   
+        var ccn = "zu-hud-btn zu-hud-chip" + (chips[ck].getAttribute("data-zu-hud-act") === "clear-filter" ? " zu-hud-chip-clear" : "") + (m.chart.focusModel && zuHudKeyOfEl(chips[ck]) === m.chart.focusModel ? " zu-hud-lit" : "");
+        if (chips[ck].className !== ccn) chips[ck].className = ccn;
+      }
+      if (hud) zuHudWireFocus(f.modelsLine, hud, ".zu-hud-chip");
     }
     zuHudHidden(f.modelsLine, !ml);
-    zuHudHidden(f.line2, !!ml);
-    if (!ml) zuHudText(f.line2, m.line2);
+     
+    var fitEnv = (typeof window !== "undefined" && window && window.innerWidth ? Math.round(window.innerWidth) : "na") + "|" + (root && root.getAttribute && root.getAttribute("data-zu-hud-min") === "1" ? 1 : 0);
+    if (ml && f.modelsLine) zuHudFitChips(f.modelsLine, (f.modelsLine.__zuHudSig || "") + "#" + ml, fitEnv);   
+    
+
+
+    if (f.line2) { var l2v = !!m.line2; if (f.line2.style.visibility !== (l2v ? "visible" : "hidden")) f.line2.style.visibility = l2v ? "visible" : "hidden"; }
+    zuHudText(f.line2, m.line2);
      
     if (f.scope) { zuHudHidden(f.scope, !m.scope); zuHudText(f.scope, m.scope || ""); }
-    zuHudText(f.time, m.time); zuHudAria(f.time, "title", m.timeFull || "");
+    zuHudHidden(f.time, !m.time); zuHudText(f.time, m.time); zuHudAria(f.time, "title", m.timeFull || "");
     if (f.hero) { zuHudText(f.hero, m.hero); var hc = zuHudHeroClass(m); if (f.hero.className !== hc) f.hero.className = hc; }
     if (f.cap) { var capCls = zuHudCapClass(m); if (f.cap.className !== capCls) f.cap.className = capCls; }
     zuHudText(f.unit, m.unit);
     if (f.side) { var sc = "zu-hud-side" + (m.sideTone ? " zu-hud-side-" + m.sideTone : ""); if (f.side.className !== sc) f.side.className = sc; }
     zuHudHidden(f.side, !m.sideV); zuHudText(f.sideV, m.sideV); zuHudText(f.sideL, m.sideL);
-    zuHudText(f.cap, m.cap); zuHudText(f.cap2, m.cap2);
+    zuHudText(f.cap, m.cap);
+    if (f.cap2) { var c2v = !!m.cap2; if (f.cap2.style.visibility !== (c2v ? "visible" : "hidden")) f.cap2.style.visibility = c2v ? "visible" : "hidden"; }
+    zuHudText(f.cap2, m.cap2);
     if (f.note) { zuHudHidden(f.note, !m.note); zuHudText(f.note, m.note || ""); }
+     
+    var showStats = !!(m.stats && !(m.compare && m.compare.on));
+    if (f.stats) { var stc = "zu-hud-stats" + (showStats ? "" : " zu-hud-live"); if (f.stats.className !== stc) f.stats.className = stc; }
+    for (i = 0; i < 5; i++) {
+      if (!f["stat-" + i]) break;
+      var lab = m.statsLabels && m.statsLabels[i] ? m.statsLabels[i] : null, raw = null, sv = "";
+      if (m.stats && lab) {
+        raw = i === 0 ? m.stats.latest : i === 1 ? m.stats.hi : i === 2 ? m.stats.lo : i === 3 ? m.stats.reqs : m.stats.models;
+        sv = i < 3 ? (zuHudIsNum(raw) ? raw.toFixed(1) : "—") : (zuHudIsNum(raw) ? zuHudTokText(raw, null) : "—");
+      }
+      zuHudHidden(f["stat-" + i], !showStats);
+      zuHudText(f["statL-" + i], lab ? L(lab[0], lab[1]) : "");
+      zuHudText(f["statV-" + i], sv);
+      if (i === 3 && m.stats && lab) {   
+        var lab4 = m.statsLabels && m.statsLabels[4] ? m.statsLabels[4] : null, raw4 = m.stats.models;
+        var sv4 = lab4 && zuHudIsNum(raw4) ? zuHudTokText(raw4, null) : "—";
+        zuHudAria(f["statV-3"], "data-zu-hud-v2", sv4); zuHudAria(f["statL-3"], "data-zu-hud-l2", lab4 ? L(lab4[0], lab4[1]) : "");
+      }
+      var svc = raw == null || sv === "—" ? "" : "zu-hud-c-" + zuHudToneOf(i);
+      if (f["statV-" + i].className !== svc) f["statV-" + i].className = svc;
+    }
      
     var drill = m.chart.mode === "drill";
     zuHudHidden(f.tabs, drill);
     zuHudHidden(f.back, !drill);
-    if (drill) {
-      var dt = m.chart.drillTurn;
-      zuHudText(f.ctlsTitle, dt ? (zuHudDayStamp(dt.at) + L(" · 本轮 ", " · turn · ") +
-        ((dt.reqsTruncated || dt.subTruncated) ? "≥ " : "") + (dt.reqs | 0) +
-        (dt.subReqs ? "+" + (dt.subReqs | 0) : "") + L(" 次请求", " request(s)")) : "");
-    } else {
-      zuHudText(f.ctlsTitle, L("性能趋势", "Performance trend"));
-      for (i = 0; i < ZU_HUD_RANGES.length; i++) {
-        var rg = ZU_HUD_RANGES[i];
-        if (f["tab-" + rg]) zuHudSetPressed(f["tab-" + rg], m.range === rg);
+    for (i = 0; i < ZU_HUD_RANGES.length; i++) {
+      var rg = ZU_HUD_RANGES[i];
+      if (f["tab-" + rg]) zuHudSetPressed(f["tab-" + rg], m.range === rg);
+    }
+    zuHudText(f.ct, m.ct || "");
+    zuHudSetPressed(f["kind-bars"], m.chart.kind === "bars");
+    zuHudSetPressed(f["kind-trend"], m.chart.kind === "trend");
+    zuHudSetPressed(f["kind-compare"], m.chart.kind === "compare");
+    var granOn = m.range === "recent" && !drill && m.chart.mode !== "none";
+    zuHudHidden(f.gran, !granOn);
+    if (f["gran-turn"]) zuHudSetPressed(f["gran-turn"], m.chart.gran !== "request");
+    if (f["gran-request"]) {
+      zuHudSetPressed(f["gran-request"], m.chart.gran === "request");
+      var gDis = !m.chart.granOk;
+      if (f["gran-request"].disabled !== gDis) f["gran-request"].disabled = gDis;
+      zuHudAria(f["gran-request"], "title", gDis ? L("逐次明细只对最近的轮完整，可点轮下钻", "Per-request detail is complete only for recent turns; click a turn to drill down") : L("每点一请求", "one point per request"));
+    }
+    zuHudText(f.avgLine, m.chart.avg && zuHudIsNum(m.chart.avg.tps) ? "— " + (m.filterKey ? L("模型均速 ", "model avg ") : m.chart.mode === "drill" ? L("本轮均速 ", "turn avg ") : L("窗口均速 ", "window avg ")) + m.chart.avg.tps.toFixed(1) + L(" t/s", " t/s") : "");
+    zuHudText(f.rangeText, m.chart.rangeText || "");
+    if (f.asOf) { zuHudHidden(f.asOf, !m.asOf); zuHudText(f.asOf, m.asOf || ""); zuHudAria(f.asOf, "title", m.asOfFull || ""); }   
+    zuHudHidden(f.bodySub, !m.bodySub); zuHudText(f.bodySub, m.bodySub || "");
+     
+    var rk = m.rank, cmpOn = !!(m.compare && m.compare.on), cmpPend = !!(m.compare && m.compare.pending);
+    zuHudText(f.rankTitle, rk ? (rk.single ? L("模型", "Model") : L("模型排行 · ", "Models · ") + rk.count) : L("模型排行", "Models"));
+    if (f.cmpBtn) { zuHudText(f.cmpBtn, cmpOn ? m.compare.ids.length + "/3 ✓" : L("对比", "Compare")); zuHudSetPressed(f.cmpBtn, cmpOn || cmpPend); }
+    if (f.sortSpeed) { zuHudText(f.sortSpeed, rk && rk.sort === "speed" ? L("均速 ↓", "avg ↓") : L("均速", "avg")); zuHudSetPressed(f.sortSpeed, !rk || rk.sort === "speed"); zuHudAria(f.sortSpeed, "aria-label", L("按均速排序", "Sort by average speed")); }
+    if (f.sortShare) { zuHudText(f.sortShare, rk && rk.sort === "share" ? L("占比 ↓", "share ↓") : L("占比", "share")); zuHudSetPressed(f.sortShare, !!(rk && rk.sort === "share")); zuHudAria(f.sortShare, "aria-label", L("按请求占比排序", "Sort by request share")); }
+    if (f.search) {
+      if (hud) zuHudWireSearch(f.search, hud, root);
+      if (!f.search.__zuHudIme && f.search.value !== m.query) f.search.value = m.query;   
+    }
+    if (f.rankList) {
+      var rsig = rk ? rk.rows.map(function (r) { return r.key + "," + r.tps + "," + r.share + "," + r.selected + "," + r.inCompare + "," + r.color + "," + r.isLast + "," + !!r.dup; }).join("|") + "#" + rk.sort + "#" + rk.loaded + "#" + !!rk.fail + "#" + rk.query + "#" + cmpOn + "#" + (m.chart.avg ? m.chart.avg.tps : "") : "none";
+      var rset = rk ? rk.rows.map(function (r) { return r.key; }).join(",") + "#" + !!rk.loaded + "#" + !!rk.fail : "";   
+      if (f.rankList.__zuHudSig !== rsig) {
+        var st0 = f.rankList.scrollTop;
+        f.rankList.innerHTML = rk ? zuHudRankRowsHtml(m) : "";
+        f.rankList.__zuHudSig = rsig;
+        f.rankList.scrollTop = st0;
+        if (hud) zuHudWireFocus(f.rankList, hud, ".zu-hud-rank-row");
       }
+      var rrows = f.rankList.querySelectorAll(".zu-hud-rank-row"), rr;
+      for (rr = 0; rr < rrows.length; rr++) {   
+        var rcn = "zu-hud-btn zu-hud-rank-row" + (rrows[rr].getAttribute("data-zu-hud-last") === "1" ? " zu-hud-rk-last" : "") + (m.chart.focusModel && zuHudKeyOfEl(rrows[rr]) === m.chart.focusModel ? " zu-hud-lit" : "");
+        if (rrows[rr].className !== rcn) rrows[rr].className = rcn;
+      }
+      zuHudFitNames(f.rankList, rsig, rset, !!(rk && rk.query), fitEnv);   
+      zuHudAria(f.rankList, "aria-multiselectable", cmpOn ? "true" : "false");   
+      if (hud && hud.locateAt) {   
+        hud.locateAt = 0;
+        var lrow = f.rankList.querySelector('[data-zu-hud-last="1"]');
+        if (lrow && lrow.getBoundingClientRect && f.rankList.getBoundingClientRect) {
+          var lrr = lrow.getBoundingClientRect(), llr = f.rankList.getBoundingClientRect();
+          if (lrr.height) f.rankList.scrollTop = Math.max(0, f.rankList.scrollTop + (lrr.top - llr.top) - Math.max(0, (f.rankList.clientHeight - lrr.height) / 2));
+        }
+      }
+    }
+    if (f.rankLast) {   
+      var note = m.compare && m.compare.note ? m.compare.note : "", lastRow = rk && rk.lastRank >= 0 ? rk.rows[rk.lastRank] : null;
+      var lastHtml = "", locLabel = "";
+      if (rk && rk.loaded && rk.count === 1 && rk.rows.length === 1) {
+        lastHtml = zuHudEsc(L("样本 ", "samples ") + rk.rows[0].requests + L(" 次请求", " requests") + " · " + L("有效 ", "valid ") + rk.rows[0].eligible);
+      } else if (note && ZU_HUD_RANK_NOTE_TEXT[note]) {
+        lastHtml = '<span class="zu-hud-rank-note">' + zuHudEsc(L(ZU_HUD_RANK_NOTE_TEXT[note][0], ZU_HUD_RANK_NOTE_TEXT[note][1])) + "</span>";
+      } else if (rk && rk.loaded && rk.lastKey) {
+        var lr = lastRow || null, lastTxt = zuHudEsc(L("最近使用 ", "last used ") + (lr ? zuHudRankName(lr) : (rk.lastName || L("模型未知", "unknown model"))));
+        lastHtml = (rk.lastColor ? '<i class="zu-hud-dot" style="background:' + zuHudEsc(rk.lastColor) + '" aria-hidden="true"></i>' : "") + lastTxt;
+        if (!rk.single) locLabel = lr ? L("第 ", "# ") + (rk.lastRank + 1) + L(" 名 ↗", " ↗") : L("清除搜索并定位 ↗", "Clear search & locate ↗");
+        if (!lr) zuHudAria(f.rankLast, "title", rk.lastName || "");
+      }
+      if (f.rankLast.__zuHudSig !== lastHtml) { f.rankLast.__zuHudSig = lastHtml; f.rankLast.innerHTML = lastHtml; }
+      if (f.locate) { zuHudHidden(f.locate, !locLabel); zuHudText(f.locate, locLabel); }
     }
     if (f.chart) {
       var skel = m.chart.mode === "none" && m.chart.skeleton;
-      var cc = "zu-hud-chart" + (m.chart.color ? " zu-hud-c-" + m.chart.color : "") + (m.chart.mode === "none" ? "" : " zu-hud-chart-trend") + (skel ? " zu-hud-chart-skeleton" : "");
+      var cc = "zu-hud-chart" + (m.chart.color ? " zu-hud-c-" + m.chart.color : "") + (m.chart.mode === "none" ? "" : " zu-hud-chart-trend") + (m.chart.kind === "bars" ? " zu-hud-chart-bars" : "") +
+        (skel ? " zu-hud-chart-skeleton" : "");
       if (f.chart.className !== cc) f.chart.className = cc;
       if (skel) {
         f.chart.setAttribute("data-zu-hud-skel", L("读取中…", "loading"));
@@ -15208,6 +17093,16 @@ function zuMktSettingsSync(panelEl) {
       } else {
         if (f.chart.getAttribute("data-zu-hud-skel") !== null && typeof f.chart.removeAttribute === "function") f.chart.removeAttribute("data-zu-hud-skel");
         if (f.chart.__zuHudSkelBars && f.chart.__zuHudSkelBars.parentNode === f.chart) f.chart.removeChild(f.chart.__zuHudSkelBars);
+      }
+      
+
+
+      var ph = f.plot.clientHeight;
+      if (ph > 0) {
+        var basePx = typeof getComputedStyle === "function" ? parseFloat(getComputedStyle(f.plot).fontSize) || 12 : 12, labPx = basePx * 0.75;   
+        var rows = m.chart.mode === "none" ? 1 : zuHudLabelRows(m.chart, f.plot.clientWidth, labPx);
+        var needTop = 8 + 4 + labPx + 2 + (rows - 1) * (labPx + 3), yp = Math.max(ZU_HUD_YPAD, Math.ceil(needTop / ph * 1000) / 10);
+        if (m.chart.ypad !== yp) m.chart.ypad = yp;
       }
       zuHudSpark(f.plot, m.chart);
       zuHudPlotSync(f.plot, m.chart, hud);
@@ -15243,6 +17138,7 @@ function zuMktSettingsSync(panelEl) {
     zuHudHidden(f.chartCap, !(m.chart.cap && m.chart.mode === "none" && !m.chart.skeleton)); zuHudText(f.chartCap, m.chart.cap);   
     if (m.chart.mode === "none" && typeof zuHudLensHide === "function") zuHudLensHide();
     zuHudText(f.bodyTitle, m.bodyTitle || "");
+    if (f.tt) zuHudAria(f.tt, "title", ((m.bodyTitle || "") + " " + (m.bodySub || "")).trim());   
     if (f.barRow) {
       var barHtml = "", bi;
       if (m.body && m.body.kind === "segment" && m.body.segments.length) {
@@ -15270,7 +17166,7 @@ function zuMktSettingsSync(panelEl) {
     try { return !!(container && el && container.querySelector && container.querySelector(".zu-perf-hud") && container.contains(el)); } catch (e) { return false; }
   }
   function zuHudFocusables(root) {
-    var out = [], els = root && root.querySelectorAll ? root.querySelectorAll("button.zu-hud-btn") : [], i;
+    var out = [], els = root && root.querySelectorAll ? root.querySelectorAll("button.zu-hud-btn,input.zu-hud-search") : [], i;
     for (i = 0; i < els.length; i++) if (!els[i].hidden && !els[i].disabled) out.push(els[i]);
     return out;
   }
@@ -15299,7 +17195,7 @@ function zuMktSettingsSync(panelEl) {
 
   function zuHudEnrichView(hud) {
     return { state: hud.enrich, reason: hud.enrichReason, data: hud.enrich === "ready" ? hud.enrichData : null,
-      at: hud.enrichAt || 0 };
+      at: hud.enrichAt || 0, asOfMs: hud.enrichAsOfMs || 0 };
   }
   function zuHudEnrich(hud, sid, now, remote) {
     if (!hud) return { state: "none", reason: "", data: null };
@@ -15359,7 +17255,7 @@ function zuMktSettingsSync(panelEl) {
         hud.enrichPending = false;
         if (reply && reply.ok === true && perf && perf.v === 1 && perf.ok === true && perf.data && perf.data.session_id === sid) {
           hud.enrichAt = at;    
-          hud.enrich = "ready"; hud.enrichData = perf.data; hud.enrichReason = ""; hud.enrichNextAt = at + ZU_HUD_ENRICH_TTL_MS;
+          hud.enrich = "ready"; hud.enrichData = perf.data; hud.enrichAsOfMs = perf.as_of_ms || 0; hud.enrichReason = ""; hud.enrichNextAt = at + ZU_HUD_ENRICH_TTL_MS;
         } else {
            
           hud.enrichNextAt = at + ZU_HUD_ENRICH_TTL_MS * 3;
@@ -15435,13 +17331,15 @@ function zuMktSettingsSync(panelEl) {
     input.banner = zuHudBanner(hud, input.sid, now);
     input.runningSubagents = st && Array.isArray(st.runningSubagents) ? st.runningSubagents.length : 0;
     input.hasReasoning = !!(st && Array.isArray(st.kinds) && st.kinds.indexOf("reasoning") >= 0);
-    input.enrich = input.enrichWant ? zuHudEnrich(hud, input.sid, now, input.remote) : (hud.enrich === "ready" ? zuHudEnrichView(hud) : { state: "none", reason: "", data: null });
+    input.enrich = input.enrichWant ? zuHudEnrich(hud, input.sid, now, input.remote) : (hud.enrich === "ready" ? zuHudEnrichView(hud) : { state: "none", reason: "", data: null, asOfMs: 0 });
     
 
     if (hud.selSid !== (input.sid || "")) {
       hud.selSid = input.sid || "";
       hud.gen = (hud.gen | 0) + 1;    
       zuHudResetSel(hud); hud.drillId = ""; hud.range = "recent"; hud.evictedAt = 0;
+       
+      hud.filterKey = ""; hud.compareOn = false; hud.compareIds = []; hud.query = ""; hud.chartKind = ""; hud.gran = "turn"; hud.rankOpen = false; hud.rankNote = "";
       hud.overviews = {};   
       hud.drills = {};      
     }
@@ -15486,6 +17384,24 @@ function zuMktSettingsSync(panelEl) {
       }
     }
     input.evictedAt = hud.evictedAt || 0;
+     
+    var rgData = input.range === "recent" ? (input.enrich.state === "ready" && input.enrich.data ? input.enrich.data : null)
+      : (input.overview && input.overview.state === "ready" && input.overview.data ? input.overview.data : null);
+    if (rgData && Array.isArray(rgData.model_stats)) {
+      var inRange = function (k) {
+        for (var hi2 = 0; hi2 < rgData.model_stats.length; hi2++) {
+          var e2 = rgData.model_stats[hi2];
+          if (e2 && zuHudKeyOf(e2.provider_id, e2.model_id) === k) return true;
+        }
+        return false;
+      };
+      if (hud.filterKey && !inRange(hud.filterKey)) { hud.filterKey = ""; zuHudNote(hud, "lost"); }
+      if ((hud.compareIds || []).length) {
+        var kept = hud.compareIds.filter(inRange);
+        if (kept.length !== hud.compareIds.length) { hud.compareIds = kept; zuHudNote(hud, "dropped"); }
+      }
+    }
+    zuHudInputState(hud, input);
     input.selId = hud.selId; input.selLock = !!hud.selLock; input.lockId = hud.lockId; input.hoverIdx = hud.hoverIdx; input.evicted = hud.evicted;
     input.focusModel = hud.focusModel || "";
     hud.evicted = false; hud.input = input;
@@ -16004,6 +17920,7 @@ var ZU_PERF_STORM_ENTER = 6;
 var ZU_PERF_STORM_EXIT = 3;              
 var ZU_PERF_STORM_FLOOR_MS = 300;        
 var ZU_PERF_OWN_UI_SEL = ".zu-arc-logdlg,.zusage-root,.zusage-tip-root,.zusage-panel,.zu-settings-backdrop,.zu-mp-host,.zu-mp-ov,.zu-more-panel,.zu-trace-panel,.zu-rot-pk-dlg,.zu-qd-dlg,.zu-ud-dlg,.zu-qd-entries,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,[class*=\"zu-rc-\"]";
+ZU_PERF_OWN_UI_SEL += ",.zu-theme-cfg";  
 var ZU_PERF_OBS_KEYS = ["frame", "longtask", "laf", "lafCtx", "dom", "scroll", "input", "session", "older", "switch", "pane", "browser", "internal", "jump", "timer", "anchor"];
 var ZU_PERF_OBS_DEFAULT = { frame: 1, longtask: 1, laf: 1, lafCtx: 1, dom: 1, scroll: 1, input: 1, session: 1, older: 1, switch: 1, pane: 1, browser: 1, internal: 1, jump: 1, timer: 0, anchor: 0 };
  
@@ -21217,7 +23134,6 @@ function zuPatchTeardownDispose() {
       ".zu-trace-c-purple{color:var(--zu-ui-c-chart-3,var(--color-usage-chart-3,#7b5ce5))}" +
       ".zu-trace-c-faint{color:" + dim + "}" +
       ".zu-trace-dim{color:" + dim + "}" +
-      "@media (prefers-reduced-motion:reduce){.zu-trace-panel *{animation:none!important;transition:none!important}}" +
       "</style>";
   }
   
@@ -29816,9 +31732,7 @@ var zuPetEnv = (function () {
   function prevReduceMotion() {
     
 
-    try {
-      if (typeof matchMedia === "function") return matchMedia("(prefers-reduced-motion: reduce)").matches === true;
-    } catch (e) { }
+     
     return false;
   }
    
@@ -34819,6 +36733,8 @@ var zuPetCompanion = (function () {
 
   var ZU_MASCOT_STYLE_CLS = "zu-mascot-style";
   var ZU_MASCOT_STAGE_CLS = "zu-mascot-stage";
+  var ZU_MASCOT_STAGE_INSET = 14, ZU_MASCOT_STAGE_H = 56;   
+  var ZU_MASCOT_STAGE_LIFT_Z = 31;                          
   var ZU_MASCOT_PX = 3;
   var ZU_MASCOT_MINI_PX = 2;
   var ZU_MASCOT_MAX_TOWER = 100;
@@ -34858,7 +36774,7 @@ var zuPetCompanion = (function () {
   };
 
   var ZU_MASCOT_STYLE =
-    "." + ZU_MASCOT_STAGE_CLS + "{position:absolute;left:14px;right:14px;bottom:100%;height:56px;" +
+    "." + ZU_MASCOT_STAGE_CLS + "{position:absolute;left:" + ZU_MASCOT_STAGE_INSET + "px;right:" + ZU_MASCOT_STAGE_INSET + "px;bottom:100%;height:" + ZU_MASCOT_STAGE_H + "px;" +
     "pointer-events:none;overflow:visible;z-index:25;transform:translateZ(0);will-change:transform;-webkit-app-region:no-drag;user-select:none;transition:opacity 120ms ease}" +
     "." + ZU_MASCOT_STAGE_CLS + "[data-polite=\"hide\"]{opacity:0;pointer-events:none}" +
     "." + ZU_MASCOT_STAGE_CLS + "[data-polite=\"hide\"] .zu-mascot-actor,." + ZU_MASCOT_STAGE_CLS + "[data-polite=\"hide\"] .zu-mascot-hab-wrap{pointer-events:none}" +
@@ -34868,7 +36784,6 @@ var zuPetCompanion = (function () {
     ".zu-mascot-hab-wrap[data-hab-light=\"warm\"]::before{background:radial-gradient(circle,var(--zu-ui-c-warning,var(--color-warning,#ff8a30)) 0%,transparent 72%)}" +
     ".zu-mascot-habitat{position:relative;display:block;width:28px;height:28px;image-rendering:pixelated;pointer-events:none}" +
     "@keyframes zu-hab-glow{0%,100%{opacity:0.18;transform:translate(-50%,-50%) scale(0.95)}50%{opacity:0.36;transform:translate(-50%,-50%) scale(1.08)}}" +
-    "@media (prefers-reduced-motion:reduce){.zu-mascot-hab-wrap[data-hab-light]::before{animation:none}}" +
     ".zu-mascot-actor{position:absolute;left:0;bottom:-1px;width:72px;height:56px;pointer-events:auto;" +
     "cursor:grab;touch-action:none;-webkit-app-region:no-drag;user-select:none}" +
     ".zu-mascot-actor:active{cursor:grabbing}" +
@@ -34880,7 +36795,10 @@ var zuPetCompanion = (function () {
     
     
     
-    ".zu-mascot-free{position:fixed;left:0;top:0;right:0;bottom:auto;width:auto;height:auto;overflow:visible;z-index:25}";
+    ".zu-mascot-free{position:fixed;left:0;top:0;right:0;bottom:auto;width:auto;height:auto;overflow:visible;z-index:" + ZU_MASCOT_STAGE_LIFT_Z + "}" +    
+    
+
+    "." + ZU_MASCOT_STAGE_CLS + ".zu-mascot-lift{position:fixed;left:0;top:0;right:auto;bottom:auto;width:0;height:" + ZU_MASCOT_STAGE_H + "px;z-index:" + ZU_MASCOT_STAGE_LIFT_Z + "}";
 
   function zuMascotRgb(r, g, b, a) {
     return a === undefined ? "rgb" + "(" + r + "," + g + "," + b + ")" : "rgba" + "(" + r + "," + g + "," + b + "," + a + ")";
@@ -35108,9 +37026,8 @@ var zuPetCompanion = (function () {
 
    
   function zuMascotSystemReducedMotion() {
-    try {
-      return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch (e) { return false; }
+     
+    return false;
   }
 
   function zuMascotBuildLayers(kind, pose, tickIdx, opts) {
@@ -35511,8 +37428,10 @@ var zuPetCompanion = (function () {
 
   function zuMascotStageKey() {
     
+    
+    
     var cfg = zuMascotPetConfig() || { };
-    return zuMascotMode() + "|" + zuMascotEnabledCustom().join(",") + "|" + zuMascotPlacement() +
+    return zuMascotMode() + "|" + zuMascotNativeList().join(",") + "|" + zuMascotEnabledCustom().join(",") + "|" + zuMascotPlacement() +
       "|" + (cfg.scalePercent || 100) + "|" + (cfg.radius || 220) + "|" +
       (cfg.lookEnabled === false ? 0 : 1) + "|" + (cfg.hoverEnabled === false ? 0 : 1);
   }
@@ -35699,10 +37618,12 @@ var zuPetCompanion = (function () {
   }
 
   
-  function zuMascotGroundY(rec, actor, x) {
-    if (!rec || !rec.lift || rec.targetLeft == null) return 0;
-    if (x === undefined) x = actor.x;
-    return x + actor.w > rec.targetLeft && x < rec.targetRight ? 0 : rec.lift - (rec.queueLift || 0);
+  
+  
+  
+  
+  function zuMascotGroundY() {
+    return 0;
   }
 
   function zuMascotStartFloorJump(rec, actor, nextX, maxX, now) {
@@ -35985,7 +37906,7 @@ var zuPetCompanion = (function () {
 
 
 
-    var elCards = (typeof document !== "undefined" && document.querySelectorAll) ? document.querySelectorAll("[data-elicitation-dialog-card]") : null;
+    var elCards = (typeof document !== "undefined" && document.querySelectorAll) ? zuMascotElicitationCards() : null;
     if (elCards && elCards.length && hr && hr.right > hr.left) {
       var bestTop = -1;
       for (var m = 0; m < elCards.length; m++) {
@@ -36007,8 +37928,9 @@ var zuPetCompanion = (function () {
     var liftPrev = rec.lift || 0;
     var liftChanged = rec.lift !== lift;
     if (liftChanged) {
-      rec.stage.style.bottom = lift ? "calc(100% + " + lift + "px)" : "";
+      if (!rec.isLifted) rec.stage.style.bottom = lift ? "calc(100% + " + lift + "px)" : "";   
       rec.lift = lift;
+      if (rec.isLifted) zuMascotSyncLift(rec);   
       
 
       try {
@@ -36050,15 +37972,35 @@ var zuPetCompanion = (function () {
     } else {
       rec.dockRight = targetRight; rec.dockN = dockN;   
     }
+    
+
+
+    for (var si = 0; si < rec.actors.length; si++) {
+      var sa = rec.actors[si];
+      if (!sa || !sa.el || !sa.el.style || sa.dragging || sa.flying || sa.stackedOn || sa.y === 0) continue;
+      sa.y = 0;
+      sa.el.style.transform = "translate3d(" + Math.round(sa.x) + "px,0px,0)";
+    }
     rec.liftHidden = hidden;
     if (g) g.stageW = rec.stage.clientWidth;   
     return hidden;
   }
 
-  function zuMascotCheckPolite(hostEl, stage) {
-    if (!hostEl || !stage || typeof hostEl.querySelector !== "function") return;
-    var mode = "";
-    try {
+  
+
+  var zuMascotTickCards = null;   
+  function zuMascotElicitationCards() {
+    if (zuMascotTickCards === null) return document.querySelectorAll("[data-elicitation-dialog-card]");
+    if (zuMascotTickCards === undefined) zuMascotTickCards = document.querySelectorAll("[data-elicitation-dialog-card]");
+    return zuMascotTickCards;
+  }
+  
+
+  function zuMascotCheckPolite(hostEl, stage, forceHide) {
+    if (!hostEl || !stage) return;
+    if (!forceHide && typeof hostEl.querySelector !== "function") return;
+    var mode = forceHide ? "hide" : "";
+    if (!mode) try {
       var box = hostEl.closest ? (hostEl.closest("[data-testid=\"agent-input-box\"]") || hostEl) : hostEl;
       if (box && box.querySelector) {
         if (box.querySelector("[role=\"listbox\"],[role=\"option\"],[data-testid=\"slash-command-menu\"]")) mode = "hide";
@@ -36069,7 +38011,7 @@ var zuPetCompanion = (function () {
       }
       if (!mode && typeof document !== "undefined" && document.querySelectorAll) {
          
-        var elCards2 = document.querySelectorAll("[data-elicitation-dialog-card]");
+        var elCards2 = zuMascotElicitationCards();
         for (var q = 0; q < elCards2.length; q++) {
           var ec2 = elCards2[q];
           if (!ec2.getClientRects || !ec2.getClientRects().length) continue;
@@ -36078,6 +38020,9 @@ var zuPetCompanion = (function () {
         }
       }
     } catch (e) { }
+     
+    var cur = stage.getAttribute ? (stage.getAttribute("data-polite") || "") : mode + "?";
+    if (cur === mode) return;
     if (mode) stage.setAttribute("data-polite", mode);
     else stage.removeAttribute("data-polite");
   }
@@ -36090,6 +38035,7 @@ var zuPetCompanion = (function () {
     var ev = opts && opts.ev;
     var now = Date.now();
     actor.dragging = false;
+    if (typeof actor.dragWinOff === "function") { try { actor.dragWinOff(); } catch (eW) { } }   
     actor.springMode = false;
     actor.dragLastCX = null;   
     actor.dragLastCY = null;
@@ -36352,13 +38298,9 @@ var zuPetCompanion = (function () {
       walkB(zuMascotPreviewRec);
       if (typeof zuPetLookSyncArm === "function") { try { zuPetLookSyncArm(); } catch (eB3) { } }
     };
-    var onReduced = function () { zuMascotReducedBroadcast(); };
-    var mq = null;
-    try { mq = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null; } catch (e3) { }
+     
     window.addEventListener("blur", onBlue, false);
-    if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", onReduced);
-    else if (mq && typeof mq.addListener === "function") mq.addListener(onReduced);
-    zuMascotPetUiListeners = [[window, "blur", onBlue, false], [mq || null, "change", onReduced, null]];
+    zuMascotPetUiListeners = [[window, "blur", onBlue, false]];
     zuMascotPetUiOn = true;
   }
 
@@ -36892,7 +38834,7 @@ var zuPetCompanion = (function () {
       happyUntil: 0, squashUntil: 0, pokeUntil: 0, pokePose: "", tickleUntil: 0, wakeUntil: 0,
       extraUntil: 0, extraPose: "", theaterUntil: 0, theaterPose: "",
       nextExtraAt: Date.now() + (isMini ? 2000 : 2600 + idx * 1800),
-      asleep: false, lastActiveAt: Date.now(), dragging: false, dragMoved: false,
+      asleep: false, lastActiveAt: Date.now(), dragging: false, dragMoved: false, dragWinBound: false,
       dragStartX: 0, dragStartY: 0, dragBaseX: 0, dragBaseY: 0, moveSamples: [], sym: "", clicks: [],
       
       adapter: null, slotState: "", spriteDirty: true, lastDrawKey: "", lastRectKey: "",
@@ -36920,6 +38862,7 @@ var zuPetCompanion = (function () {
       }
       var move = actor.thinkingMove;
       actor.dragging = true;
+      dragWinOn();   
       actor.flying = false;
       actor.floorJump = null;
       actor.dragMoved = false;
@@ -37283,9 +39226,22 @@ var zuPetCompanion = (function () {
     el.addEventListener("lostpointercapture", onDragCancel);
     el.addEventListener("pointerenter", onHoverEnter);
     el.addEventListener("pointerleave", onHoverLeave);
-    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    
+
+    var dragWinOn = function () {
+      if (actor.dragWinBound || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
+      actor.dragWinBound = true;
+    };
+    var dragWinOff = function () {
+      actor.dragWinBound = false;
+      if (typeof window === "undefined" || typeof window.removeEventListener !== "function") return;
+      try { window.removeEventListener("pointermove", onMove); } catch (e) { }
+      try { window.removeEventListener("pointerup", onUp); } catch (e) { }
+    };
+    actor.dragWinOff = dragWinOff;
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
       actor.cleanup = function () {
         zuMascotSlingUiRemove(actor);
         if (zuMascotHoverActor === actor) zuMascotHoverActor = null;   
@@ -37303,8 +39259,7 @@ var zuPetCompanion = (function () {
         try { el.removeEventListener("lostpointercapture", onDragCancel); } catch (e) { }
         try { el.removeEventListener("pointerenter", onHoverEnter); } catch (e) { }
         try { el.removeEventListener("pointerleave", onHoverLeave); } catch (e) { }
-        try { window.removeEventListener("pointermove", onMove); } catch (e) { }
-        try { window.removeEventListener("pointerup", onUp); } catch (e) { }
+        dragWinOff();
         actor.torndown = true;
         if (actor.adapter) { try { actor.adapter.dispose(); } catch (e2) { } actor.adapter = null; }
       };
@@ -37369,7 +39324,7 @@ var zuPetCompanion = (function () {
         var w = (r && r.width) || 28, h = (r && r.height) || 28;
         var cr = null, irTop = null;
         try {
-          var host = stage.parentElement || stage;
+          var host = zuMascotStageHost(stage);
           cr = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null;
           var inputEl = null, hop = host;
           while (hop && hop !== document.body && !inputEl) {
@@ -37460,7 +39415,7 @@ var zuPetCompanion = (function () {
     var habGeom = { dirty: true, hostRect: null, inputTop: null, vpW: 0, vpH: 0, bounds: { ok: false } };
     var habGeomRefresh = function () {
       try {
-        var host = stage.parentElement || stage;
+        var host = zuMascotStageHost(stage);
         var cr = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null;
         var inputEl = null, hop = host;
         while (hop && hop !== document.body && !inputEl) {
@@ -37792,15 +39747,84 @@ var zuPetCompanion = (function () {
     stage.setAttribute("aria-hidden", "true");
     var rec = {
       host: hostEl, stage: stage, actors: [], cv: null, modeKey: "", stageKey: "",
-      taskPose: "", taskPoseSince: 0, sentTurnKey: null, sentSpritePhase: null, isFree: false, liftHidden: false
+      taskPose: "", taskPoseSince: 0, sentTurnKey: null, sentSpritePhase: null, isFree: false, liftHidden: false, isLifted: true
     };
-    try {
-      var cs = typeof getComputedStyle === "function" ? getComputedStyle(hostEl) : null;
-      if (cs && cs.position === "static") hostEl.style.position = "relative";
-    } catch (e) { }
-    hostEl.appendChild(stage);
+    var liftRoot = document.body || document.documentElement;
+    if (liftRoot) {
+      stage.className += " zu-mascot-lift";
+      stage.setAttribute("data-zusage-mascot-lift", "1");   
+      liftRoot.appendChild(stage);   
+    } else {
+      rec.isLifted = false;   
+      if (typeof getComputedStyle === "function") { try { var cs0 = getComputedStyle(hostEl); if (cs0 && cs0.position === "static") hostEl.style.position = "relative"; } catch (e0) { } }
+      hostEl.appendChild(stage);
+    }
+    zuMascotSyncLift(rec, true);
     zuMascotPopulateStage(rec);
     return rec;
+  }
+
+  
+
+
+  function zuMascotSyncLift(rec, full) {
+    var stage = rec && rec.stage, host = rec && rec.host;
+    if (!stage || !host || !rec.isLifted) return;
+    if (stage.parentNode !== (document.body || document.documentElement)) return;   
+    var st = stage.style;
+    
+
+
+
+    var raise = (rec.lift || 0) + (parseFloat(st.marginBottom) || 0);
+    if (!full && rec.liftHr && rec.liftRaise === raise) return;
+    if (!full && rec.liftHr) { zuMascotLiftPlace(rec, rec.liftHr, raise); return; }
+    var legal = false, hr = null;
+    try {
+      legal = zuMascotStageSceneLegal(rec);
+      if (legal && typeof host.getBoundingClientRect === "function") {
+        hr = host.getBoundingClientRect();
+        if (!hr || !(hr.width > 0 && hr.height > 0)) legal = false;   
+        else if (typeof getComputedStyle === "function") legal = zuMascotHostPainted(host);
+      }
+    } catch (e) { legal = false; }
+    if (!legal) {
+      rec.liftHr = null;
+      if (st.display !== "none") st.display = "none";   
+      return;
+    }
+    if (st.display) st.display = "";
+    if (!hr) return;   
+    rec.liftHr = { left: hr.left, top: hr.top, width: hr.width };
+    zuMascotLiftPlace(rec, rec.liftHr, raise);
+  }
+
+  
+
+  function zuMascotHostPainted(host) {
+    var n = host, guard = 0;
+    while (n && guard++ < 32) {
+      var cs = getComputedStyle(n);
+      if (!cs) return true;
+      if (cs.visibility === "hidden" || cs.opacity === "0") return false;
+      if (n === document.body) break;
+      n = n.parentElement || n.parentNode || null;
+    }
+    return true;
+  }
+
+  
+
+  function zuMascotLiftPlace(rec, hr, raise) {
+    var st = rec.stage.style, host = rec.host;
+    rec.liftRaise = raise;
+    var bl = host.clientLeft || 0, bt = host.clientTop || 0, br = host.clientRight || 0;
+    var left = (hr.left + bl + ZU_MASCOT_STAGE_INSET) + "px";
+    var top = (hr.top + bt - raise - ZU_MASCOT_STAGE_H) + "px";
+    var width = Math.max(0, hr.width - bl - br - ZU_MASCOT_STAGE_INSET * 2) + "px";
+    if (st.left !== left) st.left = left;
+    if (st.top !== top) st.top = top;
+    if (st.width !== width) st.width = width;
   }
 
   var zuMascotPhysRaf = 0;
@@ -38729,6 +40753,7 @@ var zuPetCompanion = (function () {
     var sc = dt / 16.6, now = Date.now(), keep = false, active = 0;
     if (zuMascotStages && zuMascotIsEnabled()) {
       zuMascotStages.forEach(function (rec) {
+        zuMascotSyncLift(rec);   
         if (rec && rec.stage && zuMascotStepPhysics(rec.actors, zuMascotStageW(rec), now, sc, rec)) keep = true;
         active += zuMascotPhysDynamicCount(rec);
       });
@@ -39093,6 +41118,12 @@ var zuPetCompanion = (function () {
   
 
 
+
+  function zuMascotStageHost(stage) {
+    var found = null;
+    if (zuMascotStages) zuMascotStages.forEach(function (rec) { if (!found && rec.stage === stage) found = rec.host; });
+    return found || stage;   
+  }
 
   function zuMascotStageSceneLegal(rec) {
     if (!rec || rec.isPreview || !rec.stage || rec.stage.isConnected === false) return false;
@@ -39467,8 +41498,7 @@ var zuPetCompanion = (function () {
     if (!rec.isFree) zuMascotSyncHabitatEl(rec);
     var now = Date.now(), reduced = zuMascotReducedMotion();
     var liftHidden = zuMascotAdjustStage(rec, now);
-    zuMascotCheckPolite(rec.host, rec.stage);
-    if (liftHidden) rec.stage.setAttribute("data-polite", "hide");
+    zuMascotCheckPolite(rec.host, rec.stage, liftHidden);   
     
 
     var sw = rec.stage.clientWidth || 320;
@@ -39528,6 +41558,7 @@ var zuPetCompanion = (function () {
   function zuMascotTick() {
     if (zuMascotTimer) { try { clearTimeout(zuMascotTimer); } catch (eT) { } zuMascotTimer = 0; }
     try {
+    zuMascotTickCards = undefined;   
     if (stale() || (!zuMascotIsEnabled() && !zuMascotPreviewRec)) return;
     if (zuDocHidden()) {
       
@@ -39568,6 +41599,7 @@ var zuPetCompanion = (function () {
           zuMascotDiagActors();
           return;
         }
+        zuMascotSyncLift(rec, true);   
         
         var politeNow = rec.stage.getAttribute && rec.stage.getAttribute("data-polite") === "hide";
         if (politeNow && rec.liftHidden) {
@@ -39611,6 +41643,7 @@ var zuPetCompanion = (function () {
     if (zuMascotIsEnabled() && typeof zuPetLookSyncArm === "function") zuPetLookSyncArm();
     zuMascotQuietNext = !anyRender && !anyMenuHidden;   
     } finally {
+      zuMascotTickCards = null;   
        
       if (!stale()) zuMascotArm();
     }
@@ -39660,7 +41693,7 @@ var zuPetCompanion = (function () {
     }
     p.actors = [];
     p.stage.innerHTML = "";
-    p.modeKey = zuMascotMode() + "|" + zuMascotEnabledCustom().join(",");   
+    p.modeKey = zuMascotMode() + "|" + zuMascotNativeList().join(",") + "|" + zuMascotEnabledCustom().join(",");   
     
     
     var list = zuMascotNativeList();
@@ -39687,7 +41720,7 @@ var zuPetCompanion = (function () {
   function zuMascotRenderPreview() {
     var p = zuMascotPreviewRec;
     if (!p || !p.stage) return;
-    if (p.modeKey !== zuMascotMode() + "|" + zuMascotEnabledCustom().join(",")) zuMascotPopulatePreview(p);
+    if (p.modeKey !== zuMascotMode() + "|" + zuMascotNativeList().join(",") + "|" + zuMascotEnabledCustom().join(",")) zuMascotPopulatePreview(p);
     var now = Date.now(), basePose = p.pose || "idle", reduced = zuMascotReducedMotion();
     var sw = p.stage.clientWidth || 320;
     if (typeof requestAnimationFrame !== "function") zuMascotStepPhysics(p.actors, sw, now, 1);
@@ -39890,7 +41923,8 @@ var zuPetCompanion = (function () {
     if (host) zuMascotFreeHost = host;
     if (!host || !zuMascotStages) return;
     var rec = zuMascotStages.get(host);
-    var needsRender = !rec || !rec.stage || rec.stage.parentElement !== host;
+    
+    var needsRender = !rec || !rec.stage || rec.stage.isConnected === false || (!rec.isLifted && rec.stage.parentElement !== host);
     if (needsRender) {
       zuMascotEnsureStyle();
       if (rec) {
@@ -43444,6 +45478,7 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
   var zuQarWho = String(Math.random());   
   var zuQarEntries = [];              
   var zuQarLastFire = {};             
+  var zuQarBannerCount = 0;           
 
   function zuQarEnabled() {
     try {
@@ -43567,22 +45602,21 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
   }
   
 
+
   function zuQarItem(sid) {
     if (!zuQarValidSid(sid)) return null;
-    try {
-      var items = document.querySelectorAll("[data-testid]"), want = "task-item-" + sid, i;
-      for (i = 0; i < items.length; i++) if (items[i].getAttribute("data-testid") === want) return items[i];
-    } catch (e) { zuQarFail(); }
+    try { return document.querySelector('[data-testid="task-item-' + sid + '"]') || null; }
+    catch (e) { zuQarFail(); }
     return null;
   }
+  
+
   function zuQarMainSid() {
     try {
-      var nodes = document.querySelectorAll("[data-testid]"), i;
-      for (i = 0; i < nodes.length; i++) {
-        if (nodes[i].getAttribute("data-testid") !== ZU_QR_MAIN_PANE_TESTID) continue;
-        var sid = nodes[i].getAttribute("data-session-id");
-        return sid ? String(sid) : "";
-      }
+      var pane = document.querySelector('[data-testid="' + ZU_QR_MAIN_PANE_TESTID + '"]');
+      if (!pane) return "";
+      var sid = pane.getAttribute("data-session-id");
+      return sid ? String(sid) : "";
     } catch (e) { zuQarFail(); }
     return "";
   }
@@ -44183,6 +46217,7 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
     var banners = null;
     try { banners = document.querySelectorAll(ZU_QR_BANNER_SEL); } catch (e) { }
     var list = banners ? banners : [];
+    if (banners) zuQarBannerCount = list.length;
     for (i = 0; i < list.length; i++) {
       var region = zuQarRegionOf(list[i]);
       if (!region) continue;
@@ -44307,7 +46342,33 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
     }
     zuQarEntries = [];
   }
-  function zuQarScanDebounced() {
+  
+
+
+
+
+  function zuQarNodeHasBanner(n) {
+    if (!n || n.nodeType !== 1) return false;
+    return n.matches(ZU_QR_BANNER_SEL) || !!n.querySelector(ZU_QR_BANNER_SEL);
+  }
+  function zuQarBatchRelevant(records) {
+    var i, r, k, nodes;
+    if (zuQarEntries.length || zuQarBannerCount || !records.length) return true;
+    try {
+      for (i = 0; i < records.length; i++) {
+        r = records[i];
+        if (r.target && r.target.closest && r.target.closest(ZU_QR_BANNER_SEL)) return true;
+        nodes = r.addedNodes;
+        if (!nodes || !r.removedNodes) return true;
+        for (k = 0; k < nodes.length; k++) if (zuQarNodeHasBanner(nodes[k])) return true;
+        nodes = r.removedNodes;
+        for (k = 0; k < nodes.length; k++) if (zuQarNodeHasBanner(nodes[k])) return true;
+      }
+    } catch (e) { return true; }
+    return false;
+  }
+  function zuQarScanDebounced(records) {
+    if (records && !zuQarBatchRelevant(records)) return;
     if (zuQarDeb || typeof setTimeout !== "function") return;
     zuQarDeb = setTimeout(function () {
       zuQarDeb = 0;
@@ -44708,7 +46769,7 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
     var REASON_TEXT = {
       local_disabled: ["本机统计已停用", "Local stats are disabled"],
       db_missing: ["本机用量库不存在", "Local usage DB is missing"],
-      db_locked: ["用量库被占用", "Local usage DB is locked"],
+      db_locked: ["用量库正忙，请稍后重试", "Usage DB is busy, try again shortly"],
       no_table: ["用量表尚未建立", "Usage tables not created yet"],
       schema_changed: ["库结构已变化", "DB schema changed"],
       timeout: ["查询超时", "Query timed out"],
@@ -45052,8 +47113,7 @@ scripts/js_strip_comments.py so the license ships with every distributed copy.
     ".zu-qd-rtable tr>td:nth-child(1){grid-area:time;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#9ca3af));font-size:calc(var(--ui-font-size,14px) - 2px)}" +
     ".zu-qd-rtable tr>td:nth-child(2){grid-area:tool}.zu-qd-rtable tr>td:nth-child(3){grid-area:sess}.zu-qd-rtable tr>td:last-child{grid-area:act;align-self:center;text-align:right}" +
     ".zu-qd-rtable tr>td:nth-child(n+4):not(:last-child){display:none}" +
-    ".zu-qd-ctable th:nth-child(2),.zu-qd-ctable th:nth-child(3),.zu-qd-ctable th:nth-child(4){width:auto}.zu-qd-ctable .zu-qd-cell{white-space:normal}}" +
-    "@media (prefers-reduced-motion:reduce){.zu-qd-skel{animation:none}.zu-qd-dlg,.zu-qd-card,.zu-qd-drawer{transition:none}}";
+    ".zu-qd-ctable th:nth-child(2),.zu-qd-ctable th:nth-child(3),.zu-qd-ctable th:nth-child(4){width:auto}.zu-qd-ctable .zu-qd-cell{white-space:normal}}"
 
   function zuQdEnsureStyle() {
     var doc = zuQdDoc();
@@ -48084,8 +50144,21 @@ function zuMuInteractiveOpen() {
   if (quotaTip.style.display !== "block" || !zuMuHasCls(quotaTip, "zu-mu")) return false;
   return !!(zuMuCur && zuMuCur.interactive);
 }
+
+
+function zuQtPanelOpen() {
+  try {
+    return !!(typeof quotaTipFor !== "undefined" && quotaTipFor && quotaTipFor.__zuQ && quotaTipFor.__zuQ.mode &&
+      quotaTipFor.__zuQ.mode.kind === "group" && typeof quotaTip !== "undefined" && quotaTip && quotaTip.style.display === "block");
+  } catch (e) { return false; }
+}
 function zuMuScheduleHideIfInteractive(anchor) {   
-  if (!zuMuInteractiveOpen() || quotaTipFor !== anchor) return false;
+  if (quotaTipFor !== anchor) return false;
+  if (zuQtPanelOpen()) {   
+    if (!zuMuHideTimer) zuMuHideTimer = setTimeout(function () { zuMuHideTimer = 0; hideQuotaTip(); }, 260);
+    return true;
+  }
+  if (!zuMuInteractiveOpen()) return false;
   if (!zuMuHideTimer) {
     zuMuHideTimer = setTimeout(function () { zuMuHideTimer = 0; hideQuotaTip(); }, 260);
   }
@@ -48146,7 +50219,7 @@ function zuMuDetachDoc() {
   document.removeEventListener("pointerdown", zuMuDocDown, true);
 }
 function zuMuDocDown(e) {
-  if (!zuMuInteractiveOpen()) { zuMuDetachDoc(); return; }
+  if (!zuMuInteractiveOpen() && !zuQtPanelOpen()) { zuMuDetachDoc(); return; }   
   var t = e && e.target;
   if (!t) return;
   if (quotaTip.contains(t)) return;
@@ -48254,6 +50327,10 @@ function zuMuAfterShow(el) {
   
 
   if (zuMuEscSuppressUntil > zuMuNow() && quotaTipFor === zuMuEscAnchor) { hideQuotaTip(); return; }   
+  
+
+
+  if (zuQtPanelOpen()) { zuMuArmDoc(); return; }
   var view = quotaTip.__zuMuPending || null;
   if (!view) { zuMuCur = null; zuMuCdStop(); return; }
   zuMuCur = view;
@@ -48358,6 +50435,10 @@ function zuMuPointerDone() {
   if (zuMuPointerSel) setTimeout(function () { zuMuPointerSel = null; }, 0);
 }
 function zuMuTipLeave() {
+  if (zuQtPanelOpen()) {   
+    if (!zuMuHideTimer) zuMuHideTimer = setTimeout(function () { zuMuHideTimer = 0; hideQuotaTip(); }, 120);
+    return;
+  }
   if (!quotaTip.classList.contains("zu-mu")) return;   
    
   if (quotaTip.style.display !== "block") return;
@@ -49538,7 +51619,7 @@ function zuMuAnchorKeyDown(e) {
   function zuRcRcBlock(cfg, details) {
     var ids = [], i;
     var tab = details && typeof zuRcTipActiveTab === "function" ? String(zuRcTipActiveTab() || "overview") : "overview";   
-    var enabledOnly = !details || tab === "performance" || tab === "diagnostics";
+    var enabledOnly = !details || tab === "performance" || tab === "diagnostics" || tab === "theme";
     for (i = 0; i < ZU_RC_METRICS.length; i++) {
       if (enabledOnly && !cfg.metrics[ZU_RC_METRICS[i].id]) continue;
       ids.push(ZU_RC_METRICS[i].id);
@@ -53627,6 +55708,156 @@ function zuRcSetSync(panelEl) {
     if (vol.role === "project") res.title = t("项目卷", "Project volume") + " · " + res.title;
     return res;
   }
+
+
+
+
+
+  var ZU_RC_THEME_POLL_MS = 1000;       
+  var ZU_RC_THEME_FAIL_MS = 5000;       
+  var ZU_RC_THEME_TIMEOUT_MS = 8000;    
+  var ZU_RC_THEME_MIN_GAP_MS = 250;     
+  var ZU_RC_THEME_S = null;             
+  var ZU_RC_THEME_MAX_GAP_MS = 3000;    
+  function zuRcThemeEnter() {
+    if (ZU_RC_THEME_S) return;
+    ZU_RC_THEME_S = { inflight: false, seq: 0, dog: 0, fails: 0, lastAt: 0, diag: null, err: null, fps: null, cost: null, upRate: null, upBytes: null };
+    if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", zuRcThemeVisibility);
+    zuRcThemeTick();
+  }
+  function zuRcThemeLeave() {
+    var s = ZU_RC_THEME_S;
+    if (!s) return;
+    if (typeof document !== "undefined" && document.removeEventListener) document.removeEventListener("visibilitychange", zuRcThemeVisibility);
+    ZU_RC_THEME_S = null;    
+    if (s.dog) { try { clearTimeout(s.dog); } catch (e) { } }
+  }
+  function zuRcThemeVisibility() {
+    var s = ZU_RC_THEME_S;
+    if (!s || !zuRcTipDocHidden()) return;
+    if (s.dog) clearTimeout(s.dog);
+    s.seq++;
+    s.inflight = false;
+    s.dog = s.lastAt = 0;
+    zuRcThemeResetSample(s);
+  }
+  function zuRcThemeResetSample(s) {
+    s.diag = s.fps = s.cost = s.upRate = s.upBytes = s.err = null;
+    s.fails = 0;
+  }
+  function zuRcThemeIdentity(snap, sess) {
+    return JSON.stringify([snap && snap.activeThemeId, snap && snap.lock && snap.lock.digest, zuRcThemeLiveId(sess)]);
+  }
+  function zuRcThemeSessionStatus() {
+    return typeof zuThemeSession !== "undefined" && zuThemeSession ? zuThemeSession.status() : null;
+  }
+  function zuRcThemeSampleInstance(sess, diag, snap) {
+    var list = sess && sess.instances;
+    return list && list.find(function (r) {
+      return r && r.id === diag.instance && (r.mode === "trial" ||
+        (r.mode === "live" && (!r.themeId || r.themeId === snap.activeThemeId)));
+    });
+  }
+   
+  function zuRcThemeTick() {
+    var s = ZU_RC_THEME_S, snap = null, sess = null, seq;
+    if (!s || s.inflight) return;
+    if (typeof zuThemeClient === "undefined" || !zuThemeClient || (typeof stale === "function" && stale())) return;
+     
+    if (typeof zuRcTipDocHidden === "function" && zuRcTipDocHidden()) return;
+    if (s.lastAt && Date.now() - s.lastAt < (s.fails >= 2 ? ZU_RC_THEME_FAIL_MS : ZU_RC_THEME_POLL_MS)) return;
+    try { snap = zuThemeClient.snapshot(); sess = zuRcThemeSessionStatus(); } catch (e) { return; }
+     
+    if (!snap || snap.activeThemeId === "builtin.native" || (sess && sess.state === "failed")) { s.lastAt = Date.now(); return; }
+    s.lastAt = Date.now();
+    var identity = zuRcThemeIdentity(snap, sess);
+    if (identity !== s.identity || (s.diag && s.diag.instance && !zuRcThemeSampleInstance(sess, s.diag, snap))) zuRcThemeResetSample(s);
+    s.identity = identity;
+    s.inflight = true;
+    seq = ++s.seq;
+    s.dog = setTimeout(function () {
+      if (ZU_RC_THEME_S !== s || !s.inflight || s.seq !== seq) return;
+      s.inflight = false;
+      s.dog = 0;
+      zuRcThemeFail(s, "timeout");
+    }, ZU_RC_THEME_TIMEOUT_MS);
+    try {
+      zuThemeClient.request("theme-diag", {}, function (result) {
+        if (ZU_RC_THEME_S !== s || !s.inflight || s.seq !== seq) return;    
+        s.inflight = false;
+        if (s.dog) { try { clearTimeout(s.dog); } catch (e) { } s.dog = 0; }
+        var currentSnap, currentSess;
+        try { currentSnap = zuThemeClient.snapshot(); currentSess = zuRcThemeSessionStatus(); } catch (e) { return; }
+        if (zuRcThemeIdentity(currentSnap, currentSess) !== identity || (currentSess && currentSess.state === "failed")) return;
+        if (!result || !result.ok || !result.diag) { zuRcThemeFail(s, (result && result.error) || "unavailable"); return; }
+        var d = result.diag;
+        if ((d.theme || d.scene) && !zuRcThemeSampleInstance(currentSess, d, currentSnap)) return;
+        zuRcThemeAccept(s, d);
+      });
+    } catch (e) { s.inflight = false; if (s.dog) { try { clearTimeout(s.dog); } catch (e2) { } s.dog = 0; } zuRcThemeFail(s, "unavailable"); }
+  }
+  function zuRcThemeRate(prev, next, sec) {
+    return typeof prev === "number" && typeof next === "number" && next >= prev ? (next - prev) / sec : null;
+  }
+  
+
+
+  function zuRcThemeAccept(s, d) {
+    var p = s.diag, sc = d.scene || null, ps = p && p.scene || null, sec, derived = false;
+    s.fails = 0;
+    s.err = null;
+    if (sc && ps && d.instance === p.instance && typeof sc.frames === "number" && typeof ps.frames === "number" &&
+        typeof d.t === "number" && typeof p.t === "number") {
+      sec = (d.t - p.t) / 1000;
+      if (sec > 0 && sec < ZU_RC_THEME_MIN_GAP_MS / 1000) { s.diag = d; zuRcThemeNotify(); return; }    
+      if (sec > 0 && sec <= ZU_RC_THEME_MAX_GAP_MS / 1000 && sc.frames >= ps.frames) {
+        s.fps = Math.max(0, Math.min(240, (sc.frames - ps.frames) / sec));
+        s.upRate = zuRcThemeRate(ps.pileUploads, sc.pileUploads, sec);
+        s.upBytes = zuRcThemeRate(ps.pileUploadBytes, sc.pileUploadBytes, sec);
+        if (sc.frames > ps.frames && typeof sc.costMs === "number") s.cost = s.cost === null ? sc.costMs : s.cost + (sc.costMs - s.cost) * 0.35;
+        else if (sc.frames === ps.frames) s.cost = null;    
+        derived = true;
+      }
+    }
+    if (!derived) { s.fps = null; s.cost = null; s.upRate = null; s.upBytes = null; }    
+    s.diag = d;
+    zuRcThemeNotify();
+  }
+  function zuRcThemeFail(s, err) {
+    s.fails++;
+    s.err = String(err || "unavailable");
+    zuRcThemeNotify();
+  }
+  function zuRcThemeNotify() {
+    try { if (typeof zuRcTipRefresh === "function") zuRcTipRefresh(); } catch (e) { }
+  }
+  function zuRcThemeLiveId(sess) {
+    var list = sess && sess.instances, i;
+    if (!list) return null;
+    for (i = 0; i < list.length; i++) if (list[i] && list[i].mode === "live") return list[i].id;
+    return null;
+  }
+  
+
+
+  function zuRcThemeView() {
+    var out = { kind: "unavailable", snap: null, sess: null, s: null, live: null };
+    if (typeof zuThemeClient === "undefined" || !zuThemeClient) return out;
+    try { out.snap = zuThemeClient.snapshot(); } catch (e) { out.snap = null; }
+    if (typeof zuThemeSession !== "undefined" && zuThemeSession) { try { out.sess = zuThemeSession.status(); } catch (e) { } }
+    if (!out.snap) { out.kind = "loading"; return out; }
+    if (out.snap.activeThemeId === "builtin.native") { out.kind = "native"; return out; }
+    if (out.sess && out.sess.state === "failed") { out.kind = "failed"; return out; }
+    if (!ZU_RC_THEME_S || ZU_RC_THEME_S.identity !== zuRcThemeIdentity(out.snap, out.sess)) { out.kind = "loading"; return out; }
+    out.s = ZU_RC_THEME_S;
+    if (!out.s.diag) { out.kind = out.s.err ? "error" : "loading"; return out; }
+    if (!out.s.diag.theme && !out.s.diag.scene) { out.kind = "idle"; return out; }
+    out.instance = zuRcThemeSampleInstance(out.sess, out.s.diag, out.snap);
+    if (!out.instance) { out.kind = "loading"; return out; }
+    out.kind = "ok";
+    out.live = zuRcThemeLiveId(out.sess);
+    return out;
+  }
  
   
 
@@ -53680,7 +55911,7 @@ function zuRcSetSync(panelEl) {
     ".zu-rc-ib:hover{background:var(--color-surface-hover,rgba(255,255,255,.08));color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa))}" +
     ".zu-rc-ib .zu-rc-ico{width:14px;height:14px}" +
     ".zu-rc-tabs{display:flex;align-items:center;gap:2px;padding:8px 10px 0;flex:none;flex-wrap:wrap}" +
-    ".zu-rc-tab{flex:1;min-width:0;white-space:nowrap;border:0;background:transparent;border-radius:5px;padding:5px 7px;color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6));font-size:calc(var(--ui-font-size,14px) - 3px);cursor:pointer;font-family:inherit}" +
+    ".zu-rc-tab{flex:1;min-width:max-content;white-space:nowrap;border:0;background:transparent;border-radius:5px;padding:5px 7px;color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6));font-size:calc(var(--ui-font-size,14px) - 3px);cursor:pointer;font-family:inherit}" +    
     ".zu-rc-tab:hover{background:var(--color-surface-hover,rgba(255,255,255,.08))}" +
     ".zu-rc-tab[aria-selected=\"true\"]{background:var(--color-surface-hover,rgba(255,255,255,.1));color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa));font-weight:600}" +
     ".zu-rc-body{padding:12px 13px;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:thin;scrollbar-color:var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14))) transparent;font-size:calc(var(--ui-font-size,14px) - 2px);color:var(--zu-ui-c-tooltip-text,var(--color-tooltip-foreground,#fafafa))}" +
@@ -53694,6 +55925,7 @@ function zuRcSetSync(panelEl) {
     ".zu-rc-stat{border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));background:var(--zu-ui-c-surface,var(--color-card,#222));border-radius:7px;padding:9px;min-width:0}" +
     ".zu-rc-stat .k{color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#a6a6a6));font-size:calc(var(--ui-font-size,14px) - 4px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".zu-rc-stat .v{font-size:calc(var(--ui-font-size,14px) + 6px);font-weight:600;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".zu-rc-tip .zu-rc-statwrap .v{white-space:normal;overflow-wrap:anywhere;line-height:1.15}" +    
     ".zu-rc-stat .s{color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#8b8b8b));font-size:calc(var(--ui-font-size,14px) - 4px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".zu-rc-track{height:2px;background:var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:2px;overflow:hidden;margin-top:6px;max-width:none}" +
     ".zu-rc-track i{display:block;height:100%;border-radius:2px;background:currentColor}" +
@@ -53895,8 +56127,10 @@ function zuRcSetSync(panelEl) {
    
   function zuRcTipSec(t, extra) { return '<div class="zu-rc-sec">' + t + '<span style="flex:1;min-width:0"></span>' + (extra || "") + "</div>"; }
   function zuRcTipKv(k, v, cls) { return '<div class="zu-rc-kv"><span>' + k + '</span><b class="' + (cls || "") + '">' + v + "</b></div>"; }
-  function zuRcTipStat(k, val, sub, cls, pct) {
-    return '<div class="zu-rc-stat"><div class="k">' + k + '</div><div class="v ' + (cls || "") + '">' + val + '</div>' +
+  
+
+  function zuRcTipStat(k, val, sub, cls, pct, cardCls) {
+    return '<div class="zu-rc-stat' + (cardCls ? " " + cardCls : "") + '"><div class="k">' + k + '</div><div class="v ' + (cls || "") + '">' + val + '</div>' +
       (sub ? '<div class="s">' + sub + "</div>" : "") +
       (typeof pct === "number" ? '<div class="zu-rc-track ' + (cls || "") + '"><i style="width:' + Math.min(100, Math.max(0, pct)) + '%"></i></div>' : "") +
       "</div>";
@@ -54912,10 +57146,116 @@ function zuRcSetSync(panelEl) {
           "Event values at or above the critical threshold (" + badMs + "ms) turn yellow, " + redMs + "ms and above turn red; uncolored means only past the observation gate. Long frames, long tasks and frame stalls adjacent within " + zuRcTipGrpGapSec() + "s are grouped, and a long task inside the same long frame is folded into it.")));
   }
 
+  
+
+
+  var ZU_RC_TIP_THEME_TIERS = ["full", "no-debris", "no-near-snow", "simple-material"];    
+  var ZU_RC_TIP_THEME_WORDS = {
+    adaptive: ["自适应", "adaptive"], balanced: ["平衡", "balanced"], eco: ["节能", "eco"], dark: ["深色", "dark"], light: ["浅色", "light"],
+    instanced: ["实例化批绘", "instanced"], sprite: ["精灵", "sprites"],
+    full: ["完整", "full"], "no-debris": ["关飞屑", "no debris"], "no-near-snow": ["关近雪", "no near snow"], "simple-material": ["简化材质", "simple material"],
+    policy_adaptive: ["自适应起点", "adaptive start"], policy_balanced: ["平衡策略", "balanced policy"],
+    budget_over_3s: ["连续 3 秒超预算降档", "over budget → down"], budget_under_15s: ["连续 15 秒低于预算升档", "under budget → up"],
+    recovered: ["长帧后恢复", "recovered"], budget_long_frame: ["长帧降档", "long-frame degrade"],
+    ready: ["就绪", "ready"], running: ["运行中", "running"], mounting: ["启动中", "starting"], suspended: ["已暂停", "suspended"],
+    degraded: ["已降级", "degraded"], failed: ["出错", "failed"], disabled: ["未启用", "disabled"], disposed: ["已销毁", "disposed"], idle: ["空闲", "idle"],
+    covered: ["被浮层盖住", "covered"], hidden: ["窗口隐藏", "window hidden"], visibility: ["窗口不可见", "window invisible"], blur: ["窗口失焦", "window blurred"],
+    host_unavailable: ["宿主不可用", "host unavailable"], host_changed: ["宿主已变化", "host changed"], resume_refused: ["恢复被拒", "resume refused"],
+    frozen: ["已冻结", "frozen"], freezing: ["冻结中", "freezing"], thawing: ["解冻中", "thawing"], waiting: ["等待冻结", "waiting"]
+  };
+  function zuRcTipThemeWord(key) {
+    var w = key != null && Object.prototype.hasOwnProperty.call(ZU_RC_TIP_THEME_WORDS, key) ? ZU_RC_TIP_THEME_WORDS[key] : null;
+    return w ? L(w[0], w[1]) : (key === null || key === undefined || key === "" ? "—" : String(key));
+  }
+   
+  function zuRcTipThemeBackend(b) {
+    var m = /^pixi-(webgl2|webgl1|unknown)(?:-([\w.]+))?$/.exec(String(b || ""));
+    if (m) return "Pixi · " + (m[1] === "unknown" ? L("未知 GL", "unknown GL") : m[1] === "webgl2" ? "WebGL2" : "WebGL1") + (m[2] ? " · GLSL " + m[2] : "");
+    if (b === "canvas2d") return "Canvas2D";
+    return b ? String(b) : "—";
+  }
+  function zuRcTipThemeErrText(err) {
+    if (err === "invalid_request") return L("主进程不认识 theme-diag（运行目录的主进程主题域还没更新到这一代）", "the main process does not know theme-diag (its theme domain is not updated yet)");
+    if (err === "unsupported_host") return L("当前窗口不是可读取的本地页", "this window is not a readable local page");
+    if (err === "timeout") return L("主进程 8 秒内没有回执", "no reply from the main process within 8s");
+    if (err === "unavailable" || err === "receipt_timeout") return L("主题域通道不可用", "theme channel unavailable");
+    return L("错误码 ", "error ") + String(err || "unknown");
+  }
+  function zuRcTipTheme() {
+    var v = typeof zuRcThemeView === "function" ? zuRcThemeView() : null;
+    var fault = v && v.sess && v.sess.lastFault ? String(v.sess.lastFault.code || "unknown") : "unknown";
+    if (!v) return zuRcTipInfo(L("主题监控模块未加载（分片缺失）。", "Theme monitoring module is not loaded."), true);
+    if (v.kind === "unavailable") return zuRcTipInfo(L("主题域未就绪：当前宿主或主进程不支持动态主题。", "Theme domain is not ready: this host or main process does not support dynamic themes."), true);
+    if (v.kind === "native") return zuRcTipInfo(L("当前使用原生主题，没有动态主题开销。", "The native theme is in use; there is no dynamic theme cost."));
+    if (v.kind === "failed") return zuRcTipInfo(zuRcEsc(L("主题场景运行出错（", "The theme scene failed (") + fault + L("）。可在 ⚙ → 主题 里重新应用，或切回原生。", "). Re-apply it under ⚙ → Theme, or switch back to native.")), true);
+    if (v.kind === "loading") return zuRcTipInfo(L("正在读取主题诊断…", "Reading theme diagnostics…"));
+    if (v.kind === "error") return zuRcTipInfo(zuRcEsc(L("读取主题诊断失败：", "Could not read theme diagnostics: ") + zuRcTipThemeErrText(v.s.err)), true);
+    if (v.kind === "idle") return zuRcTipInfo(L("主题包还没有在这个窗口里跑起来，暂无可读的诊断。", "The theme pack is not running in this window yet; nothing to read."), true);
+    var snap = v.snap, s = v.s, d = s.diag, th = d.theme || {}, sc = d.scene || null, i, c, list, px = 0;
+    var trial = v.instance.mode === "trial";
+    var themeId = v.instance.themeId || snap.activeThemeId;
+    var lock = !trial && snap.lock && snap.lock.themeId === themeId ? snap.lock : null;
+    var paused = s.fps !== null && s.fps < 0.5;
+     
+    var h = '<div class="zu-rc-kv"><span>' + zuRcEsc(L("主题", "Theme")) + '</span><b>' + zuRcEsc(themeId + (lock && lock.version ? " · " + lock.version : "")) +
+      (trial ? ' <span class="zu-rc-tag">' + zuRcEsc(L("试用实例", "trial instance")) + "</span>" : "") + "</b></div>";
+    if (s.err) h += zuRcTipInfo(zuRcEsc(L("最近一次读取失败（", "The last read failed (") + zuRcTipThemeErrText(s.err) + L("）；下面是上一次读到的样本。", "); showing the previous sample.")), true);
+    
+
+    var budget = 1000 / 60;
+    var fpsTxt = s.fps === null ? "—" : paused ? L("已暂停", "paused") : Math.round(s.fps) + " fps";
+    var fpsCls = s.fps === null || paused ? "zu-rc-dim" : s.fps >= 50 ? "zu-rc-green" : s.fps >= 25 ? "zu-rc-yellow" : "zu-rc-red";
+    var costCls = s.cost === null ? "zu-rc-dim" : s.cost >= budget ? "zu-rc-red" : s.cost >= budget * 0.25 ? "zu-rc-yellow" : "zu-rc-green";
+    var tierKey = sc && typeof sc.qualityTier === "number" ? ZU_RC_TIP_THEME_TIERS[sc.qualityTier] || null : null;
+    var tierCls = !tierKey ? "zu-rc-dim" : /^budget_/.test(String(sc.qualityReason || "")) ? "zu-rc-yellow" : "zu-rc-blue";
+     
+    var cards = '<div class="zu-rc-statgrid">' +
+      zuRcTipStat(zuRcEsc(L("帧率", "Frame rate")), zuRcEsc(fpsTxt), zuRcEsc(L("包内帧计数差分", "frame-counter delta")), fpsCls) +
+      zuRcTipStat(zuRcEsc(L("场景耗时", "Scene cost")), zuRcEsc(s.cost === null ? "—" : zuRcFmtMs(s.cost)), zuRcEsc(L("预算 ", "budget ") + budget.toFixed(1) + "ms"), costCls) +
+      zuRcTipStat(zuRcEsc(L("质量档位", "Quality tier")), zuRcEsc(tierKey ? zuRcTipThemeWord(tierKey) : "—"),
+        zuRcEsc(sc && sc.qualityReason != null ? zuRcTipThemeWord(sc.qualityReason) : L("包未提供", "not provided")), tierCls, null, "zu-rc-statwrap") +
+      "</div>";
+    function num(v2) { return typeof v2 === "number" ? zuRcFmtInt(v2) : "—"; }
+    var rows = zuRcTipSec(zuRcEsc(L("渲染", "Rendering"))) +
+      zuRcTipKv(zuRcEsc(L("后端", "Backend")), zuRcEsc(sc && sc.backend ? zuRcTipThemeBackend(sc.backend) : "—")) +
+       
+      zuRcTipKv(zuRcEsc(L("雪花绘制", "Flake path")), sc && sc.flakePath ? zuRcEsc(zuRcTipThemeWord(sc.flakePath)) +
+        (sc.flakePathFallback ? ' <span class="zu-rc-sub">' + zuRcEsc(String(sc.flakePathFallback)) + "</span>" : "") : "—") +
+      zuRcTipKv(zuRcEsc(L("性能模式", "Performance mode")), zuRcEsc(snap.runtime && snap.runtime.quality ? zuRcTipThemeWord(snap.runtime.quality) : "—")) +
+      zuRcTipKv(zuRcEsc(L("外观", "Appearance")), zuRcEsc(th.appearance ? zuRcTipThemeWord(th.appearance) : "—"));
+     
+    if (sc) {
+      rows += zuRcTipSec(zuRcEsc(L("负载", "Load"))) +
+        zuRcTipKv(zuRcEsc(L("雪花", "Flakes")), zuRcEsc(typeof sc.totalFlakes === "number" ? num(sc.totalFlakes) + (typeof sc.visibleFlakes === "number" ? L(" · 可见 ", " · visible ") + num(sc.visibleFlakes) : "") : "—")) +
+        zuRcTipKv(zuRcEsc(L("积雪上传", "Pile uploads")), zuRcEsc(s.upRate === null && s.upBytes === null ? "—" :
+          (s.upRate === null ? "—" : num(s.upRate) + L(" 次/s", "/s")) + (s.upBytes === null ? "" : " · " + zuRcFmtRate(s.upBytes)))) +
+        zuRcTipKv(zuRcEsc(L("累计帧", "Frames drawn")), zuRcEsc(num(sc.frames)));
+    }
+     
+    if (/^[0-9a-f]{32}$/.test(v.instance.id)) {
+      try {
+        list = document.querySelectorAll('.zu-theme-layer[data-zu-theme-instance="' + v.instance.id + '"] canvas');
+        for (i = 0; i < list.length; i++) { c = list[i]; px += (Number(c.width) || 0) * (Number(c.height) || 0); }
+      } catch (e) { px = 0; }
+    }
+    rows += zuRcTipSec(zuRcEsc(L("资源", "Resources"))) +
+      zuRcTipKv(zuRcEsc(L("画布", "Canvases")), zuRcEsc(typeof th.canvases === "number" ? num(th.canvases) + (px > 0 ? " · " + (px / 1e6).toFixed(1) + " MP" : "") : "—")) +
+      zuRcTipKv(zuRcEsc(L("纹理", "Textures")), zuRcEsc(num(th.textures))) +
+      zuRcTipKv(zuRcEsc(L("监听器 / 定时器", "Listeners / timers")), zuRcEsc(typeof th.listeners === "number" && typeof th.tickers === "number" ? num(th.listeners) + " / " + num(th.tickers) : "—")) +
+      zuRcTipKv(zuRcEsc(L("音频上下文", "Audio contexts")), zuRcEsc(num(th.audioContexts)));
+    rows += zuRcTipSec(zuRcEsc(L("状态", "Status"))) +
+      zuRcTipKv(zuRcEsc(L("阶段", "Phase")), zuRcEsc(th.phase ? zuRcTipThemeWord(th.phase) : "—")) +
+      zuRcTipKv(zuRcEsc(L("场景", "Scene")), zuRcEsc(th.scene !== null && th.scene !== undefined && th.scene !== "" ? zuRcTipThemeWord(th.scene) +
+        (th.sceneReason ? " · " + zuRcTipThemeWord(th.sceneReason) : "") : "—"), th.phase === "degraded" || th.scene === "degraded" || th.scene === "failed" ? "zu-rc-yellow" : "");
+    if (th.dropped > 0) rows += zuRcTipKv(zuRcEsc(L("丢弃的未知消息", "Dropped unknown msgs")), zuRcEsc(num(th.dropped)), "zu-rc-yellow");
+    return h + cards + rows + '<div class="zu-rc-note">' + zuRcEsc(L("约每秒经主进程只读一次主题包的诊断钩子，不改主题设置；帧耗时分位与掉帧率只在主题调试模式暴露，这里只有最近帧抽样。",
+      "Reads the theme pack's read-only diagnostics about once a second via the main process and never touches theme settings; frame-time percentiles and the drop ratio exist only in the theme's debug mode, so this is a sampled last frame.")) + "</div>";
+  }
+
    
   function zuRcTipTabs() {
     var all = [["overview", L("总览", "Overview")], ["system", L("系统", "System")], ["electron", L("应用", "App")],
-      ["plugin", L("插件", "Plugin")], ["performance", L("性能", "Performance")], ["diagnostics", L("诊断", "Diagnostics")]];
+      ["plugin", L("插件", "Plugin")], ["performance", L("性能", "Performance")], ["theme", L("主题", "Theme")], ["diagnostics", L("诊断", "Diagnostics")]];
     var sc = zuRcTipScopes(), out = [], i;
     for (i = 0; i < all.length; i++) {
       if (["system", "electron", "plugin"].indexOf(all[i][0]) >= 0 && sc.map(function (s) { return s.id; }).indexOf(all[i][0]) < 0) continue;
@@ -54939,6 +57279,7 @@ function zuRcSetSync(panelEl) {
     if (ZU_RC_TIP_TAB === "electron") return zuRcTipElectron();
     if (ZU_RC_TIP_TAB === "plugin") return zuRcTipPlugin();
     if (ZU_RC_TIP_TAB === "performance") return zuRcTipPerf();
+    if (ZU_RC_TIP_TAB === "theme") return zuRcTipTheme();
     if (ZU_RC_TIP_TAB === "diagnostics") return zuRcTipDiag();
     return zuRcTipOverview();
   }
@@ -55196,6 +57537,16 @@ function zuRcSetSync(panelEl) {
       return typeof document !== "undefined" && !!document && document.hidden === true;
     } catch (e) { return false; }
   }
+   
+  function zuRcTipThemeSync() {
+    try {
+      if (ZU_RC_TIP_OPEN && ZU_RC_TIP_TAB === "theme" && !zuRcTipMobile()) { if (typeof zuRcThemeEnter === "function") zuRcThemeEnter(); }
+      else if (typeof zuRcThemeLeave === "function") zuRcThemeLeave();
+    } catch (e) { }
+  }
+  function zuRcTipThemeTick() {
+    try { if (typeof zuRcThemeTick === "function") zuRcThemeTick(); } catch (e) { }
+  }
   function zuRcTipAgeStart() {
     if (ZU_RC_TIP_AGE_T || typeof setTimeout !== "function") return;
     ZU_RC_TIP_AGE_T = setTimeout(function () {
@@ -55203,7 +57554,10 @@ function zuRcSetSync(panelEl) {
       if (!ZU_RC_TIP_OPEN || stale() || zuRcTipMobile()) return;
       
 
-      if (!zuRcTipDocHidden()) { try { if (zuRcTipBgDue()) zuRcTipRender(false); } catch (e) { return; } }
+      if (!zuRcTipDocHidden()) {
+        if (ZU_RC_TIP_TAB === "theme") zuRcTipThemeTick();    
+        try { if (zuRcTipBgDue()) zuRcTipRender(false); } catch (e) { return; }
+      }
       zuRcTipAgeStart();
     }, 1000);
     if (ZU_RC_TIP_AGE_T && typeof ZU_RC_TIP_AGE_T.unref === "function") ZU_RC_TIP_AGE_T.unref();
@@ -55261,6 +57615,7 @@ function zuRcSetSync(panelEl) {
     ZU_RC_TIP.style.display = "flex";
     zuRcTipPlace();
     zuRcTipAgeStart();
+    zuRcTipThemeSync();
   }
    
   function zuRcTipHide() {
@@ -55289,6 +57644,7 @@ function zuRcSetSync(panelEl) {
     ZU_RC_TIP_ANCHOR = null;
     ZU_RC_TIP_EVTKEY = "";
     zuRcTipDiagReset();
+    zuRcTipThemeSync();    
     if (ZU_RC_TIP) ZU_RC_TIP.style.display = "none";
   }
   function zuRcTipIsOpen() { return !!ZU_RC_TIP_OPEN; }
@@ -55311,6 +57667,7 @@ function zuRcSetSync(panelEl) {
     ZU_RC_TIP_ANCHOR = null;
     ZU_RC_TIP_EVTKEY = "";
     zuRcTipDiagReset();
+    zuRcTipThemeSync();    
     if (ZU_RC_TIP) {
       ZU_RC_TIP.removeEventListener("mouseenter", zuRcTipOnEnter);
       ZU_RC_TIP.removeEventListener("mouseleave", zuRcTipOnLeave);
@@ -55449,6 +57806,7 @@ function zuRcSetSync(panelEl) {
       ZU_RC_TIP_EVTKEY = "";
       zuRcTipDiagReset();
       zuRcTipRender(true, true);    
+      zuRcTipThemeSync();    
       
 
       try { if (typeof sysmonWantRecalc === "function") sysmonWantRecalc(true); } catch (eWr3) { }
@@ -60527,8 +62885,7 @@ function zuRcTopMenuKey(e) {
     "color:var(--zu-ui-c-success,var(--color-success,inherit))}" +
     ".zu-tbr .zu-tbr-dot{width:8px;height:8px;border-radius:50%;background:currentColor;" +
     "animation:zuTbrPulse 1.2s ease-in-out infinite}" +
-    "@keyframes zuTbrPulse{0%,100%{opacity:1}50%{opacity:.35}}" +
-    "@media (prefers-reduced-motion:reduce){.zu-tbr .zu-tbr-dot{animation:none}}";
+    "@keyframes zuTbrPulse{0%,100%{opacity:1}50%{opacity:.35}}";
   var zuTbrTimer = 0, zuTbrStyleEl = null;
   function zuTbrFails() {
     FATAL.tbrErr = (FATAL.tbrErr || 0) + 1;
@@ -60676,77 +63033,190 @@ function zuRcTopMenuKey(e) {
 
 
 
- var ZU_THEME_CATALOG = [ { id: "snowtale", name: { zh: "SnowTale · 冬日物语", en: "SnowTale" }, blurb: { zh: "输入框与工作区飘雪、积雪、雪人与铲雪车", en: "Snow, drifts, snowmen and plows on your workspace" }, hostApi: 1, version: "1.0.0", packages: ["pixi@8.23.0", "fx@1.0.0", "snowtale@1.0.0", "snowtale.schema@1.0.0"], bytes: { raw: 1438046, compressed: 312427 } } ];
+ var ZU_THEME_CATALOG = [ { id: "snowtale", name: { zh: "SnowTale · 冬日物语", en: "SnowTale" }, blurb: { zh: "输入框与工作区飘雪、积雪、雪人与铲雪车", en: "Snow, drifts, snowmen and plows on your workspace" }, hostApi: 1, version: "1.5.6", packages: ["pixi@8.23.0", "fx@1.1.0", "snowtale@1.5.6", "snowtale.schema@1.1.1"], bytes: { raw: 1835268, compressed: 397143 } }, { id: "frostrink", name: { zh: "FrostRink · 冰霜待机", en: "FrostRink" }, blurb: { zh: "输入框闲置结霜毛玻璃与像素冰球、放风筝小动画", en: "Frosted composer idle overlay with pixel ice hockey and kite scenes" }, hostApi: 1, version: "1.1.2", packages: ["frostrink@1.1.2", "frostrink.schema@1.0.2"], bytes: { raw: 295555, compressed: 68519 } } ];
+
 
 
 
 
 
  function zuThemeCenterHtml(L, slot) { var id = ' data-theme-size="', A = '<button'; function card(e) { var native = e.id === "builtin.native"; return '<section class="zu-theme-card" data-theme-card="' + e.id + '">' +
- (native ? '<span class="zu-theme-thumb zu-thumb-native" aria-hidden="true"></span>' : '<img class="zu-theme-thumb" src="' + ZU_THEME_THUMBNAIL_SNOWTALE + '" alt="" loading="lazy">') + '<h4>' + L(e.name.zh, e.name.en) + '</h4><p class="pnote">' + L(e.blurb.zh, e.blurb.en) + '</p>' + '<p class="zu-theme-size pnote"' + id + e.id + '"></p><p class="zu-theme-state" data-theme-state="' + e.id + '" role="status"></p>' + '<p class="zu-theme-error" data-theme-error="' + e.id + '" role="status" hidden><span data-theme-error-text></span> ' + A + ' data-theme-error-retry></button></p>' + '<div class="zu-theme-row">' + A + ' class="zu-theme-apply" data-theme-apply="' + e.id + '"></button>' + (native ? "" : A + ' class="zu-theme-menu-btn" data-theme-menu="' + e.id + '" aria-haspopup="true" aria-expanded="false" aria-label="' + L("更多操作", "More actions") + '">⋯</button>' + '<span class="zu-theme-menu" data-theme-menu-list="' + e.id + '" hidden role="menu" aria-label="' + L("主题操作", "Theme actions") + '">' +
- [["check", "检查更新", "Check for updates"], ["update", "更新并应用", "Update and apply", 1], ["redownload", "重新下载", "Download again"],
- ["version", "查看版本", "Version info"], ["remove", "删除", "Remove"]].map((m) => A + ' role="menuitem" data-theme-menu-item="' + m[0] + '"' + (m[3] ? " hidden" : "") + ">" + L(m[1], m[2]) + "</button>").join("") + "</span>") + "</div></section>"; } var native = { id: "builtin.native", name: { zh: "原生外观", en: "Native" }, blurb: { zh: "ZCode 原生样式，零网络、零场景资源。", en: "The native ZCode look; no network, no scene assets." } }; return '<div class="zu-theme-header"><div><div class="cap">' + L("主题", "Theme") + '</div><div class="pnote">' + L("工作空间外观与交互场景", "Workspace appearance and interactive scenes") + '</div></div>' + '<label class="zu-theme-master"><input type="checkbox" data-theme-master aria-busy="false"> ' + L("启用主题", "Enable theme") + '</label></div>' + '<div class="zu-settings-card zu-theme-editor"><div class="zu-theme-cards">' + card(native) + ZU_THEME_CATALOG.map(card).join("") + '</div>' + '<div class="zu-theme-settings" data-theme-settings-slot hidden></div>' + '<div class="zu-theme-actions"><p class="pnote" data-theme-status role="status" aria-live="polite"></p>' + A + ' data-theme-action="rebase" hidden>' + L("将我的修改合入最新草稿", "Merge my edits into the latest draft") + '</button></div></div>'; } function zuThemeCreateCenter(opts) { var root = opts.root, client = opts.client, L = opts.L; var session = opts.session || null, navigate = typeof opts.navigate === "function" ? opts.navigate : null; var draft = null, waiting = null, opened = false, unsubs = []; var listing = null, checks = {}, progress = new Map(), errors = new Map(), inflight = {}, versionView = null, armed = null, slotOn = false, note = null, poll = null; function q(sel) { return root.querySelector(sel); } function f(a, i) { return '[data-theme-' + a + '="' + i + '"]'; } function ga(el, a) { return el.getAttribute("data-theme-" + a); }
+ (native ? '<span class="zu-theme-thumb zu-thumb-native" aria-hidden="true"></span>' : '<img class="zu-theme-thumb" src="' + ((typeof ZU_THEME_THUMBNAILS === "object" && ZU_THEME_THUMBNAILS && ZU_THEME_THUMBNAILS[e.id]) || ZU_THEME_THUMBNAIL_SNOWTALE) + '" alt="" loading="lazy">') + '<h4>' + L(e.name.zh, e.name.en) + '</h4><p class="pnote">' + L(e.blurb.zh, e.blurb.en) + '</p>' + '<p class="zu-theme-size pnote"' + id + e.id + '"></p><p class="zu-theme-state" data-theme-state="' + e.id + '" role="status"></p>' + '<p class="zu-theme-error" data-theme-error="' + e.id + '" role="status" hidden><span data-theme-error-text></span> ' + A + ' data-theme-error-retry></button></p>' + '<div class="zu-theme-row">' + A + ' class="zu-theme-apply" data-theme-apply="' + e.id + '"></button>' + (native ? "" : A + ' class="zu-theme-config" data-theme-config="' + e.id + '" aria-haspopup="dialog" hidden>' + L("自定义配置", "Customize") + '</button>' + A + ' class="zu-theme-config zu-theme-cancel" data-theme-cancel="' + e.id + '" hidden>' + L("取消", "Cancel") + '</button>' + A + ' class="zu-theme-menu-btn" data-theme-menu="' + e.id + '" aria-haspopup="true" aria-expanded="false" aria-label="' + L("更多操作", "More actions") + '">⋯</button>' + '<span class="zu-theme-menu" data-theme-menu-list="' + e.id + '" hidden role="menu" aria-label="' + L("主题操作", "Theme actions") + '">' +
+ [["check", "检查更新", "Check for updates"], ["update", "更新并应用", "Update and apply", 1], ["redownload", "校验并修复", "Verify and repair"], ["remove", "删除", "Remove"]].map((m) => A + ' role="menuitem" data-theme-menu-item="' + m[0] + '"' + (m[3] ? " hidden" : "") + ">" + L(m[1], m[2]) + "</button>").join("") + "</span>") + "</div></section>"; } var native = { id: "builtin.native", name: { zh: "原生外观", en: "Native" }, blurb: { zh: "ZCode 原生样式，零网络、零场景资源。", en: "The native ZCode look; no network, no scene assets." } }; return '<div class="zu-theme-header"><div><div class="cap">' + L("主题", "Theme") + '</div><div class="pnote">' + L("工作空间外观与交互场景", "Workspace appearance and interactive scenes") + '</div></div>' + '<label class="zu-theme-master"><input type="checkbox" data-theme-master aria-busy="false"> ' + L("启用主题", "Enable theme") + '</label></div>' + '<div class="zu-settings-card zu-theme-editor"><div class="zu-theme-cards">' + card(native) + ZU_THEME_CATALOG.map(card).join("") + '</div>' + '<div class="zu-theme-actions"><p class="pnote" data-theme-status role="status" aria-live="polite"></p>' + A + ' data-theme-action="rebase" hidden>' + L("将我的修改合入最新草稿", "Merge my edits into the latest draft") + '</button></div></div>'; }
+
+
+
+function zuThemeConfigHtml(L, name) { return '<div class="zu-theme-cfg-card zu-settings"><div class="zu-theme-cfg-head"><span class="zu-theme-cfg-title">' + name + '</span><button type="button" class="zu-theme-cfg-close" data-theme-config-close aria-label="' + L("关闭", "Close") + '">\u2715</button></div>' + '<div class="zu-theme-cfg-body"><div class="zu-theme-settings" data-theme-settings-slot></div></div>' + '<div class="zu-theme-cfg-foot"><p class="pnote" data-theme-config-status role="status" aria-live="polite"></p><button type="button" data-theme-config-rebase hidden>' + L("将我的修改合入最新草稿", "Merge my edits into the latest draft") + '</button></div></div>'; }
+
+
+ var zuThemeCheckMemo = new WeakMap();
+ function zuThemeCheckMemoFor(client) { if (!client || typeof client !== "object") return {}; var memo = zuThemeCheckMemo.get(client); if (!memo) { memo = {}; zuThemeCheckMemo.set(client, memo); } return memo; }
+ 
+
+ var zuThemeAdopted = new WeakMap();
+ function zuThemeAdoptedFor(client) { if (!client || typeof client !== "object") return new Map(); var set = zuThemeAdopted.get(client); if (!set) { set = new Map(); zuThemeAdopted.set(client, set); } return set; }
+ function zuThemeAdopt(set, operationId) { if (!operationId || set.has(operationId)) return; if (set.size >= 256) { var n = 128; set.forEach(function (v, k) { if (n-- > 0) set.delete(k); }); } set.set(operationId, 1); }
+ function zuThemeCreateCenter(opts) { var root = opts.root, client = opts.client, L = opts.L; var session = opts.session || null, navigate = typeof opts.navigate === "function" ? opts.navigate : null; var draft = null, waiting = null, opened = false, unsubs = []; var listing = null, checks = zuThemeCheckMemoFor(client), progress = new Map(), errors = new Map(), inflight = {}, armed = null, cfg = null, cfgFocus = null, slotOn = false, note = null, poll = null, listGen = 0, listFloor = 0, listFails = 0, evtSeq = 0, opSeq = new Map(), adopted = zuThemeAdoptedFor(client);     function q(sel) { return root.querySelector(sel); } function f(a, i) { return '[data-theme-' + a + '="' + i + '"]'; } function ga(el, a) { return el.getAttribute("data-theme-" + a); }
  function sd() { return draft && draft.state(); } function loadErr() { try { return client.loadError && client.loadError(); } catch (e) { return null; } } function fatal(code) { return code === "unsupported_schema" || code === "corrupt_config" || code === "io_error"; }     function snap() { try { return client.snapshot(); } catch (e) { return null; } } function verified() { var s = sd(); return s && s.open ? s.verified : null; } function usable() { var s = sd(); return !!(s && s.open); } function blocked() { var s = sd(); return !usable() || !!(s && s.open && (s.pending || s.conflict)); }
  
 
  function hostBlocked() { if (typeof zuThemeExternalState !== "function" || typeof document === "undefined") return false; try { var ext = zuThemeExternalState(document, window); return ext !== "none" && ext !== "detected"; } catch (e) { return true; } }
   
  function sessionFault(id) { if (!session || typeof session.status !== "function") return false; try { var st = session.status(); return !!st && st.state === "failed" && !!st.lastFault && st.lastFault.themeId === id; } catch (e) { return false; } }
- function faultView(doc) { return doc && doc.previous ? { text: "场景运行出错，可以回到上一个版本。", textEn: "The scene stopped after an error; you can go back to the previous version.", label: "回滚", labelEn: "Roll back", action: "rollback" } : { text: "场景运行出错。", textEn: "The scene stopped after an error.", label: "回到默认", labelEn: "Use native", action: "native" }; }
- function faultOf(id, doc) { return sessionFault(id) ? faultView(doc) : null; } function ids() { return ZU_THEME_CATALOG.map((e) => e.id); } function info(id) { var themes = listing && Array.isArray(listing.themes) ? listing.themes : [], i; for (i = 0; i < themes.length; i++) if (themes[i] && themes[i].id === id) return themes[i]; var doc = verified(); if (doc && doc.activeThemeId === id && doc.lock) return { id: id, state: "active", installedVersion: doc.lock.version || null, latest: null, bytes: null }; return { id: id, state: "available", installedVersion: null, latest: null, bytes: null }; } function installed(id) { var s = info(id).state; return s === "installed" || s === "update" || s === "active"; } 
-
- function updatable(id) { var i = info(id), c = checks[id], have = i.installedVersion || (c && c.current) || null, latest = c && c.latest ? c.latest.version : i.latest && i.latest.version; return !!(have && latest && latest !== have); } function rank(stage) { return stage === "done" || stage === "failed" || stage === "cancelled" ? 2 : 1; } function opFor(id) {
   
- var found = null; progress.forEach(function (op) { if (op.themeId === id) found = op; }); return found; } function runningOp(id) { var op = opFor(id); return op && rank(op.stage) === 1 ? op : null; } function busyTheme(id) { return !!inflight[id] || !!runningOp(id); } function anyBusy() { var busy = Object.keys(inflight).length > 0; progress.forEach(function (op) { if (rank(op.stage) === 1) busy = true; }); return busy; }
+ function faultView(doc, id) { return doc && doc.previous && info(id).rollback !== false ? { text: "场景运行出错，可以回到上一个版本。", textEn: "The scene stopped after an error; you can go back to the previous version.", label: "回滚", labelEn: "Roll back", action: "rollback" } : { text: "场景运行出错。", textEn: "The scene stopped after an error.", label: "回到默认", labelEn: "Use native", action: "native" }; }
+ function faultOf(id, doc) { return sessionFault(id) ? faultView(doc, id) : null; } function ids() { return ZU_THEME_CATALOG.map((e) => e.id); } function info(id) { var themes = listing && Array.isArray(listing.themes) ? listing.themes : [], i; for (i = 0; i < themes.length; i++) if (themes[i] && themes[i].id === id) return themes[i]; var doc = verified(); if (doc && doc.activeThemeId === id && doc.lock) return { id: id, state: "active", installedVersion: doc.lock.version || null, latest: null, bytes: null }; return { id: id, state: "available", installedVersion: null, latest: null, bytes: null }; } function installed(id) { var s = info(id).state; return s === "installed" || s === "update" || s === "active"; } 
+
+
+ function zuThemeVersionNewer(a, b) { var p = function (v) { return typeof v === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v) ? v.split(".").map(Number) : null; }, x = p(a), y = p(b); return !!(x && y) && (x[0] !== y[0] ? x[0] > y[0] : x[1] !== y[1] ? x[1] > y[1] : x[2] > y[2]); }
+ function updatable(id) { var i = info(id), c = checks[id], have = i.installedVersion || (listing && c && c.current) || null, latest = c && c.latest ? c.latest.version : i.latest && i.latest.version; return !!(have && latest && zuThemeVersionNewer(latest, have)); } function rank(stage) { return stage === "done" || stage === "failed" || stage === "cancelled" ? 2 : 1; } function opFor(id) {
+  
+ var found = null; progress.forEach(function (op) { if (op.themeId === id) found = op; }); return found; }  
+ function runningOp(id) { var op = opFor(id); return op && rank(op.stage) === 1 && (op.cancellable !== false || (op.stage === "commit" && (op.own === true || opSeq.has(op.operationId)))) ? op : null; }     function busyTheme(id) { return !!inflight[id] || !!runningOp(id); }  
+ function anyBusy() { var busy = Object.keys(inflight).length > 0; progress.forEach(function (op) { if (rank(op.stage) === 1 && op.cancellable !== false) busy = true; }); return busy; }
  
 
+   
   var ERROR_ROW = { offline: 0, not_found: 0, timeout: 0, no_space: 1, integrity_failed: 2, catalog_invalid: 2, version_conflict: 2, too_large: 2, unsafe_redirect: 2,
- unsupported_host_api: 3, unsupported_format: 3, expired_catalog: 3, replayed_catalog: 3, init_failed: 4, revision_conflict: 5, channel_unconfigured: 6,
- unsupported_schema: 7, corrupt_config: 7, io_error: 8, file_in_use: 8 };
-  var ERROR_ACTION = ["prepare", "prepare", ["prepare", "redownload"], "update", "prepare", "refresh", "update", "reset", "prepare", "prepare"];
- var ERROR_ROWS = [
- ["离线，无法连接主题源。", "Offline; the theme source is unreachable.", "重试", "Retry"],
- ["存储空间不足。", "Not enough storage space.", "重试", "Retry"],
- ["下载内容校验失败。", "The download failed verification.", "重新下载", "Download again"],
- ["当前插件版本不支持此主题。", "This ZCode build cannot use this theme.", "检查插件更新", "Check for plugin updates"],
- ["场景初始化失败。", "The scene failed to initialize.", "重试", "Retry"],
- ["配置已被其他窗口修改。", "Another window changed the configuration.", "刷新", "Refresh"],
- ["主题下载通道未配置，请升级插件。", "The theme channel is not configured; upgrade the plugin.", "检查插件更新", "Check for plugin updates"],
- ["主题配置不可用，原文件已保留。", "The theme configuration is unusable; the original file is kept.", "重置主题配置", "Reset theme configuration"],
- ["文件系统错误。", "A filesystem error occurred.", "重试", "Retry"],
- ["操作失败。", "The operation failed.", "重试", "Retry"]];
- function errorView(error) {
- var row = Object.prototype.hasOwnProperty.call(ERROR_ROW, error) ? ERROR_ROW[error] : 9, base = ERROR_ROWS[row], act = ERROR_ACTION[row];
- return { text: base[0], textEn: base[1], label: base[2], labelEn: base[3], action: Array.isArray(act) ? act[0] : act, intent: Array.isArray(act) ? act[1] || null : null };
- } function bad(id, r) { if (!r || !r.ok) { errors.set(id, { error: r && r.error || "unavailable" }); return true; } return false; } function request(action, payload, done) { try { return client.request(action, payload, function (result) { if (result && result.snapshot !== undefined) sync(); if (done) done(result); }); } catch (e) { if (done) done(UNAVAIL); return null; } } function prepare(id, intent) { var doc = verified(); inflight[id] = true; errors.delete(id); versionView = note = null; sync(); request("theme-prepare", { protocol: 1, themeId: id, intent: intent, expectedRevision: doc ? doc.revision : 0, lang: client.lang(), tokens: client.tokens() }, function (result) { delete inflight[id]; bad(id, result); sync(); relist(); }); } function applyCandidate(id, done) { var s = sd(); if (!s || !s.open || s.pending || s.conflict) { sync(); return false; } s.draft.activeThemeId = id; if (!draft.update(s.draft)) { sync(); return false; } return draft.apply(function (result) { if (result && !result.ok && result.error !== "revision_conflict") { if (armed && armed.stage === "switching" && id === "builtin.native") { errors.set(armed.id, { error: result.error }); armed = null; } else errors.set(id, { error: result.error }); } sync(); if (done) done(result); }) !== false; }  
- function check(id) { if (inflight[id]) return; inflight[id] = "check"; versionView = note = null; errors.delete(id); sync(); request("theme-check", { themeId: id }, function (result) { delete inflight[id]; if (bad(id, result)) errors.get(id).intent = "check"; else { checks[id] = result; if (installed(id) && !updatable(id)) note = [id, L("已是最新版本。", "You are up to date.")]; } sync(); }); } function armedList(a) { relist(function (r) { if (armed === a) { if (r && r.ok) a.stage = "ready"; else armed = null; } sync(); }); } function relist(done) { if (!opened) return; request("theme-list", {}, function (result) { if (result && result.ok) listing = result;
- var ops = (result && result.operations) || []; progress.forEach(function (op, key) { if (rank(op.stage) === 1 && !ops.some(function (o) { return o && o.operationId === key; })) progress.delete(key); }); ops.forEach(function (op) { if (op && op.operationId && (!progress.has(op.operationId) || (rank(op.stage) === 2 && rank(progress.get(op.operationId).stage) === 1))) progress.set(op.operationId, op); }); if (opened && poll === null && ops.some(function (o) { return o && rank(o.stage) === 1 && !inflight[o.themeId]; })) poll = setTimeout(function () { poll = null; relist(); }, 2000); sync(); if (done) done(result); }); } function sizeText(bytes) { bytes = Number(bytes) || 0; return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB"; }
+   unsupported_host_api: 3, unsupported_format: 3, expired_catalog: 10, replayed_catalog: 11, init_failed: 4, revision_conflict: 5, channel_unconfigured: 6,
+   unsupported_schema: 7, corrupt_config: 7, io_error: 8, file_in_use: 8, busy: 12, not_installed: 13, no_previous: 14 };
+  var ERROR_ACTION = ["prepare", "prepare", ["prepare", "redownload"], "update", "prepare", "refresh", "update", "reset", "prepare", "prepare", "update", "update", "none", "prepare", "none"];
+  var ERROR_ROWS = [
+  ["离线，无法连接主题源。", "Offline; the theme source is unreachable.", "重试", "Retry"],
+  ["存储空间不足。", "Not enough storage space.", "重试", "Retry"],
+  ["下载内容校验失败。", "The download failed verification.", "校验并修复", "Verify and repair"],
+  ["当前插件版本不支持此主题。", "This ZCode build cannot use this theme.", "检查插件更新", "Check for plugin updates"],
+  ["场景初始化失败。", "The scene failed to initialize.", "重试", "Retry"],
+  ["配置已被其他窗口修改。", "Another window changed the configuration.", "刷新", "Refresh"],
+  ["主题下载通道未配置，请升级插件。", "The theme channel is not configured; upgrade the plugin.", "检查插件更新", "Check for plugin updates"],
+  ["主题配置不可用，原文件已保留。", "The theme configuration is unusable; the original file is kept.", "重置主题配置", "Reset theme configuration"],
+  ["文件系统错误。", "A filesystem error occurred.", "重试", "Retry"],
+  ["操作失败。", "The operation failed.", "重试", "Retry"],
+   
+  ["主题目录已过期，请检查插件更新。", "The theme catalog has expired; check for plugin updates.", "检查插件更新", "Check for plugin updates"],
+  ["主题目录比已接受过的旧或内容不同，已忽略。", "The theme catalog is older than or differs from an accepted one; it was ignored.", "检查插件更新", "Check for plugin updates"],
+   
+  ["另一个操作正在进行，请等它结束。", "Another operation is still running; wait for it to finish.", "", ""],
+  ["主题尚未安装。", "The theme is not installed yet.", "重试", "Retry"],
+  ["没有可回滚的版本。", "There is no previous version to roll back to.", "", ""]];
   
- function stateLine(id) { if (armed && armed.id === id) { var meta = info(id); return armed.stage === "switching" ? (armed.was && !armed.req ? L("正在切回默认…", "Switching to native…") : L("正在准备删除…", "Preparing removal…")) : L("确认删除：可释放约 ", "Confirm removal: frees about ") + sizeText(meta.reclaimable) + (meta.shared ? L("，与其他主题共用的依赖会保留", "; dependencies shared with other themes are kept") : ""); } if (versionView === id) { var i = info(id); return i.installedVersion ? L("版本 ", "Version ") + i.installedVersion : L("未安装", "Not installed"); } var applying = L("正在应用", "Applying"); if (inflight[id]) return inflight[id] === "check" ? L("检查中", "Checking") : applying;     var op = runningOp(id); if (op) { if (op.stage === "resolve") return L("检查中", "Checking"); if (op.stage === "download") { var total = Number(op.total) || 0; return L("下载中 ", "Downloading ") + (total > 0 ? Math.min(100, Math.max(0, Math.round((Number(op.received) || 0) / total * 100))) : 0) + "%"; } if (op.stage === "verify") return L("校验中", "Verifying"); return applying;    
- } var doc = verified(), active = !!(doc && doc.activeThemeId === id); if (active) return updatable(id) ? L("使用中 · 可更新", "In use · update available") : L("使用中", "In use"); if (installed(id)) return updatable(id) ? L("已下载 · 可更新", "Downloaded · update available") : L("已下载 · 应用", "Downloaded · apply"); return ""; } function syncCard(id) { var doc = verified(), s = draft && draft.state(), active = !!(doc && doc.activeThemeId === id); var node = q(f('state', id)); if (node) node.textContent = stateLine(id); node = q(f('size', id)); if (node) { var bytes = info(id).bytes, sum = bytes && (bytes.compressed || bytes.raw) || 0; node.textContent = sum ? L("约 ", "About ") + sizeText(sum) : ""; } node = q(f('apply', id)); if (node) { node.disabled = blocked() || busyTheme(id) || (id === "builtin.native" ? active : anyBusy()); node.textContent = id === "builtin.native" ? L("应用", "Apply") : active ? L("使用中", "In use") : installed(id) ? L("应用", "Apply") : L("☁ 应用", "☁ Apply");
-   node.disabled = node.disabled || (id !== "builtin.native" && hostBlocked()); } node = q(f('error', id)); if (node) { var loadError = loadErr(), failure = errors.get(id) || (fatal(loadError) && id === "builtin.native" ? { error: loadError } : null); var view = failure && !runningOp(id) ? errorView(failure.error) : active && faultOf(id, doc) || null; node.hidden = !view; if (view) { var text = node.querySelector("[data-theme-error-text]"), retry = node.querySelector("[data-theme-error-retry]"); if (text) text.textContent = L(view.text, view.textEn); if (retry) { retry.textContent = L(view.label, view.labelEn); retry.setAttribute("data-theme-error-action", view.action); if (view.intent) retry.setAttribute("data-theme-error-intent", view.intent); else retry.removeAttribute("data-theme-error-intent"); } } } node = q(f('menu', id)); if (node) { node.disabled = !usable() || anyBusy(); var list = q(f('menu-list', id)); node.setAttribute("aria-expanded", list && !list.hidden ? "true" : "false"); var updateItem = list.querySelector('[data-theme-menu-item="update"]'); if (updateItem) updateItem.hidden = !updatable(id); var removeItem = list.querySelector('[data-theme-menu-item="remove"]'); if (removeItem) removeItem.textContent = armed && armed.id === id && armed.stage === "ready" ? L("确认删除", "Confirm removal") : L("删除", "Remove"); } } 
+  
+ function failureOf(id) { var f = errors.get(id); if (f) return f; var meta = info(id); return meta.failed ? { error: meta.failed.error, intent: "update" } : null; }
+ function errorView(error, ver) {
+ var known = Object.prototype.hasOwnProperty.call(ERROR_ROW, error), row = known ? ERROR_ROW[error] : 9, base = error === "init_failed" && ver ? ["更新失败，继续使用 " + ver + "。", "The update failed; still using " + ver + ".", "重试", "Retry"] : ERROR_ROWS[row], act = ERROR_ACTION[row];    
+  
+ return { text: known || typeof error !== "string" || !error ? base[0] : base[0].replace(/。$/, "（" + error + "）。"), textEn: known || typeof error !== "string" || !error ? base[1] : base[1].replace(/\.$/, " (" + error + ")."), label: base[2], labelEn: base[3], action: Array.isArray(act) ? act[0] : act, intent: Array.isArray(act) ? act[1] || null : null };
+ } function bad(id, r) { if (!r || !r.ok) { errors.set(id, { error: r && r.error || "unavailable" }); return true; } return false; } function request(action, payload, done) { try { return client.request(action, payload, function (result) { if (result && result.snapshot !== undefined) sync(); if (done) done(result); }); } catch (e) { if (done) done(UNAVAIL); return null; } } function prepare(id, intent) { var doc = verified(); inflight[id] = true; errors.delete(id); note = null; sync(); request("theme-prepare", { protocol: 1, themeId: id, intent: intent, expectedRevision: doc ? doc.revision : 0, lang: client.lang(), tokens: client.tokens() }, function (result) { delete inflight[id]; bad(id, result); sync(); relist(); }); } function applyCandidate(id, done) { var s = sd(); if (!s || !s.open || s.pending || s.conflict) { sync(); return false; } s.draft.activeThemeId = id; if (!draft.update(s.draft)) { sync(); return false; } return draft.apply(function (result) { if (result && !result.ok && result.error !== "revision_conflict") { if (armed && armed.stage === "switching" && id === "builtin.native") { errors.set(armed.id, { error: result.error }); armed = null; } else errors.set(id, { error: result.error }); } sync(); if (done) done(result); }) !== false; }  
+ function check(id) { if (inflight[id]) return; inflight[id] = "check"; note = null; errors.delete(id); sync(); request("theme-check", { themeId: id }, function (result) { delete inflight[id]; if (bad(id, result)) errors.get(id).intent = "check"; else { checks[id] = result; if (installed(id) && !updatable(id)) note = [id, L("已是最新版本。", "You are up to date.")]; } sync(); }); } function armedList(a) { relist(function (r) { if (armed === a) { if (r && r.ok) a.stage = "ready"; else armed = null; } sync(); }); }
+
+
+
+
+ var LIST_FAIL_LIMIT = 3;
+ function listRunning() { var hit = false; progress.forEach(function (op) { if (rank(op.stage) === 1 && !inflight[op.themeId]) hit = true; }); return hit; }
+ function applyList(result, sentAt) {
+ var okList = !!(result && result.ok), ops = okList && Array.isArray(result.operations) ? result.operations : null;
+ if (okList) listing = result;
+ if (!ops) listFails++; else { listFails = 0;
+ progress.forEach(function (op, key) { if (rank(op.stage) === 1 && !(opSeq.get(key) > sentAt) && !ops.some(function (o) { return o && o.operationId === key; })) { progress.delete(key); opSeq.delete(key); } });
+ ops.forEach(function (op) { if (op && op.operationId && !(opSeq.get(op.operationId) > sentAt) && (!progress.has(op.operationId) || (rank(op.stage) === 2 && rank(progress.get(op.operationId).stage) === 1))) progress.set(op.operationId, op);
+   
+
+   if (op && op.stage === "failed" && op.error && op.themeId && op.own === true && op.operationId && !inflight[op.themeId] && !errors.has(op.themeId) && !adopted.has(op.operationId)) { zuThemeAdopt(adopted, op.operationId); errors.set(op.themeId, { error: op.error, intent: op.intent }); } }); }
+ if (opened && poll === null && listRunning() && (ops || listFails < LIST_FAIL_LIMIT)) poll = setTimeout(function () { poll = null; relist(); }, 2000);
+ sync(); }
+ function relist(done) { if (!opened) return; var gen = ++listGen, sentAt = evtSeq; request("theme-list", {}, function (result) { var live = opened && gen > listFloor; if (live) { if (result && result.ok) listFloor = gen; applyList(result, sentAt); } if (done) done(result); }); } function sizeText(bytes) { bytes = Number(bytes) || 0; return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB"; }
+  
+ function stateLine(id) { if (armed && armed.id === id) { var meta = info(id); return armed.stage === "switching" ? (armed.was && !armed.req ? L("正在切回默认…", "Switching to native…") : L("正在准备删除…", "Preparing removal…")) : L("确认删除：可释放约 ", "Confirm removal: frees about ") + sizeText(meta.reclaimable) + (meta.shared ? L("，与其他主题共用的依赖会保留", "; dependencies shared with other themes are kept") : ""); } var applying = L("正在应用", "Applying"); if (inflight[id]) return inflight[id] === "check" ? L("检查中", "Checking") : applying;     var op = runningOp(id); if (op) { if (op.stage === "resolve") return L("检查中", "Checking"); if (op.stage === "download") { var total = Number(op.total) || 0; return L("下载中 ", "Downloading ") + (total > 0 ? Math.min(100, Math.max(0, Math.round((Number(op.received) || 0) / total * 100))) : 0) + "%"; } if (op.stage === "verify") return L("校验中", "Verifying"); return applying;    
+ }  
+ var doc = verified(), active = !!(doc && doc.activeThemeId === id), to = updatable(id) ? (info(id).latest && info(id).latest.version) || (checks[id] && checks[id].latest && checks[id].latest.version) : null; if (active) return to ? L("使用中 · 可更新至 " + to, "In use · update to " + to) : updatable(id) ? L("使用中 · 可更新", "In use · update available") : L("使用中", "In use"); if (installed(id)) return to || updatable(id) ? L("已下载 · 可更新" + (to ? "至 " + to : ""), "Downloaded · update" + (to ? " to " + to : " available")) : L("已下载 · 应用", "Downloaded · apply"); return ""; } function syncCard(id) { var doc = verified(), s = draft && draft.state(), active = !!(doc && doc.activeThemeId === id); var node = q(f('card', id)); if (node) node.setAttribute("data-theme-active", active ? "1" : "0"); node = q(f('state', id)); if (node) node.textContent = stateLine(id); 
+
+ node = q(f('size', id)); if (node) { var meta = info(id), chk = checks[id], bytes = meta.bytes, sum = bytes && (bytes.compressed || bytes.raw) || 0, l1 = chk && chk.latest, l2 = meta.latest, latest = l1 && l2 ? ((Number(l2.sequence) || 0) >= (Number(l1.sequence) || 0) ? l2 : l1) : l1 || l2, ver = meta.installedVersion || (latest && latest.version) || null; node.textContent = ver ? ver + (sum ? " \u00b7 " + L("约 ", "About ") + sizeText(sum) : "") : sum ? L("约 ", "About ") + sizeText(sum) : ""; } node = q(f('apply', id)); if (node) { node.disabled = blocked() || busyTheme(id) || (id === "builtin.native" ? active : anyBusy()); node.textContent = id === "builtin.native" ? L("应用", "Apply") : active ? L("使用中", "In use") : installed(id) ? L("应用", "Apply") : L("☁ 应用", "☁ Apply");
+   node.disabled = node.disabled || (id !== "builtin.native" && hostBlocked()); } node = q(f('config', id)); if (node) { node.hidden = !active; node.disabled = !usable() || blocked(); } node = q(f('error', id)); if (node) { var loadError = loadErr(), failure = failureOf(id) || (fatal(loadError) && id === "builtin.native" ? { error: loadError } : null); var view = failure && !runningOp(id) ? errorView(failure.error, active && doc && doc.lock ? doc.lock.version : null) : active && faultOf(id, doc) || null; node.hidden = !view; if (view) { var text = node.querySelector("[data-theme-error-text]"), retry = node.querySelector("[data-theme-error-retry]"); if (text) text.textContent = L(view.text, view.textEn); if (retry) { retry.hidden = view.action === "none"; retry.textContent = L(view.label, view.labelEn); retry.setAttribute("data-theme-error-action", view.action); if (view.intent) retry.setAttribute("data-theme-error-intent", view.intent); else retry.removeAttribute("data-theme-error-intent"); } } } node = q(f('menu', id)); if (node) { node.disabled = !usable() || anyBusy(); var list = q(f('menu-list', id)); node.setAttribute("aria-expanded", list && !list.hidden ? "true" : "false"); var updateItem = list.querySelector('[data-theme-menu-item="update"]'); if (updateItem) updateItem.hidden = !updatable(id); var removeItem = list.querySelector('[data-theme-menu-item="remove"]'), repairItem = list.querySelector('[data-theme-menu-item="redownload"]'), has = installed(id);    
+ if (removeItem) { removeItem.hidden = !has; removeItem.textContent = armed && armed.id === id && armed.stage === "ready" ? L("确认删除", "Confirm removal") : L("删除", "Remove"); }
+ if (repairItem) repairItem.hidden = !has; }
+ node = q(f('cancel', id)); if (node) { var ro = runningOp(id); node.hidden = !(ro && ro.cancellable !== false && ro.stage !== "commit"); } } 
 
  function dropSlot() { if (!slotOn) return; slotOn = false; var id = verified(); id = id ? id.activeThemeId : null; try { session.applySettingsEdit(function (result) { if (bad(id, result) && opened) sync(); }); } catch (e) { } try { session.closeSettings(); } catch (e) { } }
+
+
+ function cfgDoc() { return opts.document || (root && root.ownerDocument) || (typeof document !== "undefined" ? document : null); }
+ function cfgOpen(id) {
+ if (cfg || !session || typeof session.openSettings !== "function") return; var doc = cfgDoc(); if (!doc || !doc.body || typeof doc.createElement !== "function") return;
+ var entry = null; ZU_THEME_CATALOG.forEach(function (e) { if (e.id === id) entry = e; }); if (!entry) return; var name = L(entry.name.zh, entry.name.en);
+ var el = doc.createElement("div");
+ el.setAttribute("class", "zu-theme-cfg"); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", name + " \u00b7 " + L("自定义配置", "Customize"));
+ el.innerHTML = zuThemeConfigHtml(L, name);
+ el.addEventListener("click", cfgClick); el.addEventListener("keydown", cfgKey); el.addEventListener("focusout", cfgFocusOut);
+ doc.body.appendChild(el); cfg = el;
+ slotOn = true; try { session.openSettings(el.querySelector("[data-theme-settings-slot]")); } catch (e) { }
+ sync(); var close = el.querySelector("[data-theme-config-close]"); if (close) close.focus();
+ }
+ function cfgClose() {
+ if (!cfg) return; var el = cfg, back = cfgFocus; cfg = null; cfgFocus = null;
+ if (slotOn) dropSlot();
+ try { if (el.parentNode) el.parentNode.removeChild(el); else if (el.remove) el.remove(); } catch (e) { }
+ if (back && back.focus) back.focus();
+ }
+ function cfgClick(event) {
+ var t = event && event.target; if (!cfg || !t) return;
+ if (t.closest && t.closest("[data-theme-config-close]")) { cfgClose(); return; }
+ if (t === cfg) { cfgClose(); return; }    
+ if (t.closest && t.closest("[data-theme-config-rebase]")) { if (draft) draft.rebase(); sync(); }
+ }
+  
+ function cfgFocusables() { return Array.prototype.filter.call(cfg.querySelectorAll("button,input,select,textarea,a[href]"), function (n) { return !n.disabled && !n.hidden; }); }
+ function cfgKey(event) {
+ if (!cfg || !event) return;
+ if (event.key === "Escape") { if (event.preventDefault) event.preventDefault(); if (event.stopPropagation) event.stopPropagation(); cfgClose(); return; }
+ if (event.key !== "Tab") return;
+ var all = cfgFocusables();
+ if (!all.length) { if (event.preventDefault) event.preventDefault(); return; }
+ var first = all[0], last = all[all.length - 1], active = (cfg.ownerDocument && cfg.ownerDocument.activeElement) || null, inside = !!(active && cfg.contains && cfg.contains(active));
+ if ((event.shiftKey && (active === first || !inside)) || (!event.shiftKey && (active === last || !inside))) { if (event.preventDefault) event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+ }
+ 
+
+ function cfgFocusOut(event) {
+ if (!cfg || !event) return; var to = event.relatedTarget; if (to && cfg.contains(to)) return;
+ var all = cfgFocusables(); ((event.shiftKey ? all[all.length - 1] : all[0]) || cfg).focus();
+ }
 function sync() { if (!opened) return;     var s = sd();
  
 
- var doc = verified(); if (armed && armed.stage === "switching" && doc && doc.activeThemeId !== armed.id && !armed.req) { armed.req = true; armedList(armed); } var master = q("[data-theme-master]"); if (master) { var busy = anyBusy(); master.checked = !!(s && s.open && doc && doc.activeThemeId !== "builtin.native"); master.disabled = blocked() || busy || (!master.checked && hostBlocked()); master.setAttribute("aria-busy", busy ? "true" : "false"); } ids().forEach(syncCard); syncCard("builtin.native"); var rebase = q('[data-theme-action="rebase"]'); if (rebase) rebase.hidden = !(s && s.open && s.conflict); var status = q("[data-theme-status]"); if (status) { var loadError = !usable() && loadErr(); status.textContent = !usable() ? (fatal(loadError) ? "" : L("主题配置不可用或仍在加载。", "Theme configuration is unavailable or loading.")) : s.pending ? L("正在保存…", "Saving…") : s.conflict ? L("其他窗口已更改配置。合并时同一项以你的修改为准，确认后再应用；取消可读取最新配置。", "Another window changed settings. Your edits win on overlapping fields. Review before applying, or cancel to reload.") : s.error ? L("保存失败，请重试。", "Save failed; try again.") : s.dirty ? L("有未保存的更改。", "Unsaved changes.") : note ? note[1] : L("配置已同步。", "Configuration is synchronized."); } var slot = q("[data-theme-settings-slot]"); if (slot) { var want = !!(opened && session && doc && doc.activeThemeId && doc.activeThemeId !== "builtin.native"); slot.hidden = !want; if (want && !slotOn) { slotOn = true; try { session.openSettings(slot); } catch (e) { } } else if (!want) dropSlot(); } } function menuItems(list) { return Array.prototype.filter.call(list.querySelectorAll("[data-theme-menu-item]"), function (it) { return !it.hidden; }); } function closeMenus() { var was = false; root.querySelectorAll("[data-theme-menu-list]").forEach(function (list) { if (!list.hidden) was = true; list.hidden = true; }); root.querySelectorAll("[data-theme-menu]").forEach(function (button) { button.setAttribute("aria-expanded", "false"); }); return was; } function applyNative(done) { var doc = verified(); if (doc && doc.activeThemeId && doc.activeThemeId !== "builtin.native") { var victims = []; progress.forEach(function (op) { if (op.themeId === doc.activeThemeId && rank(op.stage) === 1 && op.cancellable !== false) victims.push(op.operationId); }); victims.forEach(function (operationId) { request("theme-cancel", { operationId: operationId }, function () { }); }); } armed = null; applyCandidate("builtin.native", done); } function masterChange(checked) { if (!checked) { applyNative(); return; } if (hostBlocked()) { sync(); return; } var target = null, list = ids(), i; for (i = 0; i < list.length; i++) if (installed(list[i])) { target = list[i]; break; } if (!target && list.length) target = list[0]; if (!target) return;   
+ var doc = verified(); if (armed && armed.stage === "switching" && doc && doc.activeThemeId !== armed.id && !armed.req) { armed.req = true; armedList(armed); } var master = q("[data-theme-master]"); if (master) { var busy = anyBusy(); master.checked = !!(s && s.open && doc && doc.activeThemeId !== "builtin.native"); master.disabled = blocked() || busy || (!master.checked && hostBlocked()); master.setAttribute("aria-busy", busy ? "true" : "false"); } ids().forEach(syncCard); syncCard("builtin.native"); var rebase = q('[data-theme-action="rebase"]'); if (rebase) rebase.hidden = !(s && s.open && s.conflict); var status = q("[data-theme-status]"), statusText = ""; if (status || cfg) { var loadError = !usable() && loadErr(); statusText = !usable() ? (fatal(loadError) ? "" : L("主题配置不可用或仍在加载。", "Theme configuration is unavailable or loading.")) : s.pending ? L("正在保存…", "Saving…") : s.conflict ? L("其他窗口已更改配置。合并时同一项以你的修改为准，确认后再应用；取消可读取最新配置。", "Another window changed settings. Your edits win on overlapping fields. Review before applying, or cancel to reload.") : s.error ? L("保存失败，请重试。", "Save failed; try again.") : s.dirty ? L("有未保存的更改。", "Unsaved changes.") : note ? note[1] : L("配置已同步。", "Configuration is synchronized.");
+ if (status) status.textContent = statusText; }
+  
+ var want = !!(opened && session && doc && doc.activeThemeId && doc.activeThemeId !== "builtin.native"); if (cfg && !want) cfgClose(); if (cfg) { var cs = cfg.querySelector("[data-theme-config-status]"), cr = cfg.querySelector("[data-theme-config-rebase]"); if (cs) cs.textContent = statusText; if (cr) cr.hidden = !(s && s.open && s.conflict); } } function menuItems(list) { return Array.prototype.filter.call(list.querySelectorAll("[data-theme-menu-item]"), function (it) { return !it.hidden; }); } function closeMenus() { var was = false; root.querySelectorAll("[data-theme-menu-list]").forEach(function (list) { if (!list.hidden) was = true; list.hidden = true; }); root.querySelectorAll("[data-theme-menu]").forEach(function (button) { button.setAttribute("aria-expanded", "false"); }); return was; } function applyNative(done) { var doc = verified();
+  
+ var victims = []; progress.forEach(function (op) { if (rank(op.stage) === 1 && op.cancellable !== false) victims.push(op.operationId); }); victims.forEach(function (operationId) { request("theme-cancel", { operationId: operationId }, function () { }); });
+ if (doc && doc.activeThemeId && doc.activeThemeId !== "builtin.native") {
+ 
+
+ if (inflight[doc.activeThemeId] === true) request("theme-cancel", { themeId: doc.activeThemeId }, function () { }); } armed = null; applyCandidate("builtin.native", done); }
+ function masterChange(checked) { if (!checked) { applyNative(); return; } if (hostBlocked() || !listing) { sync(); return; }     var target = null, list = ids(), i; for (i = 0; i < list.length; i++) if (installed(list[i])) { target = list[i]; break; } if (!target && list.length) target = list[0]; if (!target) return;   
  prepare(target, "apply"); } function menuItem(id, action) {
- if (action === "check") { check(id); return; } if (action === "update") { prepare(id, "update"); return; } if (action === "redownload") { prepare(id, "redownload"); return; } if (action === "version") { versionView = versionView === id ? null : id; sync(); return; } if (action !== "remove") return; var doc = verified(); if (!doc) return; if (!armed || armed.id !== id) { armed = { id: id, stage: "switching", was: doc.activeThemeId === id }; if (armed.was && applyCandidate("builtin.native") === false) armed = null;    
+ if (action === "check") { check(id); return; } if (action === "update") { prepare(id, "update"); return; } if (action === "redownload") { prepare(id, "redownload"); return; } if (action !== "remove") return; var doc = verified(); if (!doc) return; if (!armed || armed.id !== id) { armed = { id: id, stage: "switching", was: doc.activeThemeId === id }; if (armed.was && applyCandidate("builtin.native") === false) armed = null;    
  sync(); return; } if (armed.stage === "switching") return;
- armed = null; versionView = null; request("theme-remove", { protocol: 1, themeId: id, expectedRevision: doc.revision }, function (result) { bad(id, result); sync(); relist(); }); } function errorRetry(id) { var doc = verified(), failure = errors.get(id), loadError = loadErr(), view = failure ? errorView(failure.error) : faultOf(id, doc); if (!view && fatal(loadError)) view = errorView(loadError); if (!view) return; if (view.action === "update") { if (navigate) navigate("update"); return; }
- if (view.action === "rollback" || view.action === "native") { if (view.action === "native" || !doc) { if (doc) applyNative(); return; } request("theme-rollback", { protocol: 1, expectedRevision: doc.revision }, function (result) { bad(id, result); sync(); }); return; } if (view.action === "reset") { request("theme-reset-config", { confirmed: true }, function (result) { if (result && result.ok) errors.delete(id); sync(); relist(); }); return; } if (view.action === "refresh") { if (draft) { draft.close(); draft.begin(); } relist(); sync(); return; } var intent = view.intent || (failure && failure.intent) || "apply"; if (!doc) { errors.delete(id); client.start(); sync(); return; }     if (intent === "check") check(id); else prepare(id, intent); } function click(event) {     var target = event.target && event.target.closest ? event.target.closest("[data-theme-apply],[data-theme-menu],[data-theme-menu-item],[data-theme-error-retry],[data-theme-action]") : null; if (!target || !root.contains(target) || target.disabled) return; closeMenus(); var applyId = ga(target, "apply"); if (applyId) { if (applyId === "builtin.native") { applyNative(); return; } if (hostBlocked()) return; var doc = verified(); if (doc && doc.activeThemeId === applyId) return;
+ armed = null; request("theme-remove", { protocol: 1, themeId: id, expectedRevision: doc.revision }, function (result) { bad(id, result); sync(); relist(); }); } function errorRetry(id) { var doc = verified(), failure = failureOf(id), loadError = loadErr(), view = failure ? errorView(failure.error) : faultOf(id, doc); if (!view && fatal(loadError)) view = errorView(loadError); if (!view || view.action === "none") return; if (view.action === "update") { if (navigate) navigate("update"); return; }
+ if (view.action === "rollback" || view.action === "native") { if (view.action === "native" || !doc) { if (doc) applyNative(); return; } request("theme-rollback", { protocol: 1, expectedRevision: doc.revision }, function (result) { bad(id, result); sync(); }); return; } if (view.action === "reset") { request("theme-reset-config", { confirmed: true }, function (result) { if (result && result.ok) errors.delete(id); sync(); relist(); }); return; } if (view.action === "refresh") { if (draft) { draft.close(); draft.begin(); } relist(); sync(); return; } var intent = view.intent || (failure && failure.intent) || "apply"; if (!doc) { errors.delete(id); client.start(); sync(); return; }     if (intent === "check") check(id); else prepare(id, intent); } function click(event) {     var target = event.target && event.target.closest ? event.target.closest("[data-theme-apply],[data-theme-config],[data-theme-cancel],[data-theme-menu],[data-theme-menu-item],[data-theme-error-retry],[data-theme-action]") : null; if (!target || !root.contains(target) || target.disabled) return; closeMenus(); var cancelId = ga(target, "cancel"); if (cancelId) { var co = runningOp(cancelId); if (co && co.cancellable !== false && co.operationId) request("theme-cancel", { operationId: co.operationId }, function () { }); return; } var applyId = ga(target, "apply"); if (applyId) { if (applyId === "builtin.native") { applyNative(); return; } if (hostBlocked()) return; var doc = verified(); if (doc && doc.activeThemeId === applyId) return;
  
 
 
- prepare(applyId, "apply"); return; } var menuId = ga(target, "menu"); if (menuId) { var list = q(f('menu-list', menuId)); if (list) { var expand = list.hidden, first = menuItems(list)[0]; closeMenus(); list.hidden = !expand; target.setAttribute("aria-expanded", expand ? "true" : "false"); if (expand && first) first.focus(); } return; } var item = ga(target, "menu-item"); if (item) { menuItem(ga(target.closest("[data-theme-card]"), "card"), item); return; } if (target.hasAttribute("data-theme-error-retry")) { var card = target.closest("[data-theme-card]"); errorRetry(card ? ga(card, "card") : (ids()[0] || "builtin.native")); return; } if (ga(target, "action") === "rebase") { if (draft) draft.rebase(); sync(); } } function change(event) { var target = event.target; if (!target || target.disabled || !root.contains(target)) return; if (target.hasAttribute && target.hasAttribute("data-theme-master")) masterChange(target.checked === true); } function keydown(event) { var target = event.target, card = target && target.closest ? target.closest("[data-theme-card]") : null, btn = card && card.querySelector("[data-theme-menu]"); if (event.key === "Escape") {
+ prepare(applyId, "apply"); return; } var configId = ga(target, "config"); if (configId) { cfgFocus = target; cfgOpen(configId); return; } var menuId = ga(target, "menu"); if (menuId) { var list = q(f('menu-list', menuId)); if (list) { var expand = list.hidden, first = menuItems(list)[0]; closeMenus(); list.hidden = !expand; target.setAttribute("aria-expanded", expand ? "true" : "false"); if (expand && first) first.focus(); } return; } var item = ga(target, "menu-item"); if (item) { var cardOf = target.closest("[data-theme-card]"), menuBtnOf = cardOf && cardOf.querySelector("[data-theme-menu]"); if (menuBtnOf && menuBtnOf.focus) menuBtnOf.focus();     menuItem(ga(cardOf, "card"), item); return; } if (target.hasAttribute("data-theme-error-retry")) { var card = target.closest("[data-theme-card]"); errorRetry(card ? ga(card, "card") : (ids()[0] || "builtin.native")); return; } if (ga(target, "action") === "rebase") { if (draft) draft.rebase(); sync(); } } function change(event) { var target = event.target; if (!target || target.disabled || !root.contains(target)) return; if (target.hasAttribute && target.hasAttribute("data-theme-master")) masterChange(target.checked === true); } function keydown(event) { var target = event.target, card = target && target.closest ? target.closest("[data-theme-card]") : null, btn = card && card.querySelector("[data-theme-menu]"); if (event.key === "Escape") {
    
 
 
 
    if (closeMenus() && event.stopPropagation) { if (btn && target.closest("[data-theme-menu],[data-theme-menu-list]")) btn.focus(); if (event.preventDefault) event.preventDefault(); event.stopPropagation(); } return; }
    if (event.key === "Tab") { if (btn && btn.getAttribute("aria-expanded") === "true") { closeMenus(); btn.focus(); if (event.preventDefault && !ga(target, "menu-item")) event.preventDefault(); } return; }
-   if (!target || !target.getAttribute || !ga(target, "menu-item")) return; var list = target.closest("[data-theme-menu-list]"); if (!list || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return; var items = menuItems(list), index = items.indexOf(target); if (index < 0) return; event.preventDefault(); var next = items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]; if (next && next.focus) next.focus(); } function bind() { root.addEventListener("click", click); root.addEventListener("change", change); root.addEventListener("keydown", keydown); } function unbind() { root.removeEventListener("click", click); root.removeEventListener("change", change); root.removeEventListener("keydown", keydown); } function open() { if (opened) return false; opened = true; bind(); if (session && session.watch) session.watch(sync); draft = zuThemeCreateDraft({ client: client, onChange: function () { sync(); } }); unsubs.push(client.subscribe(function () { sync(); })); unsubs.push(client.onEvent(function (evt) { if (evt.type !== "progress") return; progress.set(evt.operationId, evt); if (evt.stage === "failed" && evt.themeId) errors.set(evt.themeId, { error: evt.error || "unavailable", intent: evt.intent });     if (evt.stage === "done" || evt.stage === "cancelled") { if (evt.themeId) { errors.delete(evt.themeId); delete inflight[evt.themeId]; } relist(); } sync(); })); if (!draft.begin()) { try { waiting = client.subscribe(function () { if (opened && draft && !draft.state().open && snap() && draft.begin() && waiting) { var stop = waiting; waiting = null; stop(); } sync(); }); unsubs.push(waiting); } catch (e) { } if (!(snap() && draft.begin())) { setTimeout(function () { if (opened && draft && !draft.state().open) { try { draft.begin(); } catch (e) { } sync(); } }, 3000); } } relist(); sync(); return true; } function close() { if (!opened) return; opened = false; if (session && session.watch) session.watch(null); if (slotOn && session) dropSlot(); unsubs.forEach(function (u) { try { u(); } catch (e) { } }); unsubs = []; if (waiting) { try { waiting(); } catch (e) { } waiting = null; } if (draft) draft.close(); draft = null; progress = new Map(); errors = new Map(); inflight = {}; versionView = null; armed = null; note = null; if (poll !== null) clearTimeout(poll); poll = null; unbind(); } function rebind(nextRoot) { if (!opened || !nextRoot || typeof nextRoot.addEventListener !== "function") return false; unbind(); root = nextRoot; bind(); sync(); return true; } return { open: open, close: close, rebind: rebind, sync: sync, refresh: sync }; }
+   if (!target || !target.getAttribute || !ga(target, "menu-item")) return; var list = target.closest("[data-theme-menu-list]"); if (!list || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return; var items = menuItems(list), index = items.indexOf(target); if (index < 0) return; event.preventDefault(); var next = items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]; if (next && next.focus) next.focus(); } function bind() { root.addEventListener("click", click); root.addEventListener("change", change); root.addEventListener("keydown", keydown); } function unbind() { root.removeEventListener("click", click); root.removeEventListener("change", change); root.removeEventListener("keydown", keydown); } function open() { if (opened) return false; opened = true; bind(); if (session && session.watch) session.watch(sync); draft = zuThemeCreateDraft({ client: client, onChange: function () { sync(); } }); unsubs.push(client.subscribe(function () { sync(); })); if (typeof client.onRefresh === "function") unsubs.push(client.onRefresh(function () { if (opened) relist(); }));     unsubs.push(client.onEvent(function (evt) { if (evt.type !== "progress") return; progress.set(evt.operationId, evt); opSeq.set(evt.operationId, ++evtSeq); if (evt.stage === "failed" && evt.themeId) { errors.set(evt.themeId, { error: evt.error || "unavailable", intent: evt.intent }); zuThemeAdopt(adopted, evt.operationId); }         if (evt.stage === "done" || evt.stage === "cancelled") { if (evt.themeId) { errors.delete(evt.themeId); delete inflight[evt.themeId]; }
+   
+
+    
+   if (evt.stage === "done" && evt.intent === "redownload" && evt.themeId) note = [evt.themeId, evt.detail && evt.detail.repaired ? L("已修复 " + evt.detail.repaired + " 项资源。", "Repaired " + evt.detail.repaired + " item(s).") : L("未发现损坏。", "No damage found.")];
+   else if (evt.stage === "done" && evt.detail && evt.detail.same && evt.themeId) { if (checks[evt.themeId]) checks[evt.themeId].latest = null; note = [evt.themeId, L("已是最新版本。", "You are up to date.")]; }
+   relist(); } sync(); })); if (!draft.begin()) { try { waiting = client.subscribe(function () { if (opened && draft && !draft.state().open && snap() && draft.begin() && waiting) { var stop = waiting; waiting = null; stop(); } sync(); }); unsubs.push(waiting); } catch (e) { } if (!(snap() && draft.begin())) { setTimeout(function () { if (opened && draft && !draft.state().open) { try { draft.begin(); } catch (e) { } sync(); } }, 3000); } } relist(); sync(); return true; } function close() { if (!opened) return; cfgClose(); opened = false; if (session && session.watch) session.watch(null); if (slotOn && session) dropSlot(); unsubs.forEach(function (u) { try { u(); } catch (e) { } }); unsubs = []; if (waiting) { try { waiting(); } catch (e) { } waiting = null; } if (draft) draft.close(); draft = null; progress = new Map(); errors = new Map(); inflight = {}; armed = null; note = null; if (poll !== null) clearTimeout(poll); poll = null; listFloor = listGen; listFails = 0; opSeq = new Map(); unbind(); } function rebind(nextRoot) { if (!opened || !nextRoot || typeof nextRoot.addEventListener !== "function") return false; unbind(); root = nextRoot; bind(); sync(); return true; } return { open: open, close: close, rebind: rebind, sync: sync, refresh: sync }; }
 
 
 
@@ -60763,29 +63233,60 @@ function sync() { if (!opened) return;     var s = sd();
 function zuThemeValidCandidate(candidate) {
   
  return !!zuThemePlainObject(candidate) && typeof candidate.activeThemeId === "string" && candidate.activeThemeId !== "" && zuThemeQuality(candidate.runtime) && zuThemeSettingsOk(candidate.settings); } function zuThemeCreateClient(opts) { var target = opts.target, request = opts.request, forget = opts.forget; var lang = opts.lang === "en" ? "en" : "zh", tokens = zuThemeTokensPayload(); var on = typeof opts.setTimeout === "function" ? opts.setTimeout : null, off = typeof opts.clearTimeout === "function" ? opts.clearTimeout : null; function listen(list, fn) { if (disposed || typeof fn !== "function") return function () { }; list.push(fn); return function () { var i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); }; } function fire(list, arg) { list.slice().forEach(function (fn) { try { fn(arg); } catch (e) { } }); }
- var cur = null, fp = null, loadError = null, disposed = false, started = false, inflight = [], subs = [], evtSubs = [], retryTimer = null, retries = 0; function available() { try { return typeof opts.isAvailable === "function" && opts.isAvailable() === true; } catch (e) { return false; } } function snapshot() { return cur ? zuThemeClone(cur) : null; } function accept(doc) { if (disposed) return "invalid"; if (retryTimer !== null) { (off || clearTimeout)(retryTimer); retryTimer = null; } if (!zuThemeValidDoc(doc)) return "invalid"; var copy, key; try { copy = zuThemeClone(doc); key = JSON.stringify(zuThemeCanonical(copy)); } catch (e) { return "invalid"; } if (cur && copy.revision < cur.revision) return "stale"; if (cur && copy.revision === cur.revision && key !== fp) return "invalid"; if (cur && copy.revision === cur.revision) return "accepted";
+ var cur = null, fp = null, loadError = null, disposed = false, started = false, inflight = [], subs = [], evtSubs = [], refSubs = [], retryTimer = null, retries = 0; function available() { try { return typeof opts.isAvailable === "function" && opts.isAvailable() === true; } catch (e) { return false; } } function snapshot() { return cur ? zuThemeClone(cur) : null; } function accept(doc) { if (disposed) return "invalid"; if (retryTimer !== null) { (off || clearTimeout)(retryTimer); retryTimer = null; } if (!zuThemeValidDoc(doc)) return "invalid"; var copy, key; try { copy = zuThemeClone(doc); key = JSON.stringify(zuThemeCanonical(copy)); } catch (e) { return "invalid"; } if (cur && copy.revision < cur.revision) return "stale"; if (cur && copy.revision === cur.revision && key !== fp) return "invalid"; if (cur && copy.revision === cur.revision) return "accepted";
   
  var first = cur === null; cur = copy; fp = key; loadError = null; fire(subs, snapshot()); if (first && typeof zuThemeNotifyCapability === "function") zuThemeNotifyCapability(); return "accepted"; } function send(action, payload, done) { if (disposed || !started || !available()) { if (done) done(UNAVAIL); return; } var entry = { id: "", settled: false }; inflight.push(entry);
  
 
  var dog = on ? on(function () { if (entry.settled) return; entry.settled = true; var i = inflight.indexOf(entry); if (i >= 0) inflight.splice(i, 1); if (done) done({ ok: false, error: "receipt_timeout" }); }, 60000) : null; try { entry.id = request(action, payload, function (result) { if (entry.settled) return; entry.settled = true; if (dog !== null && off) { try { off(dog); } catch (e) { } } var i = inflight.indexOf(entry); if (i >= 0) inflight.splice(i, 1); if (disposed) return; if (!available()) { if (done) done(UNAVAIL); retry(); return; }
   
- if (result && result.snapshot !== undefined && (result.ok || result.error === "revision_conflict")) { var verdict = accept(result.snapshot); if (verdict === "invalid") { if (done) done({ ok: false, error: "corrupt_config" }); return; } if (verdict === "stale") result = Object.assign({}, result, { snapshot: snapshot() }); } if (done) done(result || UNAVAIL); }); if (!entry.id && !entry.settled) { entry.settled = true; inflight.splice(inflight.indexOf(entry), 1); if (done) done(UNAVAIL); } } catch (e) { entry.settled = true; inflight.splice(inflight.indexOf(entry), 1); if (done) done(UNAVAIL); } } function receive(doc) { if (available()) accept(doc); } function retry() {
+ if (result && result.snapshot !== undefined && (result.ok || result.error === "revision_conflict")) { var verdict = accept(result.snapshot); if (verdict === "invalid") { if (done) done({ ok: false, error: "corrupt_config" }); return; } if (verdict === "stale") result = Object.assign({}, result, { snapshot: snapshot() }); } if (done) done(result || UNAVAIL); }); if (!entry.id && !entry.settled) { entry.settled = true; inflight.splice(inflight.indexOf(entry), 1); if (done) done(UNAVAIL); } } catch (e) { entry.settled = true; inflight.splice(inflight.indexOf(entry), 1); if (done) done(UNAVAIL); } }  
+ function receive(doc) { if (doc && doc.__devBounce === 1) { try { if (typeof target.__zusageThemeDevBounce === "function") target.__zusageThemeDevBounce(); } catch (e) { } return; } if (!available()) return; var before = cur && cur.revision; accept(doc); if (cur && before !== null && cur.revision === before) fire(refSubs, snapshot()); } function retry() {
   
  if (retryTimer === null && on && !disposed && !cur && retries < 20) { retries++; retryTimer = on(function () { retryTimer = null; if (!disposed && !cur) start(); }, 1200); } } function handleEvent(evt) {
   
- if (disposed || !available() || !evt || typeof evt !== "object" || Array.isArray(evt) || (evt.type !== "progress" && evt.type !== "trial") || typeof evt.operationId !== "string" || !evt.operationId) return; fire(evtSubs, evt); } function start(done) { if (disposed) { if (done) done(UNAVAIL); return; } if (!available()) { if (done) done(UNAVAIL); retry(); return; } if (!started) { started = true; target.__zusageThemeSnapshot = receive; target.__zusageThemeEvent = handleEvent; } send("theme-get", { protocol: 1 }, function (result) { if (!disposed && !cur && !result.ok) { loadError = result.error || "unavailable"; fire(subs, null); retry(); } if (done) done(result); }); } function apply(expectedRevision, candidate, done) { if (!zuThemeValidCandidate(candidate)) { if (done) done({ ok: false, error: "invalid_config" }); return; } send("theme-apply", { protocol: 1, expectedRevision: expectedRevision, candidate: candidate }, done); }  function dispose() { if (disposed) return; disposed = true; if (retryTimer !== null) { (off || clearTimeout)(retryTimer); retryTimer = null; } if (target.__zusageThemeSnapshot === receive) delete target.__zusageThemeSnapshot; if (target.__zusageThemeEvent === handleEvent) delete target.__zusageThemeEvent; inflight.forEach(function (entry) { entry.settled = true; try { if (entry.id && typeof forget === "function") forget(entry.id); } catch (e) { } }); inflight = []; subs = []; evtSubs = []; cur = null; fp = null; } var pinned = new WeakMap(); function stats(action, batch, done) { if (action === "add" && batch.seq === 1 && !pinned.has(batch)) {
+ if (disposed || !available() || !evt || typeof evt !== "object" || Array.isArray(evt) || (evt.type !== "progress" && evt.type !== "trial") || typeof evt.operationId !== "string" || !evt.operationId) return; fire(evtSubs, evt); } function start(done) { if (disposed) { if (done) done(UNAVAIL); return; } if (!available()) { if (done) done(UNAVAIL); retry(); return; } if (!started) { started = true; target.__zusageThemeSnapshot = receive; target.__zusageThemeEvent = handleEvent; } send("theme-get", { protocol: 1 }, function (result) { if (!disposed && !cur && !result.ok) { loadError = result.error || "unavailable"; fire(subs, null); retry(); } if (done) done(result); }); } function apply(expectedRevision, candidate, done) { if (!zuThemeValidCandidate(candidate)) { if (done) done({ ok: false, error: "invalid_config" }); return; } send("theme-apply", { protocol: 1, expectedRevision: expectedRevision, candidate: candidate }, done); }  function dispose() { if (disposed) return; disposed = true; if (retryTimer !== null) { (off || clearTimeout)(retryTimer); retryTimer = null; } if (target.__zusageThemeSnapshot === receive) delete target.__zusageThemeSnapshot; if (target.__zusageThemeEvent === handleEvent) delete target.__zusageThemeEvent; inflight.forEach(function (entry) { entry.settled = true; try { if (entry.id && typeof forget === "function") forget(entry.id); } catch (e) { } }); inflight = []; subs = []; evtSubs = []; refSubs = []; cur = null; fp = null; } var pinned = new WeakMap(); function stats(action, batch, done) { if (action === "add" && batch.seq === 1 && !pinned.has(batch)) {
   
  send("theme-stats-get", { protocol: 1 }, function (view) { if (!view.ok) { done(view); return; } pinned.set(batch, view.generation || 0); stats(action, batch, function (result) { if (result.error === "expired_source") pinned.delete(batch); done(result); }); }); } else if (action === "add") { var payload = pinned.has(batch) ? Object.assign({}, batch, { generation: pinned.get(batch) }) : batch; send("theme-stats-add", { protocol: 1, batch: payload }, function (result) {
   
  if (result && result.error === "expired_source") pinned.delete(batch); done(result); }); } else if (action === "get") send("theme-stats-get", { protocol: 1 }, done); else if (action === "clear" && batch === true) send("theme-stats-clear", { protocol: 1, confirmed: true }, done); else done({ ok: false, error: "invalid_request" }); } return { start: start, dispose: dispose, request: send, apply: apply, stats: stats, snapshot: snapshot, loadError: () => loadError, lang: () => lang, tokens: () => JSON.parse(JSON.stringify(tokens)),
- subscribe: (fn) => listen(subs, fn), onEvent: (fn) => listen(evtSubs, fn) }; } var zuThemeClient = null, zuThemeSession = null; function zuThemeNotifyCapability() { try { if (typeof instances !== "undefined" && Array.isArray(instances)) instances.forEach(function (instance) { if (instance && typeof instance.themeCapabilityChanged === "function") instance.themeCapabilityChanged(); }); } catch (e) { } } function zuThemeStop() {
+ subscribe: (fn) => listen(subs, fn), onEvent: (fn) => listen(evtSubs, fn), onRefresh: (fn) => listen(refSubs, fn) }; } 
+
+
+
+
+
+ 
+
+
+ function zuThemeAutoSync(client) { client.request("theme-sync", {}, function (r) { if (!r || !r.ok || r.skipped || !Array.isArray(r.themes)) return; var chain = [], i, t;
+ for (i = 0; i < r.themes.length; i++) { t = r.themes[i]; if (!t || typeof t.themeId !== "string" || !t.latest) continue;
+ chain.push(function (id) { return function (next) { var s = client.snapshot(); if (!s) return next(); var active = !!(s.lock && s.lock.themeId === id);    
+ var req = active ? { protocol: 1, themeId: id, intent: "update", expectedRevision: s.revision, lang: client.lang(), tokens: client.tokens() } : { protocol: 1, themeId: id, expectedRevision: s.revision };
+ var early = Object.create(null), off0 = client.onEvent(function (evt) { if (evt && typeof evt.operationId === "string" && (evt.stage === "done" || evt.stage === "failed" || evt.stage === "cancelled")) early[evt.operationId] = true; });
+ var hasWin = typeof window !== "undefined" && typeof window.setTimeout === "function" && typeof window.clearTimeout === "function";
+ client.request(active ? "theme-prepare" : "theme-prefetch", req, function (reply) {
+   if (off0) { try { off0(); } catch (e) { } off0 = null; }
+   
+
+   if (!reply || !reply.ok || typeof reply.operationId !== "string" || !reply.operationId) return next();
+   var opId = reply.operationId, moved = false, off = null, timer = null, check = null;
+   var go = function () { if (moved) return; moved = true; if (off) { try { off(); } catch (e) { } } if (hasWin) { if (timer !== null) window.clearTimeout(timer); if (check !== null) window.clearTimeout(check); } next(); };
+   if (early[opId]) return go();
+   off = client.onEvent(function (evt) { if (evt && evt.operationId === opId && (evt.stage === "done" || evt.stage === "failed" || evt.stage === "cancelled")) go(); });
+   if (hasWin) {
+    
+   check = window.setTimeout(function () { client.request("theme-list", {}, function (lst) { if (!moved && lst && lst.ok && Array.isArray(lst.operations) && !lst.operations.some(function (o) { return o && o.operationId === opId && o.stage !== "done" && o.stage !== "failed" && o.stage !== "cancelled"; })) go(); }); }, 15000);
+   timer = window.setTimeout(go, 120000);
+   }
+ }); }; }(t.themeId)); }
+ var step = function () { if (chain.length) chain.shift()(step); }; step(); }); } var zuThemeClient = null, zuThemeSession = null; function zuThemeNotifyCapability() { try { if (typeof instances !== "undefined" && Array.isArray(instances)) instances.forEach(function (instance) { if (instance && typeof instance.themeCapabilityChanged === "function") instance.themeCapabilityChanged(); }); } catch (e) { } } function zuThemeStop() {
  
 
  if (typeof zuThemeCenterStop === "function") { try { zuThemeCenterStop(); } catch (e) { } } if (zuThemeSession) { try { zuThemeSession.dispose(); } catch (error) { } zuThemeSession = null; } if (zuThemeClient) zuThemeClient.dispose(); zuThemeClient = null; try { if (window.__zusageThemeDiag) delete window.__zusageThemeDiag; } catch (e) { } zuThemeNotifyCapability(); } function zuThemeBoot() {
  
 
- if (typeof stale !== "function" || stale() || typeof mobileMode === "undefined" || mobileMode || typeof state === "undefined" || !state.pluginUpdate || !state.pluginUpdate.themeEngine || state.pluginUpdate.themeEngine.protocol !== 2) { zuThemeStop(); return; } if (zuThemeClient || typeof window === "undefined" || typeof pluginRequest !== "function") return; zuThemeClient = zuThemeCreateClient({ target: window, request: pluginRequest, forget: typeof forgetPluginRequest === "function" ? forgetPluginRequest : null, lang: state.lang === "en" ? "en" : "zh", setTimeout: function (fn, ms) { return typeof window.setTimeout === "function" ? window.setTimeout(fn, ms) : null; }, clearTimeout: function (id) { if (typeof window.clearTimeout === "function") window.clearTimeout(id); }, isAvailable: () => !stale() && !!(state.pluginUpdate && state.pluginUpdate.themeEngine && state.pluginUpdate.themeEngine.protocol === 2) }); zuThemeClient.start(); if (typeof zuThemeCreateSession === "function" && typeof document !== "undefined") { try { zuThemeSession = zuThemeCreateSession({ client: zuThemeClient, document: document, window: window, generation: MY_GEN }); } catch (error) { zuThemeSession = null; } } zuThemeNotifyCapability();
+ if (typeof stale !== "function" || stale() || typeof mobileMode === "undefined" || mobileMode || typeof state === "undefined" || !state.pluginUpdate || !state.pluginUpdate.themeEngine || state.pluginUpdate.themeEngine.protocol !== 2) { zuThemeStop(); return; } if (zuThemeClient || typeof window === "undefined" || typeof pluginRequest !== "function") return; zuThemeClient = zuThemeCreateClient({ target: window, request: pluginRequest, forget: typeof forgetPluginRequest === "function" ? forgetPluginRequest : null, lang: state.lang === "en" ? "en" : "zh", setTimeout: function (fn, ms) { return typeof window.setTimeout === "function" ? window.setTimeout(fn, ms) : null; }, clearTimeout: function (id) { if (typeof window.clearTimeout === "function") window.clearTimeout(id); }, isAvailable: () => !stale() && !!(state.pluginUpdate && state.pluginUpdate.themeEngine && state.pluginUpdate.themeEngine.protocol === 2) }); zuThemeClient.start(); var booted = false; zuThemeClient.subscribe(function (snap) { if (!snap || booted) return; booted = true; zuThemeAutoSync(zuThemeClient); }); if (typeof zuThemeCreateSession === "function" && typeof document !== "undefined") { try { zuThemeSession = zuThemeCreateSession({ client: zuThemeClient, document: document, window: window, generation: MY_GEN }); } catch (error) { zuThemeSession = null; } } zuThemeNotifyCapability();
   
  try { window.__zusageThemeDiag = function () { var out = { client: !!zuThemeClient, revision: null, loadError: null }; if (zuThemeClient) { var snap = zuThemeClient.snapshot(); out.revision = snap && snap.revision; out.loadError = zuThemeClient.loadError(); } if (zuThemeSession) out.status = zuThemeSession.status(); return out; }; } catch (e) { } }
  
@@ -60846,7 +63347,67 @@ function zuThemeExternalState(doc, win) { try { if (typeof doc.getElementById !=
 
 
 
- function zuThemeWorkActive(panes) { if (!Array.isArray(panes) || !panes.length) return true; try { return panes.some((pane) => !pane || typeof pane.themeBusy !== "function" || pane.themeBusy() !== false); } catch (error) { return true; } } function zuThemeHexId(v) { return typeof v === "string" && /^[0-9a-f]{32}$/.test(v); }   function zuThemeCreateSession(opts) { var client = opts.client, doc = opts.document, win = opts.window, generation = opts.generation; var on = typeof win.setTimeout === "function" ? function (fn, ms) { return win.setTimeout(fn, ms); } : opts.setTimeout || null; var off = typeof win.clearTimeout === "function" ? function (id) { win.clearTimeout(id); } : opts.clearTimeout || null; var dead = false, map = new Map(), liveId = null, lease = null, slotRetry = null, slotTries = 0; var lastFault = null, done = new Set(), edit = null, watcher = null, drops = { badEnvelope: 0, unknownType: 0, badPayload: 0, postFailed: 0 }; var panelOpen = false, slotEl = null, envBusy = false, envTimer = null, unsubs = [], lastStats = null; function current() { if (dead) return false; try { if (typeof MY_GEN === "number" && generation !== MY_GEN) return false; if (typeof stale === "function" && stale()) return false; if (typeof mobileMode !== "undefined" && mobileMode) return false; } catch (e) { return false; } return true; } var copy = zuThemeClone, isObj = zuThemePlainObject; function settingsFor(id, snap) { var v = snap && snap.settings ? snap.settings[id] : null; return copy(isObj(v) ? v : {}); } function runtimeFor(snap) { return copy(snap && isObj(snap.runtime) ? snap.runtime : { quality: "adaptive" }); } function envState() { return { busy: envBusy, mobile: typeof mobileMode !== "undefined" && mobileMode === true, panelOpen: panelOpen }; } function post(r, type, payload) { if (dead || !r) return; try { win.postMessage(Object.assign({ __raxTheme: r.nonce, dir: "host", instance: r.id, type: type }, payload || {}), "*"); } catch (e) { drops.postFailed++; } }  
+
+
+
+ 
+
+
+ function zuThemeControlBusy(control) {
+   if (!control || typeof control !== "object") return true;
+    
+   var quiet = control.phase === "draft" || control.phase === "completedSuccess" || control.phase === "completedInterrupted" || control.phase === "error";
+   return !quiet || (Array.isArray(control.activeWorks) && control.activeWorks.length > 0);
+ }
+ function zuThemeWorkActive(panes) { if (!Array.isArray(panes) || !panes.length) return true; try { return panes.some((pane) => !pane || typeof pane.themeBusy !== "function" || pane.themeBusy() !== false); } catch (error) { return true; } } function zuThemeHexId(v) { return typeof v === "string" && /^[0-9a-f]{32}$/.test(v); }  
+ 
+
+
+
+ var ZU_THEME_AI_VER = "1.3.0", ZU_THEME_AI_TPS_MAX = 2000, ZU_THEME_AI_GAP_MS = 250, ZU_THEME_AI_TTL_MS = 3000, ZU_THEME_SEQ_MAX = 9007199254740990;
+ var ZU_THEME_EVENT_KINDS = ["success", "error", "retry", "inputPulse", "submitPulse"];
+ var ZU_THEME_EVENT_COOLDOWN = { success: 30000, error: 10000, inputPulse: 200 };
+ function zuThemeVerGe(v, min) { if (typeof v !== "string") return false; var a = v.split("."), b = String(min).split("."); if (a.length !== 3 || b.length !== 3) return false; for (var i = 0; i < 3; i++) { var x = /^\d+$/.test(a[i]) ? +a[i] : -1, y = +b[i]; if (x !== y) return x > y; } return true; }
+ function zuThemeAiRisk(pct) { return typeof pct === "number" && isFinite(pct) && pct >= 0 ? (pct >= 90 ? "critical" : pct >= 80 ? "warn" : "normal") : "unknown"; } function zuThemeCreateSession(opts) { var client = opts.client, doc = opts.document, win = opts.window, generation = opts.generation; var on = typeof win.setTimeout === "function" ? function (fn, ms) { return win.setTimeout(fn, ms); } : opts.setTimeout || null; var off = typeof win.clearTimeout === "function" ? function (id) { win.clearTimeout(id); } : opts.clearTimeout || null; var dead = false, map = new Map(), liveId = null, lease = null, slotRetry = null, slotTries = 0, loading = null;     var lastFault = null, done = new Set(), edit = null, watcher = null, drops = { badEnvelope: 0, unknownType: 0, badPayload: 0, postFailed: 0 }; var panelOpen = false, slotEl = null, envBusy = false, envTimer = null, unsubs = [], lastStats = null;
+ 
+
+ var aiTps = null, aiHint = null, aiCtx = "unknown", aiQuota = "unknown", aiJson = "";
+ var aiTimer = null, aiExpire = null, aiSentAt = -ZU_THEME_AI_GAP_MS, evSeq = 0, evLast = {};
+ var AI_TTL = typeof opts.aiTtlMs === "number" && isFinite(opts.aiTtlMs) && opts.aiTtlMs >= 1 ? opts.aiTtlMs : ZU_THEME_AI_TTL_MS;    
+ function nowMs() { try { return typeof opts.now === "function" ? opts.now() : Date.now(); } catch (e) { return Date.now(); } } function current() { if (dead) return false; try { if (typeof MY_GEN === "number" && generation !== MY_GEN) return false; if (typeof stale === "function" && stale()) return false; if (typeof mobileMode !== "undefined" && mobileMode) return false; } catch (e) { return false; } return true; } var copy = zuThemeClone, isObj = zuThemePlainObject; function settingsFor(id, snap) { var v = snap && snap.settings ? snap.settings[id] : null; return copy(isObj(v) ? v : {}); } function runtimeFor(snap) { return copy(snap && isObj(snap.runtime) ? snap.runtime : { quality: "adaptive" }); } function envState() { return { busy: envBusy, mobile: typeof mobileMode !== "undefined" && mobileMode === true, panelOpen: panelOpen }; }
+ 
+
+ function envStateFor(r) { var e = envState(); if (r && r.aiOk) e.ai = { version: 1, phase: !envBusy ? "idle" : aiHint || (aiTps !== null && aiTps > 0 ? "generating" : "unknown"), speedTps: aiTps, contextRisk: aiCtx, quotaRisk: aiQuota }; return e; }
+ function aiCompose() { return JSON.stringify([!envBusy ? "idle" : aiHint || (aiTps !== null && aiTps > 0 ? "generating" : "unknown"), aiTps, aiCtx, aiQuota]); }
+ 
+
+ function aiPace() { if (dead) return; var next = aiCompose(); if (next === aiJson) return; aiJson = next; if (!on) { broadcastEnv(); return; } if (aiTimer !== null) return; var wait = aiSentAt + ZU_THEME_AI_GAP_MS - nowMs(); if (wait <= 0) { aiSentAt = nowMs(); broadcastEnv(); return; } aiTimer = on(function () { aiTimer = null; if (dead) return; aiSentAt = nowMs(); broadcastEnv(); }, wait); }
+ 
+
+
+ function aiUpdate(sample) {
+   if (dead || !isObj(sample)) return;
+   var t = sample.tps;
+   if (typeof t === "number" && isFinite(t)) { aiTps = Math.max(0, Math.min(ZU_THEME_AI_TPS_MAX, t)); if (aiExpire !== null && off) { try { off(aiExpire); } catch (e) {} } if (on) aiExpire = on(function () { aiExpire = null; if (!dead && aiTps !== null) { aiTps = null; aiPace(); } }, AI_TTL); }
+   var h = sample.phase;
+   if (h === "thinking" || h === "generating" || h === "tool") aiHint = h;
+   var rc = zuThemeAiRisk(sample.contextPct); if (rc !== "unknown") aiCtx = rc;
+   var rq = zuThemeAiRisk(sample.quotaPct); if (rq !== "unknown") aiQuota = rq;
+   aiPace();
+ }
+ 
+
+
+ function themeEvent(kind) {
+   if (dead || ZU_THEME_EVENT_KINDS.indexOf(kind) < 0) return false;
+   var t = nowMs(), cd = ZU_THEME_EVENT_COOLDOWN[kind] || 0;
+   if (t - (evLast[kind] !== undefined ? evLast[kind] : -Infinity) < cd) return false;
+   if (evSeq >= ZU_THEME_SEQ_MAX) return false;
+   evSeq++;
+   evLast[kind] = t;
+   map.forEach(function (r) { if (r.aiOk) post(r, "event", { version: 1, generation: generation, seq: evSeq, kind: kind }); });
+   return true;
+ } function post(r, type, payload) { if (dead || !r) return; try { win.postMessage(Object.assign({ __raxTheme: r.nonce, dir: "host", instance: r.id, type: type }, payload || {}), "*"); } catch (e) { drops.postFailed++; } }  
 
 
  function createLayer(mode, themeId, id) { var layer = doc.createElement("div"); layer.className = "zu-theme-layer"; layer.setAttribute("data-zu-theme-layer", String(generation)); layer.setAttribute("data-zu-theme-instance", id); layer.setAttribute("data-theme-mode", mode); layer.setAttribute("data-theme-id", themeId); layer.setAttribute("hidden", ""); layer.style.cssText = "position:fixed;inset:0;z-index:30;pointer-events:none";
@@ -60858,12 +63419,30 @@ function zuThemeExternalState(doc, win) { try { if (typeof doc.getElementById !=
  function all() { var out = []; map.forEach(function (r) { out.push(r); }); return out; } function releaseSlot() { slotTries = 0; if (slotRetry !== null && off) { try { off(slotRetry); } catch (e) { } slotRetry = null; } if (lease && typeof zuThemeEnvRelease === "function") { try { zuThemeEnvRelease(lease); } catch (e) { } } lease = null; } function ensureSlot() { if (lease || typeof zuThemeEnvAcquire !== "function") return !!lease; var revoke = function (reason) { if (!lease) return; lease = null; eachLive(function (r) { post(r, "suspend", { reason: reason }); r.state = "suspended"; }); retrySlot(); }; try { lease = zuThemeEnvAcquire("theme", generation, revoke); } catch (e) { lease = null; } if (lease && lease.ok) { lease = lease.token; slotTries = 0; return true; } lease = null;     retrySlot(); return false; } function retrySlot() {
   
  if (slotRetry !== null || dead || !map.size || !on) return; slotTries++; slotRetry = on(function () { slotRetry = null; if (dead || lease || !map.size) return; if (ensureSlot()) eachLive(function (r) { if (r.state === "suspended") { r.state = "ready"; post(r, "resume", {}); } }); }, slotTries > 12 ? 5000 : 250); } function reveal(r) { if (r.layer && r.layer.hasAttribute && r.layer.hasAttribute("hidden")) { try { r.layer.removeAttribute("hidden"); } catch (e) { } } ensureSlot(); } function startInstance(spec) { if (!zuThemeHexId(spec.id) || !zuThemeHexId(spec.nonce)) { fail(spec.themeId, "init_failed"); return; } if (map.has(spec.id)) return; var snap = client.snapshot(); var r = { id: spec.id, nonce: spec.nonce, themeId: spec.themeId, lockDigest: spec.lockDigest || null, version: spec.version || null, mode: spec.mode, state: "loading", layer: null, firstFrame: false, operationId: spec.operationId || null, token: spec.token || null, base: snap && snap.lock ? snap.lock.digest : null, sentSettings: "", sentRuntime: "" }; map.set(r.id, r); lastFault = null; ping(); if (r.mode === "live") liveId = r.id;     var settings = r.mode === "trial" && isObj(spec.settings) ? copy(spec.settings) : settingsFor(r.themeId, snap); var runtime = r.mode === "trial" && isObj(spec.runtime) ? copy(spec.runtime) : runtimeFor(snap); r.sentSettings = JSON.stringify(settings); r.sentRuntime = JSON.stringify(runtime); r.layer = createLayer(r.mode, r.themeId, r.id); post(r, "hello", {});    
- post(r, "mount", { mode: r.mode, layer: r.id, settings: settings, runtime: runtime, env: envState(), generation: generation }); } function fail(themeId, code) { lastFault = { themeId: themeId, code: String(code || "unknown") }; eachLive(function (r) { destroy(r, "failed"); }); eachTrial(function (r) { destroy(r, "failed"); }); releaseSlot(); } function syncInstance(r, snap) { var settings = settingsFor(r.themeId, snap), runtime = runtimeFor(snap); if (JSON.stringify(settings) !== r.sentSettings || JSON.stringify(runtime) !== r.sentRuntime) { r.sentSettings = JSON.stringify(settings); r.sentRuntime = JSON.stringify(runtime); post(r, "settings", { settings: settings, runtime: runtime }); } } function promote(r) { r.mode = "live"; if (r.layer) r.layer.setAttribute("data-theme-mode", "live"); liveId = r.id; eachLive(function (other) { if (other !== r) destroy(other, "superseded"); }); eachTrial(function (other) { if (other !== r) destroy(other, "superseded"); }, r.operationId); pruneDone(); post(r, "promote", {}); reveal(r); if (panelOpen) sendUi(r); }     
+ post(r, "mount", { mode: r.mode, layer: r.id, settings: settings, runtime: runtime, env: envState(), generation: generation }); } function fail(themeId, code) { lastFault = { themeId: themeId, code: String(code || "unknown") }; eachLive(function (r) { destroy(r, "failed"); }); eachTrial(function (r) { destroy(r, "failed"); }); releaseSlot(); } function syncInstance(r, snap) { var settings = settingsFor(r.themeId, snap), runtime = runtimeFor(snap); if (JSON.stringify(settings) !== r.sentSettings || JSON.stringify(runtime) !== r.sentRuntime) { r.sentSettings = JSON.stringify(settings); r.sentRuntime = JSON.stringify(runtime); post(r, "settings", { settings: settings, runtime: runtime }); } } function promote(r) { edit = null;     r.mode = "live"; if (r.layer) r.layer.setAttribute("data-theme-mode", "live"); liveId = r.id; eachLive(function (other) { if (other !== r) destroy(other, "superseded"); }); eachTrial(function (other) { if (other !== r) destroy(other, "superseded"); }, r.operationId); pruneDone(); post(r, "promote", {}); reveal(r); if (panelOpen) sendUi(r); }     
 
- function pruneDone() { var victims = []; map.forEach(function (r) { if (r.mode === "trial" && r.operationId && done.has(r.operationId)) victims.push(r); }); victims.forEach(function (r) { destroy(r, "not_promoted"); }); } function applySnapshot() { if (dead || !current()) return; var snap = client.snapshot(); if (!zuThemeValidDoc(snap)) { stopAll("config_unavailable"); return; } var id = snap.activeThemeId; if (id !== "builtin.native" && typeof id !== "string") { stopAll("config_unavailable"); return; }
+ function pruneDone() { var victims = []; map.forEach(function (r) { if (r.mode === "trial" && r.operationId && done.has(r.operationId)) victims.push(r); }); victims.forEach(function (r) { destroy(r, "not_promoted"); if (r.operationId) done.delete(r.operationId);     }); } function applySnapshot() { if (dead || !current()) return; var snap = client.snapshot(); if (!zuThemeValidDoc(snap)) { stopAll("config_unavailable"); return; } var id = snap.activeThemeId; if (id !== "builtin.native" && typeof id !== "string") { stopAll("config_unavailable"); return; }
  
 
- var trial = null; map.forEach(function (r) { if (r.mode === "trial" && r.themeId === id && snap.lock && r.lockDigest === snap.lock.digest && (r.lockDigest !== r.base || done.has(r.operationId))) trial = r; }); if (trial) { promote(trial); syncInstance(trial, snap); return; } if (id === "builtin.native") { eachLive(function (r) { destroy(r, "native"); }); pruneDone(); if (!map.size) releaseSlot(); return; } var active = live(); if (active && active.themeId === id) { syncInstance(active, snap); pruneDone(); return; } eachLive(function (r) { destroy(r, "superseded"); }); pruneDone(); if (!snap.lock || snap.lock.themeId !== id) { stopAll("integrity_failed"); return; } client.request("theme-load", { themeId: id, lang: client.lang(), tokens: client.tokens() }, function (result) { if (dead || !current()) return; if (!result || !result.ok || !result.instance || !result.nonce) { fail(id, result && result.error || "init_failed"); return; } startInstance({ id: result.instance, nonce: result.nonce, themeId: id, lockDigest: result.lockDigest, version: result.version, mode: "live" }); }); } function onFirstFrame(r) { if (r.firstFrame) return; r.firstFrame = true; r.state = "ready";
+ var trial = null; map.forEach(function (r) { if (r.mode === "trial" && r.themeId === id && snap.lock && r.lockDigest === snap.lock.digest && (r.lockDigest !== r.base || done.has(r.operationId))) trial = r; }); if (trial) { promote(trial); syncInstance(trial, snap); return; } if (id === "builtin.native") { eachLive(function (r) { destroy(r, "native"); }); pruneDone(); lastFault = null;     if (!map.size) releaseSlot(); return; } var active = live(); if (active && active.themeId === id) { syncInstance(active, snap); pruneDone(); return; } 
+
+ if (loading && loading.themeId === id && snap.lock && loading.lockDigest === snap.lock.digest) { eachLive(function (r) { if (r.themeId !== id) destroy(r, "superseded"); }); return; }
+ eachLive(function (r) { destroy(r, "superseded"); }); pruneDone(); if (!snap.lock || snap.lock.themeId !== id) { stopAll("integrity_failed"); return; }
+ const want = snap.lock.digest;
+ loading = { themeId: id, lockDigest: want };
+ client.request("theme-load", { themeId: id, lang: client.lang(), tokens: client.tokens() }, function (result) {
+ if (loading && loading.lockDigest === want && loading.themeId === id) loading = null;
+ if (dead || !current()) return;
+ var now = client.snapshot(), stale = !now || now.activeThemeId !== id || !now.lock || now.lock.digest !== want;
+  
+ if (!result || !result.ok || !result.instance || !result.nonce) {
+  
+ if (result && zuThemeHexId(result.instance) && zuThemeHexId(result.nonce)) post({ id: result.instance, nonce: result.nonce }, "dispose", { reason: "stale_load" });
+ if (!stale) fail(id, result && result.error || "init_failed"); return;
+ }
+ if (!now || now.activeThemeId !== id || !now.lock || now.lock.digest !== want || live()) { post({ id: result.instance, nonce: result.nonce }, "dispose", { reason: "stale_load" }); return; }    
+ startInstance({ id: result.instance, nonce: result.nonce, themeId: id, lockDigest: result.lockDigest, version: result.version, mode: "live" });
+ }); } function onFirstFrame(r) { if (r.firstFrame) return; r.firstFrame = true; r.state = "ready";
  
 
 
@@ -60874,12 +63453,12 @@ function zuThemeExternalState(doc, win) { try { if (typeof doc.getElementById !=
  function onStatsClear(r) { var done = function () { lastStats = null; sendUi(r); }; if (statistics && typeof statistics.query === "function") { try { statistics.query(true, function () { done(); }); return; } catch (e) { } } client.request("theme-stats-clear", { protocol: 1, confirmed: true }, done); } function onMessage(event) { if (dead || !current()) return;
   
  if (!event || event.source !== win) { drops.badEnvelope++; return; } var data = event.data; if (!isObj(data)) { drops.badEnvelope++; return; } var frame = Object.assign({}, data); if (frame.dir === "host") return; 
- var r = zuThemeHexId(frame.instance) ? map.get(frame.instance) : null; if (!r || frame.__raxTheme !== r.nonce || frame.dir !== "pkg") { drops.badEnvelope++; return; } switch (frame.type) { case "ready": break; case "status": if (frame.phase === "suspended") r.state = "suspended"; else if (frame.phase === "degraded") r.state = "degraded"; else if (frame.phase === "running" && r.state === "suspended") r.state = "ready"; break; case "firstFrame": onFirstFrame(r); break; case "fault": onFault(r, frame); break; case "stats": onStats(r, frame); break; case "edit": onEdit(r, frame); break; case "statsClear": onStatsClear(r); break; default: drops.unknownType++; break; } } function onEvent(evt) { if (dead || !current()) return; if (evt.type === "trial") { pruneDone(); if (!zuThemeHexId(evt.instance) || !zuThemeHexId(evt.nonce)) { return bad(); } startInstance({ id: evt.instance, nonce: evt.nonce, themeId: evt.themeId, lockDigest: evt.lockDigest, mode: "trial", operationId: evt.operationId, token: evt.token, settings: evt.settings, runtime: evt.runtime }); return; }
+ var r = zuThemeHexId(frame.instance) ? map.get(frame.instance) : null; if (!r || frame.__raxTheme !== r.nonce || frame.dir !== "pkg") { drops.badEnvelope++; return; } switch (frame.type) { case "ready": if (!r.aiOk && zuThemeVerGe(frame.version, ZU_THEME_AI_VER)) { r.aiOk = true; broadcastEnv(); } break; case "status": if (frame.phase === "suspended") r.state = "suspended"; else if (frame.phase === "degraded") r.state = "degraded"; else if (frame.phase === "running" && r.state === "suspended") r.state = "ready"; break; case "firstFrame": onFirstFrame(r); break; case "fault": onFault(r, frame); break; case "stats": onStats(r, frame); break; case "edit": onEdit(r, frame); break; case "statsClear": onStatsClear(r); break; default: drops.unknownType++; break; } } function onEvent(evt) { if (dead || !current()) return; if (evt.type === "trial") { pruneDone(); if (!zuThemeHexId(evt.instance) || !zuThemeHexId(evt.nonce)) { return bad(); } startInstance({ id: evt.instance, nonce: evt.nonce, themeId: evt.themeId, lockDigest: evt.lockDigest, mode: "trial", operationId: evt.operationId, token: evt.token, settings: evt.settings, runtime: evt.runtime }); return; }
   
- if (evt.stage === "done" && typeof evt.operationId === "string" && evt.operationId) { done.add(evt.operationId);
+ if (evt.stage === "done" && typeof evt.operationId === "string" && evt.operationId) { if (collect("trial", evt.operationId).length) done.add(evt.operationId);    
    
 
-   var snap = client.snapshot(); map.forEach(function (r) { if (r.mode === "trial" && r.operationId === evt.operationId && r.lockDigest === r.base && snap && snap.lock && snap.lock.digest === r.lockDigest) { promote(r); syncInstance(r, snap); } }); } if (evt.stage === "failed" || evt.stage === "cancelled") eachTrial(function (r) { destroy(r, "operation_" + evt.stage); }, evt.operationId); } function stopAll(reason) { all().forEach(function (r) { destroy(r, reason); }); releaseSlot(); } function broadcastEnv() { map.forEach(function (r) { post(r, "env", envState()); }); } function workChanged(value) { if (dead) return; var next = typeof value === "boolean" ? value : zuThemeWorkActive(typeof instances === "undefined" ? null : instances); if (next === envBusy) return; envBusy = next; if (envTimer !== null || !on) return; envTimer = on(function () { envTimer = null; broadcastEnv(); }, 150); } function sendUi(r) { var snap = client.snapshot(); if (slotEl && typeof slotEl.setAttribute === "function") slotEl.setAttribute("data-zu-theme-slot", r.id);
+   var snap = client.snapshot(); map.forEach(function (r) { if (r.mode === "trial" && r.operationId === evt.operationId && r.lockDigest === r.base && snap && snap.lock && snap.lock.digest === r.lockDigest) { promote(r); syncInstance(r, snap); } }); } if (evt.stage === "failed" || evt.stage === "cancelled") eachTrial(function (r) { destroy(r, "operation_" + evt.stage); }, evt.operationId); } function stopAll(reason) { all().forEach(function (r) { destroy(r, reason); }); releaseSlot(); } function broadcastEnv() { map.forEach(function (r) { post(r, "env", envStateFor(r)); }); } function workChanged(value) { if (dead) return; var next = typeof value === "boolean" ? value : zuThemeWorkActive(typeof instances === "undefined" ? null : instances); if (next === envBusy) return; envBusy = next; if (envTimer !== null || !on) return; envTimer = on(function () { envTimer = null; broadcastEnv(); }, 150); } function sendUi(r) { var snap = client.snapshot(); if (slotEl && typeof slotEl.setAttribute === "function") slotEl.setAttribute("data-zu-theme-slot", r.id);
  
 
  var payload = { slot: r.id, settings: settingsFor(r.themeId, snap), runtime: runtimeFor(snap), open: panelOpen, stats: lastStats || { today: {}, total: {} } }; post(r, "ui", payload);
@@ -60889,9 +63468,11 @@ function zuThemeExternalState(doc, win) { try { if (typeof doc.getElementById !=
  if (done) done(result || UNAVAIL); }); edit = null; return true; } function status() { var active = live(), snap = null; try { snap = client.snapshot(); } catch (e) { }
  return { themeId: active ? active.themeId : (snap && snap.activeThemeId || "builtin.native"), lockDigest: active ? active.lockDigest : null,
   state: !active ? (lastFault ? "failed" : "idle") : active.state, instances: map.size ? all().map(function (r) { return { id: r.id, themeId: r.themeId, mode: r.mode, state: r.state }; }) : [],
-  lastFault: lastFault && { themeId: lastFault.themeId, code: lastFault.code } }; } function dispose() { if (dead) return; dead = true; if (envTimer !== null && off) { try { off(envTimer); } catch (e) { } envTimer = null; } unsubs.forEach(function (u) { try { u(); } catch (e) { } }); unsubs = [];
+  lastFault: lastFault && { themeId: lastFault.themeId, code: lastFault.code } }; } function dispose() { if (dead) return; dead = true; if (envTimer !== null && off) { try { off(envTimer); } catch (e) { } envTimer = null; } if (aiTimer !== null && off) { try { off(aiTimer); } catch (e) { } aiTimer = null; } if (aiExpire !== null && off) { try { off(aiExpire); } catch (e) { } aiExpire = null; } unsubs.forEach(function (u) { try { u(); } catch (e) { } }); unsubs = [];
   
- if (typeof win.removeEventListener === "function") { try { win.removeEventListener("message", onMessage); } catch (e) { } } all().forEach(function (r) { destroy(r, "dispose", false); }); releaseSlot(); } try { win.addEventListener("message", onMessage); } catch (e) {   } unsubs.push(client.subscribe(function () { applySnapshot(); })); unsubs.push(client.onEvent(function (evt) { onEvent(evt); })); try { applySnapshot(); } catch (e) {   } var statistics = opts.statistics; if (!statistics && typeof zuThemeStatsQueue === "function") { try { statistics = zuThemeStatsQueue(client, opts.crypto || win.crypto, null, { setTimeout: on || function (fn) { fn(); }, clearTimeout: off || function () { } }); } catch (e) { statistics = null; } } return { status: status, drops: function () { return Object.assign({}, drops); }, statistics: statistics, workChanged: workChanged, openSettings: openSettings, closeSettings: function () { openSettings(null); }, applySettingsEdit: applySettingsEdit, watch: function (fn) { watcher = fn || null; }, dispose: dispose }; }
+ if (statistics && typeof statistics.flush === "function") { try { statistics.flush(); } catch (e) { } }
+ if (win.__zusageThemeDevBounce === devBounce) delete win.__zusageThemeDevBounce;
+ if (typeof win.removeEventListener === "function") { try { win.removeEventListener("message", onMessage); } catch (e) { } } all().forEach(function (r) { destroy(r, "dispose", false); }); releaseSlot(); } function devBounce() { if (dead || !current()) return; eachLive(function (r) { destroy(r, "superseded"); }); try { applySnapshot(); } catch (e) { } } try { win.__zusageThemeDevBounce = devBounce; } catch (e) { } try { win.addEventListener("message", onMessage); } catch (e) {   } unsubs.push(client.subscribe(function () { applySnapshot(); })); unsubs.push(client.onEvent(function (evt) { onEvent(evt); })); try { applySnapshot(); } catch (e) {   } var statistics = opts.statistics; if (!statistics && typeof zuThemeStatsQueue === "function") { try { statistics = zuThemeStatsQueue(client, opts.crypto || win.crypto, null, { setTimeout: on || function (fn) { fn(); }, clearTimeout: off || function () { } }); } catch (e) { statistics = null; } } return { status: status, drops: function () { return Object.assign({}, drops); }, statistics: statistics, workChanged: workChanged, aiUpdate: aiUpdate, themeEvent: themeEvent, openSettings: openSettings, closeSettings: function () { openSettings(null); }, applySettingsEdit: applySettingsEdit, watch: function (fn) { watcher = fn || null; }, dispose: dispose }; }
 
 
 
@@ -60918,6 +63499,9 @@ function zuThemeExternalState(doc, win) { try { if (typeof doc.getElementById !=
 
 
 var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4IIwCAAAQHQCdASpKAYQAP+ny8nK1v74qIpIqe/g9CeluvcGMCxw/QYI4W0iRjbBtbSJGgZLhn1l5OBFGjlxHznpdIXFEVqdXrJ218q5ae6febMwTGjASyit1eso0cWlF9ln2HjlAtIdWql3ZRNOBFHQghM/Vcht+ekiGanz/h6jjKU7eUwYtjYgRklFygNouHcle1Be1YJ3MiOEYSyvOEc04yT2KMuQLvzX9fsZCk7n4U97cpc6G/OhuDXc7NPNvMQkP2XkVRVu4wNxk0cM+Nn81v84qYk8LgXSclrBrmVdb+MEBxjKrf+qb1JiJd+6DrRsxJeyAAP4umXqEj1SXabXqC3HnNjDEAVCkPA9Z4nX2TJhT0AENT7Qx/jiv4J9zaQHDMiQK0UaftsEpYivnvWfG34dliuVcNO+D+CG9IbtTrsZmA5DQMNXWFQpR/957ydM6h+97BAwlmzNnLRKvXPOjMBJfZp3vGfyAhSRi/o8/cqmxUFlxeTk3dmq4MhRPD4meLq7T8ySA6Nuq6d/BV6Rb1IwZ2u4qBGP4NuHMKbCUyCxvv6UuczxkF2D1QhK7iGA0tDl/MymUQjX+UxmnVrRDFGHSa2nz4lXTpq/vjudeMYOMCF4uWzqPCVu8rtLYsw6fe8ao9Yk4HY1TXAlgXb7b07UctpswTBphApuDce4agfq46atRigYyNsQGHqlxxWnLNM6gbBQ+vJOeukBIWR0IbSbw5sptToeg5rLPeCJYwSaI1JPOpT0aCc7Ahn/6uaM5dYRtOEhyRJn/cI3GA4kz86YK/0Z+WJkATHnf6yAE/cjC9R34GKbGhi5fm1MQAAZoANhwChkiOHs4SZO0fQU9IzQSIBAFmgFslAd4OAAA";
+ 
+var ZU_THEME_THUMBNAIL_FROSTRINK = "data:image/webp;base64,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";
+var ZU_THEME_THUMBNAILS = { snowtale: ZU_THEME_THUMBNAIL_SNOWTALE, frostrink: ZU_THEME_THUMBNAIL_FROSTRINK };
    
   function zuChartColor(split, key) {
     var text = split + ":" + key, hash = 2166136261;
@@ -62424,8 +65008,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
     ".zu-ud-empty{padding:26px 8px;text-align:center;color:var(--zu-ui-c-tooltip-tag-text,var(--color-tooltip-tag-foreground,#adadad));font-size:calc(var(--ui-font-size,14px) - 1px)}" +
     ".zu-ud-errline{padding:26px 8px;text-align:center;color:var(--zu-ui-c-danger,var(--color-destructive,#ef4444));font-size:calc(var(--ui-font-size,14px) - 1px)}" +
     ".zu-ud-skel{height:12px;border-radius:6px;background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)));animation:zuUdPulse 1.4s ease-in-out infinite;margin:9px 0}" +
-    "@keyframes zuUdPulse{0%{opacity:.45}50%{opacity:.95}100%{opacity:.45}}" +
-    "@media (prefers-reduced-motion:reduce){.zu-ud-skel{animation:none}}";
+    "@keyframes zuUdPulse{0%{opacity:.45}50%{opacity:.95}100%{opacity:.45}}"
 
   function zuUdEnsureStyle() {
     var doc = zuUdDoc();
@@ -64308,10 +66891,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
     "transition:transform 75ms cubic-bezier(.22,1,.36,1),opacity 70ms ease}" +
     ZU_CARET_SEL + "[" + ZU_CARET_VIS_ATTR + '="1"]{opacity:1;visibility:visible;animation:zuCaretBlink 1.05s step-end infinite}' +
     ZU_CARET_SEL + "[" + ZU_CARET_VIS_ATTR + '="1"][' + ZU_CARET_TYP_ATTR + '="1"]{animation:none;opacity:1}' +
-    "@keyframes zuCaretBlink{0%,100%{opacity:1}50%{opacity:0}}" +
-    "@media (prefers-reduced-motion:reduce){" +
-    ZU_CARET_SEL + "{transition:none!important}" +
-    ZU_CARET_SEL + "[" + ZU_CARET_VIS_ATTR + '="1"]{animation:none!important;opacity:1!important}}';
+    "@keyframes zuCaretBlink{0%,100%{opacity:1}50%{opacity:0}}";
 
   var zuCaretStyleEl = null;
   var zuCaretCtl = null;
@@ -64873,7 +67453,73 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
 
   function spawnInstance(pid, slot) {
     var visInterval = typeof createVisibleInterval === "function" ? createVisibleInterval : setInterval;   
-    var VERSION = "v816";   // v815 old → v816 new（主题包去签名：错误表退役 bad_signature/unknown_key 两码，specs/theme-on-demand.md §10 同步收口）
+    var VERSION = "v879";   // v878 old → v879 new（issue 1049 会话重块按修订下发：完整会话行的 sub / agentUsage 按会话族变更戳缓存、未变不重传，渲染端把 heavy_ref 行还原成与全量帧逐字相同的完整行；状态条布局与交互不变）
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
 
 
@@ -64967,6 +67613,9 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zusage-root.zu-cs .sep{display:none!important}" +
       ".zusage-root.zu-cs .it{display:inline-flex;align-items:center;min-width:0;max-width:160px;height:28px;padding:0 8px;border-radius:8px;background:transparent;transition:background .12s}" +
       ".zusage-root.zu-cs .it:hover,.zusage-root.zu-cs .it:focus-visible{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)))}" +
+      
+
+      ".zusage-root.zu-cs .it.zu-qbar[data-zusage-budget=\"1\"]{max-width:none}" +
       ".zusage-root.zu-cs .it .v{overflow:hidden;text-overflow:ellipsis}" +
        
       ".zusage-root.zu-cs-icon .it{padding:0 7px;min-width:28px;justify-content:center}" +
@@ -64978,6 +67627,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
 
       "[data-raxbox-composer-status]{display:inline-flex;align-items:center;min-width:0;max-width:100%;flex:0 99 auto;gap:4px}" +
       "[data-raxbox-composer-status][data-zu-off='1']{display:none}" +
+       
+      "[data-raxbox-composer-status][data-zu-min='1'] .zu-gear{display:none}" +
       "[data-raxbox-pill-group]{display:inline-flex;align-items:center;min-width:0;max-width:100%;overflow:hidden;gap:4px}" +
       "[data-raxbox-composer-divider]{display:none;width:1px;height:16px;margin:0 2px;flex:0 0 auto;background:var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));opacity:.7}" +
       "[data-raxbox-composer-divider][data-zu-on='1']{display:block}" +
@@ -65139,15 +67790,12 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zu-substat{flex:0 0 auto;white-space:nowrap;cursor:help;font-size:12px;line-height:1.4;font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:10px}" +
       
 
-
       "@keyframes zu-loading-shimmer{0%{background-position:200% 0}to{background-position:-200% 0}}" +
       ".zu-live.zu-shimmer{background-image:linear-gradient(90deg,var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3)) 35%,var(--zu-ui-c-text,var(--color-foreground,#e9edf4)) 50%,var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3)) 65%);color:#0000;-webkit-text-fill-color:transparent;background-position:200% 0;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;font-weight:500;animation:1.4s linear infinite zu-loading-shimmer;display:inline-block}" +
-      "@media (prefers-reduced-motion:reduce){.zu-live.zu-shimmer{animation:none;background-position:50% 0}}" +
       
 
       "@keyframes zu-est-pulse{0%,100%{opacity:1}50%{opacity:.72}}" +
       ".zu-live.zu-est{animation:1.8s ease-in-out infinite zu-est-pulse}" +
-      "@media (prefers-reduced-motion:reduce){.zu-live.zu-est{animation:none}}" +
       ".dim{color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#a1a1a1));font-weight:400}" +
       
 
@@ -65469,7 +68117,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zu-quota-float[data-zusage-qstyle=battery] .zu-qfloat-track{height:6px;border-radius:1px}" +
       ".zu-quota-float[data-zusage-qstyle=segments] .zu-qfloat-track{height:9px;border-radius:0;" +
       "mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 2px),transparent calc(20% - 2px) 20%)}" +
-      "@media(prefers-reduced-motion:reduce){.zu-quota-float .zu-qseg{animation:none}}" +
        
       ".zu-qmeasure{display:inline-flex;align-items:center;gap:5px;height:1.75rem;padding:0 3px;border-radius:.5rem;white-space:nowrap;box-sizing:border-box;" +
       "font-family:var(--font-sans,system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif);font-size:calc(var(--text-ui-base,var(--ui-font-size,14px)) - 1px);font-weight:700;font-variant-numeric:tabular-nums}" +
@@ -65507,6 +68154,38 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zu-quota[data-zusage-light] .zu-qico.zu-qb-crit{color:#d8482f}" +
       ".zu-quota[data-zusage-light] .zu-qico.zu-qb-exc{color:#d8482f}" +
       ".zu-quota[data-zusage-light] .zu-qextra{color:#8a8a8a}" +
+      
+
+
+
+      ".zu-quota.zu-quota-multi,.zu-qmeasure[data-zusage-qlevel=multi],.zu-qbar{gap:7px}" +
+      ".zu-quota .zu-qitem,.zu-qmeasure .zu-qitem,.zu-qbar .zu-qitem{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;border-radius:.3rem}" +
+      ".zu-quota .zu-qitem:focus-visible,.zu-quota .zu-qmore:focus-visible,.zu-qbar .zu-qitem:focus-visible,.zu-qbar .zu-qmore:focus-visible{" +
+      "outline:2px solid var(--zu-ui-c-focus,var(--color-input-border-focused,var(--color-brand,#57c8ff)));outline-offset:1px}" +
+      ".zu-quota .zu-qitem:hover,.zu-qbar .zu-qitem:hover{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)))}" +
+      
+
+
+      ".zu-quota .zu-qname,.zu-qmeasure .zu-qname,.zu-qbar .zu-qname{color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,rgba(255,255,255,.5)));font-weight:600}" +
+      ".zu-quota .zu-qbadge,.zu-qmeasure .zu-qbadge,.zu-qbar .zu-qbadge{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .3em;border-radius:.35em;" +
+      "background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)));color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,rgba(255,255,255,.5)));font-size:.8em;font-weight:700;line-height:1}" +
+      ".zu-quota .zu-qitem-cur .zu-qname,.zu-qmeasure .zu-qitem-cur .zu-qname,.zu-qbar .zu-qitem-cur .zu-qname{color:var(--zu-ui-c-text,var(--color-foreground,#fff));text-decoration:underline dotted;text-underline-offset:3px}" +
+      ".zu-quota .zu-qitem-cur .zu-qbadge,.zu-qmeasure .zu-qitem-cur .zu-qbadge,.zu-qbar .zu-qitem-cur .zu-qbadge{" +
+      "background:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,rgba(255,255,255,.5)));color:var(--zu-ui-c-surface-alt,var(--color-popover,var(--color-tooltip,#29282b)))}" +
+      ".zu-quota .zu-qmore,.zu-qmeasure .zu-qmore,.zu-qbar .zu-qmore{display:inline-flex;align-items:center;height:1.45em;padding:0 .45em;border-radius:1em;" +
+      "background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)));color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,rgba(255,255,255,.5)));" +
+      "font-weight:700;font-size:.9em;line-height:1;cursor:pointer}" +
+      ".zu-quota .zu-qmore:hover,.zu-quota .zu-qmore:focus-visible,.zu-qbar .zu-qmore:hover,.zu-qbar .zu-qmore:focus-visible{color:var(--zu-ui-c-text,var(--color-foreground,#fff))}" +
+      ".zu-quota .zu-qitem-restart .zu-qseg.dim,.zu-qbar .zu-qitem-restart .zu-qseg.dim{text-decoration:underline dotted;text-underline-offset:3px}" +
+      ".zusage-root .zu-main>.it.zu-qbar{font-weight:600;gap:12px}" +    
+      ".zusage-root .zu-qbar .zu-qval,.zu-qmeasure[data-zu-pill-quota] .zu-qval{display:inline-flex;align-items:center;gap:5px}" +
+      ".zu-qbar{display:inline-flex;align-items:center;cursor:pointer}" +
+      
+
+      ".zu-quota .zu-qmark,.zu-qmeasure .zu-qmark,.zu-qbar .zu-qmark{font-size:.75em;font-weight:400;line-height:1;white-space:nowrap;opacity:.8}" +
+      ".zu-qmeasure .zu-qfrag{display:inline-flex;flex:0 0 auto}" +
+       
+      ".zu-quota-float .zu-qfloat-legend{font-weight:400;opacity:.7}" +
             ".zu-enhance{display:inline-flex;align-items:center;justify-content:center;height:1.75rem;width:1.75rem;padding:0;border-radius:.5rem;border:none;background:transparent;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,rgba(255,255,255,.55)));cursor:pointer;user-select:none;flex:0 0 auto;outline:none}" +
       ".zu-enhance:hover,.zu-enhance:focus-visible{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.08)));color:var(--zu-ui-c-text,var(--color-foreground,#fff))}" +
       ".zu-enhance:focus-visible{outline:2px solid var(--zu-ui-c-focus,var(--color-input-border-focused,var(--color-brand,#57c8ff)))!important;outline-offset:2px}" +
@@ -65608,6 +68287,35 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       
 
       ".zu-src-list{display:flex;flex-direction:column;gap:8px;padding:4px 12px 12px}" +
+      
+
+
+
+      ".zu-settings .zu-quota-pinned-wrap{margin:-2px 0 3px 29px;padding:8px 10px;border:1px dashed var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:8px;min-width:0}" +
+      ".zu-settings .zu-quota-pinned-wrap[hidden]{display:none}" +
+      ".zu-settings .zu-quota-pinned-cap{font-weight:600;margin:0 0 6px}" +
+      ".zu-settings .zu-quota-pinned-list{display:flex;flex-direction:column;gap:6px}" +
+      
+
+      ".zu-settings .zu-pin-limit{margin-top:6px;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#a1a1a1));font-size:calc(var(--ui-font-size,14px) - 1px)}" +
+      ".zu-settings .zu-pin-limit[hidden],.zu-settings .zu-quota-inline-only[hidden],.zu-settings .zu-quota-compact-note[hidden]{display:none}" +
+      ".zu-settings .zu-pin-nm{font-weight:600}" +
+      ".zu-settings .zu-pin-stale{font-weight:400;opacity:.75}" +
+      ".zu-settings .zu-pin-row{display:flex;align-items:center;gap:8px;padding:6px 10px;user-select:none;" +
+      "border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.08)));border-radius:8px}" +
+      ".zu-settings .zu-pin-row.zu-drag-over{outline:2px solid var(--zu-ui-c-focus,var(--color-input-border-focused,var(--color-brand,#57c8ff)));outline-offset:1px}" +
+      ".zu-settings .zu-pin-grip{flex:0 0 10px;height:16px;cursor:grab;touch-action:none;opacity:.55;" +
+      "background:radial-gradient(circle,currentColor .9px,transparent 1.6px) left top/5px 5.3px}" +
+      ".zu-settings .zu-pin-row.zu-pin-off .zu-pin-grip{visibility:hidden}" +
+      ".zu-settings .zu-pin-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px}" +
+      ".zu-settings .zu-pin-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}" +
+      ".zu-settings .zu-pin-inst{font-weight:400;opacity:.75}" +
+      ".zu-settings .zu-pin-state{flex:0 1 auto;min-width:0;white-space:nowrap;text-align:right}" +
+      ".zu-settings .zu-pin-state .zu-qseg{font-variant-numeric:tabular-nums}" +
+      ".zu-settings .zu-pin-actions{display:flex;gap:2px}" +
+      ".zu-settings .zu-pin-actions button{background:none;border:0;padding:2px 4px;color:inherit;cursor:pointer;line-height:1}" +
+      ".zu-settings .zu-pin-actions button:disabled{opacity:.35;cursor:default}" +
+      ".zu-settings .zu-pin-empty{padding:8px 10px;border:1px dashed var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.08)));border-radius:8px;opacity:.85}" +
       ".zu-src-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px 11px;" +
       "border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.08)));border-radius:10px}" +
       ".zu-src-name{display:flex;align-items:center;gap:8px;flex:0 0 auto;font-weight:600}" +
@@ -65885,7 +68593,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       "@media (max-width:719px){.panel.zu-settings{--zu-set-px:12px}}" +
       "@media (max-height:599px){.panel.zu-settings{--zu-set-pt:32px;--zu-set-pb:32px}}" +
       "@media (max-height:359px){.panel.zu-settings{--zu-set-pt:12px;--zu-set-pb:12px;--zu-set-top-safe:12px}.zu-settings .zu-settings-head,.zu-settings .zu-settings-foot{min-height:40px;padding-top:4px;padding-bottom:4px}}" +
-      "@media (prefers-reduced-motion:reduce){.zu-settings-backdrop.open,.panel.zu-settings.open{animation:none}}" +
       ".zu-settings .zu-settings-head{flex:0 0 auto;min-height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;" +
       "padding:8px 12px 8px 16px;border-bottom:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.09)))}" +
       ".zu-settings .phead{margin:0;font-size:var(--ui-font-size,14px);font-weight:600;min-width:0;flex-wrap:wrap}" +
@@ -66021,8 +68728,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       "@keyframes zuPetIndet{from{margin-left:-40%}to{margin-left:100%}}" +
       ".zu-pet-lib-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}" +
       "@media (max-width:480px){.zu-pet-lib-card{padding:10px;gap:8px}.zu-pet-lib-foot .zu-pet-lib-btn{flex:1 1 auto}}" +
-       
-      "@media (prefers-reduced-motion:reduce){.zu-pet-lib-bar{animation:none;transition:none}.zu-pet-lib-dlg,.zu-pet-lib-card,.zu-pet-lib-btn,.zu-pet-lib-link,.zu-pet-lib-x{animation:none;transition:none}}" +
       
 
 
@@ -66272,17 +68977,29 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       "& .zu-theme-editor [hidden]{display:none!important}& .zu-theme-editor button{min-height:32px;padding:5px 12px;border:1px solid var(--theme-line);border-radius:8px;cursor:pointer;color:inherit;font:inherit;line-height:1.4}" +
       "& .zu-theme-editor button:disabled{opacity:.55;cursor:default}& .zu-theme-editor button:focus-visible{outline:2px solid var(--theme-accent);outline-offset:2px}" +
       "& .zu-theme-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;margin:0;padding:14px 16px;border:1px solid var(--theme-line);border-radius:10px;font-weight:600}" +
-      "& .zu-theme-card[data-theme-card=builtin.native]{border-color:color-mix(in srgb,var(--theme-accent) 35%,var(--theme-line))}& .zu-theme-card h4{margin:0;font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px));font-weight:600;line-height:1.4}" +
+      "& .zu-theme-card[data-theme-card=builtin.native]{border-color:color-mix(in srgb,var(--theme-accent) 35%,var(--theme-line))}" +
+       
+      "& .zu-theme-card[data-theme-active=\"1\"]{border-color:var(--zu-ui-c-text,var(--color-foreground,#fff))}& .zu-theme-card h4{margin:0;font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px));font-weight:600;line-height:1.4}" +
       "& .zu-theme-card p{margin:0;font-size:var(--fs-xs);line-height:1.6;overflow-wrap:anywhere}& .zu-theme-card button{align-self:flex-start;margin-top:auto}" +
       "& .zu-theme-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:4px 0 8px}" +
       "& .zu-theme-thumb,.zu-thumb-native{width:100%;aspect-ratio:5/2;border-radius:6px;border:1px solid var(--theme-line)}& .zu-theme-thumb{object-fit:cover;pointer-events:none}& .zu-thumb-native{display:block;border-style:dashed;background:linear-gradient(var(--theme-line),var(--theme-line)) 50% 50%/76% 12px no-repeat}" +
       "& .zu-theme-size:empty,& .zu-theme-state:empty{display:none}& .zu-theme-state{font-weight:600;white-space:normal}" +
       "& .zu-theme-error{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--zu-ui-c-danger,var(--color-destructive,#ff5c77)) 45%,var(--theme-line));border-radius:8px;color:var(--zu-ui-c-danger,var(--color-destructive,#ff5c77));font-weight:400}" +
-      "& .zu-theme-row{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin-top:auto}& .zu-theme-row .zu-theme-apply{flex:1 1 auto}& .zu-theme-menu-btn{flex:0 0 auto;min-width:34px}" +
+      "& .zu-theme-row{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin-top:auto}& .zu-theme-row .zu-theme-apply{flex:1 1 auto}& .zu-theme-menu-btn{flex:0 0 auto;min-width:34px}& .zu-theme-config{flex:0 0 auto;white-space:nowrap}" +
       "& .zu-theme-menu{position:absolute;top:calc(100% + 4px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:9em;padding:4px;border:1px solid var(--theme-line);border-radius:8px;background:var(--zu-ui-c-surface-alt,var(--color-popover,#2b2b2b));box-shadow:var(--zu-ui-sh-popover,0 6px 20px rgba(0,0,0,.35));z-index:5}" +
       "& .zu-theme-menu button{border:0;background:none;text-align:left;white-space:nowrap}& .zu-theme-settings{margin:12px 0 4px;padding:12px;border:1px dashed var(--theme-line);border-radius:8px;min-height:56px}" +
       "& .zu-theme-actions{position:sticky;bottom:-20px;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:16px -16px -20px;padding:12px 16px 20px;border-top:1px solid var(--theme-line);background:inherit}" +
       "& .zu-theme-actions>button{margin-left:auto}& .zu-theme-actions [data-theme-status]{flex:1 1 180px;margin:0}&:has(.zu-theme-editor) .zu-settings-body{scroll-padding-bottom:72px}}" +
+      
+
+      ".zu-theme-cfg{position:fixed;inset:0;z-index:var(--zu-ui-z-modal,2147483647);display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:color-mix(in srgb,var(--zu-ui-c-bg,var(--color-background,#111)) 55%,transparent);font-family:inherit;-webkit-app-region:no-drag}" +
+      ".zu-theme-cfg-card{--theme-line:var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.08)));--theme-accent:var(--zu-ui-c-primary,var(--color-primary,var(--color-brand,#888)));--fs-xs:var(--zu-ui-fs-xs,calc(var(--ui-font-size,14px) - 4px));box-sizing:border-box;display:flex;flex-direction:column;width:min(760px,100%);max-height:100%;border:1px solid var(--theme-line);border-radius:14px;background:var(--zu-ui-c-surface,var(--color-card,#13161e));color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));box-shadow:var(--zu-ui-sh-panel);overflow:hidden}" +
+      ".zu-theme-cfg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--theme-line)}" +
+      ".zu-theme-cfg-title{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".zu-theme-cfg [hidden]{display:none!important}& .zu-theme-cfg-close,.zu-theme-cfg [data-theme-config-rebase]{flex:0 0 auto;min-height:32px;padding:5px 12px;border:1px solid var(--theme-line);border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}& .zu-theme-cfg-close{min-width:34px;padding:5px 10px}" +
+      ".zu-theme-cfg-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px 12px}& .zu-theme-cfg-body .zu-theme-settings{margin:0;padding:0;border:0;min-height:0}" +
+      ".zu-theme-cfg-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 16px;border-top:1px solid var(--theme-line);font-size:var(--zu-ui-fs-sm,calc(var(--ui-font-size,14px) - 2px));color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3))}& .zu-theme-cfg-foot [data-theme-config-status]{flex:1 1 180px;margin:0}& .zu-theme-cfg-foot [data-theme-config-rebase]{margin-left:auto}" +
+      "@media (max-width:480px){.zu-theme-cfg{padding:12px}}" +
       "@media (max-width:480px){.zu-settings .zu-theme-cards{grid-template-columns:minmax(0,1fr)}.zu-settings .zu-theme-row{flex-wrap:wrap}.zu-settings .zu-theme-menu{left:8px;right:8px;min-width:0}.zu-settings .zu-theme-menu button{width:100%}}" +
  
        
@@ -66408,6 +69125,17 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
        
       ".zu-settings .zu-settings-relaunch.zu-rr-armed{border-color:#ff6b57;color:#ff6b57}" +
       ".zu-settings .zu-settings-relaunch:disabled{opacity:.5;cursor:default}" +
+      
+
+      ".zu-settings .zu-settings-contact{display:inline-flex;align-items:center;white-space:nowrap}" +
+      ".zu-settings .zu-settings-contact-sep{margin-left:8px;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3))}" +
+      ".zu-settings .zu-settings-contact-rp{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--zu-ui-c-danger,var(--color-destructive,#ff8c83))}" +
+      ".zu-settings .zu-settings-contact-ico{display:inline-flex;align-items:center}" +
+      ".zu-settings .zu-settings-contact-ico svg{display:block}" +
+      "@media (max-width:380px){.zu-settings .zu-settings-contact-ico{display:none}.zu-settings .zu-settings-contact-rp{margin-left:6px}.zu-settings .zu-settings-contact-sep{margin-left:6px}}" +
+       
+      ".zu-settings .zu-settings-contact[data-tip]{position:relative}" +
+      ".zu-settings .zu-settings-contact[data-tip]:hover::after,.zu-settings .zu-settings-contact[data-tip]:focus-visible::after{content:attr(data-tip)/'';position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:5;width:max-content;max-width:min(340px,80vw);padding:6px 10px;border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:8px;background:var(--zu-ui-c-surface-alt,var(--color-popover,#20242e));color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));font-size:calc(var(--ui-font-size,14px) - 2px);font-weight:400;line-height:1.5;white-space:normal;text-align:center;box-shadow:var(--zu-ui-sh-popover,0 6px 20px rgba(0,0,0,.35));pointer-events:none}" +
        
       ".zu-rc .zu-rc-ff-card{position:relative;padding:10px 12px}" +
       ".zu-rc .zu-rc-ff-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}" +
@@ -66432,7 +69160,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zu-rc .zu-rc-ff-prog i{display:block;height:100%;border-radius:999px;background:var(--zu-ui-c-chart-1,var(--color-usage-chart-1,#4099ff));transition:width .2s ease}" +
       ".zu-rc .zu-rc-ff-prog-ind i{width:38%;animation:zuRcFfSlide 1.3s ease-in-out infinite}" +
       "@keyframes zuRcFfSlide{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}" +
-      "@media (prefers-reduced-motion:reduce){.zu-rc .zu-rc-ff-prog-ind i{animation:none;width:45%}}" +
       ".zu-rc .zu-rc-ff-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;min-width:0}" +
       ".zu-rc .zu-rc-ff-btn{max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere}" +
       ".zu-rc .zu-rc-ff-live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}" +
@@ -66441,30 +69168,77 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
 
 
 
+
       
 
 
-      ".zu-cs-ov .zu-mp-modal{width:min(520px,calc(100vw - 32px));padding:20px;gap:0;max-height:calc(100vh - 74px)}" +
+      ".zu-cs-ov .zu-mp-modal{box-sizing:border-box;width:min(880px,calc(100vw - 48px));padding:24px 26px;gap:0;border-radius:16px;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);animation:zuCsOpen var(--zu-ui-dur-base,180ms) var(--zu-ui-ease,cubic-bezier(.2,0,0,1))}" +
+      ".zu-cs-ov{animation:zuSetFadeIn var(--zu-ui-dur-base,180ms) var(--zu-ui-ease,cubic-bezier(.2,0,0,1))}" +
+      "@keyframes zuCsOpen{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}" +    
+      ".zu-cs-ov .zu-mp-title{font-size:calc(var(--ui-font-size,14px) + 4px);line-height:1.4}" +
+      ".zu-cs-ov .zu-mp-close{top:22px;right:22px;width:28px;height:28px;display:grid;place-items:center;padding:0;border-radius:8px;font-size:var(--ui-font-size,14px)}" +
+      ".zu-cs-ov .zu-mp-close:hover{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06)))}" +
        
       ".zu-cs-overview{min-height:0;overflow-y:auto}" +
+      ".zu-cs-ov .zu-cs-overview{container-type:inline-size}" +    
       ".zu-cs-overview[hidden]{display:none}" +    
-      ".zu-cs-sub{margin:2px 0 16px;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));font-size:calc(var(--ui-font-size,14px) - 2px)}" +
-      ".zu-cs-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}" +
-      ".zu-cs-card{position:relative;min-width:0;padding:12px 10px 13px;text-align:center;background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06)));border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.09)));border-radius:8px}" +
-      ".zu-cs-card-title{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 11px;font-weight:600;font-size:var(--ui-font-size,14px);color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4))}" +
-      ".zu-cs-ico{display:inline-flex;flex:0 0 auto}" +
-      ".zu-cs-ico-contact{color:var(--zu-ui-c-success,var(--color-success,#3ccf9a))}" +
-      ".zu-cs-ico-support{color:var(--zu-ui-c-warning,var(--color-warning,#e0ae76))}" +
-      ".zu-cs-qrbox{width:min(196px,100%);aspect-ratio:1;margin:0 auto;min-width:0}" +
+      ".zu-cs-sub{margin:8px 0 20px;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));font-size:calc(var(--ui-font-size,14px) - 1px);line-height:1.5}" +
+      ".zu-cs-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}" +
+      
+
+      ".zu-cs-card{--zu-cs-accent:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));position:relative;min-width:0;padding:18px 16px 20px;text-align:center;" +
+      "background-color:var(--zu-ui-c-surface,var(--color-card,#13161e));background-image:linear-gradient(var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06))),var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06))));" +
+      "border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.09)));border-radius:12px;transition:transform var(--zu-ui-dur-base,180ms) ease-out,border-color var(--zu-ui-dur-base,180ms) ease-out,box-shadow var(--zu-ui-dur-base,180ms) ease-out}" +
+      ".zu-cs-card-contact{--zu-cs-accent:var(--zu-ui-c-success,var(--color-success,#3ccf9a))}" +
+      ".zu-cs-card-support{--zu-cs-accent:var(--zu-ui-c-warning,var(--color-warning,#e0ae76))}" +
+      ".zu-cs-card-redpacket{--zu-cs-accent:var(--zu-ui-c-danger,var(--color-destructive,#ff8c83))}" +
+      
+
+      "@media (hover:hover){.zu-cs-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--zu-cs-accent) 55%,transparent);box-shadow:inset 0 0 22px color-mix(in srgb,var(--zu-cs-accent) 14%,transparent)}.zu-cs-card:hover .zu-cs-ico{filter:brightness(1.12)}}" +
+      ".zu-cs-card-title{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;font-weight:600;font-size:calc(var(--ui-font-size,14px) + 2px);line-height:1.4;color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4))}" +
+      ".zu-cs-ico{display:inline-flex;flex:0 0 auto;color:var(--zu-cs-accent);transition:filter var(--zu-ui-dur-base,180ms) ease-out}" +
+      ".zu-cs-ico svg{display:block}" +
+      ".zu-cs-qrbox{width:min(196px,100%);aspect-ratio:1;margin:0 auto;min-width:0;" +
+      "background-color:var(--zu-ui-c-surface,var(--color-card,#13161e));background-image:linear-gradient(var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06))),var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06))))}" +
+       
+      ".zu-cs-qrbtn{display:block;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:8px;background:transparent;cursor:zoom-in;font:inherit;color:inherit;-webkit-appearance:none;appearance:none}" +
       ".zu-cs-img{display:block;width:100%;height:100%;object-fit:contain}" +
-      ".zu-cs-hint{margin:10px 0 0;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));font-size:calc(var(--ui-font-size,14px) - 2px);line-height:1.5}" +
+      ".zu-cs-hint{margin:14px 0 0;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));font-size:calc(var(--ui-font-size,14px) - 1px);line-height:1.5}" +
       ".zu-cs-qr-fail{width:100%;height:100%;display:grid;place-content:center;gap:8px;border:1px dashed var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:6px;cursor:default}" +
       ".zu-cs-failtext{color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));font-size:calc(var(--ui-font-size,14px) - 2px)}" +
       ".zu-cs-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;font:inherit;font-size:calc(var(--ui-font-size,14px) - 2px);color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.07)));border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:6px;cursor:pointer}" +
       ".zu-cs-btn:hover{background:var(--zu-ui-c-surface-active,var(--color-menu-hover,#363636))}" +
       ".zu-cs-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}" +
       ".zu-cs-ov button:focus-visible,.zu-sup-ov button:focus-visible,.zu-sup-ov input:focus-visible,.zu-sup-ov select:focus-visible{outline:2px solid var(--zu-ui-c-focus,var(--color-input-border-focused,#57c8ff));outline-offset:2px}" +
-      "@media (max-width:460px){.zu-cs-cards{grid-template-columns:1fr}.zu-cs-ov .zu-mp-modal{padding:16px}.zu-cs-qrbox{margin-left:auto;margin-right:auto;width:min(196px,100%)}}" +
+      ".zu-cs-qrbtn:focus-visible{outline-offset:-2px}" +    
+      
+
+      ".zu-cs-qrbtn[data-tip]{position:relative}" +
+      ".zu-cs-qrbtn[data-tip]:hover::after,.zu-cs-qrbtn[data-tip]:focus-visible::after{content:attr(data-tip)/'';position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:5;width:max-content;max-width:min(320px,80vw);padding:6px 10px;border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:8px;background:var(--zu-ui-c-surface-alt,var(--color-popover,#20242e));color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));font-size:calc(var(--ui-font-size,14px) - 2px);font-weight:400;line-height:1.5;white-space:normal;text-align:center;box-shadow:var(--zu-ui-sh-popover,0 6px 20px rgba(0,0,0,.35));pointer-events:none}" +
+      
+
+      ".zu-cs-preview{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:inherit;overflow:hidden;background:var(--zu-ui-c-surface,var(--color-card,#13161e))}" +
+      ".zu-cs-preview[hidden]{display:none}" +    
+      ".zu-cs-preview-back{position:absolute;top:22px;right:22px;width:28px;height:28px;display:grid;place-items:center;padding:0;font:inherit;font-size:var(--ui-font-size,14px);line-height:1;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3));background:none;border:0;border-radius:8px;cursor:pointer}" +
+      ".zu-cs-preview-back:hover{color:var(--zu-ui-c-text,var(--color-foreground,#fafafa));background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06)))}" +
+      ".zu-cs-preview-back[data-tip]:hover::after,.zu-cs-preview-back[data-tip]:focus-visible::after{content:attr(data-tip)/'';position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:max-content;max-width:min(320px,80vw);padding:6px 10px;border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:8px;background:var(--zu-ui-c-surface-alt,var(--color-popover,#20242e));color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4));font-size:calc(var(--ui-font-size,14px) - 2px);font-weight:400;line-height:1.5;white-space:normal;text-align:right;box-shadow:var(--zu-ui-sh-popover,0 6px 20px rgba(0,0,0,.35));pointer-events:none}" +
+      ".zu-cs-preview-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 0 6px}" +    
+      ".zu-cs-preview-qrbox{width:min(320px,100%,calc(100vh - 236px));width:min(320px,100%,calc(100dvh - 236px));aspect-ratio:1;flex:0 0 auto;border:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.14)));border-radius:12px;overflow:hidden}" +
+      ".zu-cs-preview-img{display:block;width:100%;height:100%;object-fit:contain}" +
+      ".zu-cs-preview-img[hidden]{display:none}" +
+      ".zu-cs-preview-hint{margin:16px 0 0;font-size:var(--ui-font-size,14px);line-height:1.5;color:var(--zu-ui-c-text,var(--color-foreground,#e9edf4))}" +
+      ".zu-cs-preview-note{margin:6px 0 0;font-size:calc(var(--ui-font-size,14px) - 2px);line-height:1.5;color:var(--zu-ui-c-text-subtle,var(--color-foreground-subtle,#8791a3))}" +
+      ".zu-cs-preview-note[hidden]{display:none}" +
+      
+
+
+
+      "@media (max-width:724px){.zu-cs-cards{gap:12px}.zu-cs-card{padding:14px 12px 16px}.zu-cs-qrbox{width:min(176px,100%)}}" +
+      "@media (max-width:692px){.zu-cs-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.zu-cs-card{grid-column:span 2;padding:16px}.zu-cs-card-redpacket{grid-column:2/4}.zu-cs-qrbox{width:min(196px,100%)}}" +
+      "@media (max-width:516px){.zu-cs-cards{grid-template-columns:1fr}.zu-cs-card,.zu-cs-card-redpacket{grid-column:auto}.zu-cs-ov .zu-mp-modal{padding:20px 16px}}" +
+      "@container (max-width:622px){.zu-cs-cards{gap:12px}.zu-cs-card{padding:14px 12px 16px}.zu-cs-qrbox{width:min(176px,100%)}}" +
+      "@container (max-width:590px){.zu-cs-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.zu-cs-card{grid-column:span 2;padding:16px}.zu-cs-card-redpacket{grid-column:2/4}.zu-cs-qrbox{width:min(196px,100%)}}" +
+      "@container (max-width:414px){.zu-cs-cards{grid-template-columns:1fr}.zu-cs-card,.zu-cs-card-redpacket{grid-column:auto}}" +
       
 
 
@@ -66530,9 +69304,13 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zu-sup-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;background:color-mix(in srgb,var(--zu-ui-c-warning,var(--color-warning,#e0ae76)) 12%,transparent);color:var(--zu-ui-c-warning,var(--color-warning,#e0ae76));border:1px solid transparent;border-radius:7px;padding:4px 12px;min-height:30px;font-weight:550;font-size:calc(var(--ui-font-size,14px) - 2px);cursor:pointer}" +
       ".zu-sup-cta:hover{background:color-mix(in srgb,var(--zu-ui-c-warning,var(--color-warning,#e0ae76)) 20%,transparent)}" +
        
-      ".zu-cs-supnav{border-top:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.09)));margin-top:15px;padding-top:9px;display:flex;justify-content:center}" +
+      ".zu-cs-supnav{border-top:1px solid var(--zu-ui-c-border,var(--color-border,rgba(255,255,255,.09)));margin-top:20px;padding-top:12px;display:flex;justify-content:center}" +
       ".zu-cs-supnav-btn{display:inline-flex;align-items:center;gap:4px;min-height:29px;padding:3px 8px;font:inherit;font-size:calc(var(--ui-font-size,14px) - 2px);color:var(--zu-ui-c-warning,var(--color-warning,#e0ae76));background:none;border:1px solid transparent;border-radius:6px;cursor:pointer}" +
-      ".zu-cs-supnav-btn:hover{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06)))}" +
+       
+      ".zu-cs-supnav-btn:hover{background:var(--zu-ui-c-surface-hover,var(--color-hover,rgba(255,255,255,.06)));filter:brightness(1.1)}" +
+      ".zu-mp-ov.zu-light .zu-cs-supnav-btn:hover{filter:brightness(.9)}" +
+      ".zu-cs-supnav-arrow{display:inline-block;transition:transform 150ms ease-out}" +
+      ".zu-cs-supnav-btn:hover .zu-cs-supnav-arrow{transform:translateX(2px)}" +
       
 
       "@media (max-width:541px){.zu-sup-scroll{--sup-cols:4}}" +
@@ -66547,7 +69325,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       
 
       ".zu-mp-ov.zu-light .zu-sup-status-warn,.zu-mp-ov.zu-light .zu-sup-cta,.zu-mp-ov.zu-light .zu-sup-statebox svg,.zu-mp-ov.zu-light .zu-cs-supnav-btn,.zu-sup-ov.zu-light .zu-mp-title>span{color:#946200}" +
-      "@media (prefers-reduced-motion:reduce){.zu-sup-ov *{scroll-behavior:auto!important}.zu-sup-avatar{transition:none!important}.zu-sup-refresh.zu-sup-spin svg{animation:none!important}}" +
       
 
       ".zu-sub{cursor:pointer}" +
@@ -67379,6 +70156,9 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       ".zusage-root.zu-caps .zu-main>:first-child{margin-left:0}" +
       ".zusage-root.zu-caps .sep{display:none!important}" +
       ".zusage-root.zu-caps .zu-main>.it{display:inline-flex;align-items:center;min-width:min-content;max-width:256px;height:32px;padding:0 10px 0 8px;border-radius:9999px;border:0.5px solid var(--zu-ui-c-input-border,var(--color-input-border,var(--color-border,transparent)));background:var(--zu-ui-c-input,var(--color-input,var(--color-background,#13161e)));background-clip:border-box;box-shadow:var(--shadow-composer-soft,none);gap:6px;font-size:var(--ui-font-size,14px);color:var(--zu-ui-c-text,var(--color-foreground,#fff))}" +
+      
+
+      ".zusage-root.zu-caps .zu-main>.it.zu-qbar[data-zusage-budget=\"1\"]{max-width:none}" +
       ".zusage-root.zu-caps .zu-main>.it:hover,.zusage-root.zu-caps .zu-main>.it:focus-visible,.zusage-root.zu-caps .zu-main>.it[aria-expanded='true']{background:color-mix(in srgb,var(--zu-ui-c-input,var(--color-input,var(--color-background,#13161e))) 50%,transparent);border-color:var(--zu-ui-c-border-hover,var(--color-border-hover,#ffffff26))}" +
       ".zusage-root.zu-caps .zu-main>.it .v{overflow:hidden;text-overflow:ellipsis}" +
       ".zusage-root.zu-caps .zu-main>.it .dim{font-size:calc(var(--ui-font-size,14px) - 2px);font-variant-numeric:tabular-nums;flex:0 0 auto}" +
@@ -67393,12 +70173,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       
 
 
-      ".zusage-root.zu-caps .zu-gear{padding:0 9px}" +
-      
-
-
-      "@media (prefers-reduced-motion:reduce){.exc,.dot,.zu-compact-dlg,.zu-compact-card{animation:none}" +
-      ".it,.btn,.ttab,.panel label,.zu-compact-btn{transition:none}.zu-ext-ctx-btn,.zu-ext-ctx-btn + .zu-compact-btn{transition:none}}";
+      ".zusage-root.zu-caps .zu-gear{padding:0 9px}";
 
     
 
@@ -67630,7 +70405,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         proj: ["本项目所有会话的消耗（含子代理），按目录归属", "Usage across all sessions in this project (sub-agents incl.), grouped by directory"],
           tools: ["悬停查看各工具明细与错误", "Hover for per-tool details and errors"],
           sub: ["悬停或点击状态条上的子代理查看统计", "Hover or click the bar item for sub-agent stats"],
-          sysmon: ["实时监控本机 CPU、内存和磁盘资源", "Live local CPU, memory and disk monitoring"]
+          sysmon: ["实时监控本机 CPU、内存和磁盘资源", "Live local CPU, memory and disk monitoring"],
+          quota: ["开启后在状态条显示额度格（与「显示位置」互不影响，可并存）；只显示勾选的供应商（不勾则只显示当前套餐）", "When on, a quota item shows on the status bar (independent of Placement, they coexist); check extra providers to show (only the current plan when none are checked)"]
         };
         var icons = {
           speed: '<path d="M13.5 2 3.5 13.5H11L10 22l10.5-12H13l.5-8z"/>',
@@ -67640,7 +70416,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
           proj: '<path d="M3.5 6.5a2 2 0 0 1 2-2h4.2l2 2h7.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2z"/>',
           tools: '<path d="M14.5 2.5a6 6 0 0 0-5.6 8.1L3.3 16.2a3.2 3.2 0 0 0 4.5 4.5l5.6-5.6a6 6 0 0 0 8.1-5.6l-4.1 3-3.8-3.8 3-4.1a6 6 0 0 0-2.1-2.1z"/>',
           sub: '<circle cx="5" cy="5" r="3"/><circle cx="19" cy="8" r="3"/><circle cx="5" cy="19" r="3"/><path d="M5 8v8m0-4h9a5 5 0 0 0 5-1"/>',
-          sysmon: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6m-3-4v4"/>'   
+          sysmon: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6m-3-4v4"/>',   
+          quota: '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/>'   
         };
       var result = '<div class="zu-layout-card">' +
         '<div class="zu-layout-head"><strong>' + L("状态栏项目排序与优先级", "Item order & priority") + '</strong>' +
@@ -67691,6 +70468,14 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
           zuMarkActions('data-zu-cs-shift="div" data-zu-cs-dir="-1" data-zu-cs-key="' + key + '"', 'data-zu-cs-shift="div" data-zu-cs-dir="1" data-zu-cs-key="' + key + '"', 'data-zu-csdiv-del="' + key + '"') +
           '</div>';
       }
+      
+
+      function quotaPinListHtml(hidden) {
+        return '<div class="zu-quota-pinned-wrap" role="group"' + (hidden ? ' hidden' : '') + ' aria-label="' + L("要显示的供应商", "Providers to show") + '">' +
+          '<div class="zu-quota-pinned-cap">' + L("要显示的供应商", "Providers to show") + L("（已配置的供应商；最多 16 个，只显示勾选的）", " (configured providers; up to 16, only checked ones show)") + '</div>' +
+          '<div class="zu-quota-pinned-list" role="list" aria-label="' + L("要显示的供应商，按显示顺序排列", "Providers to show in display order") + '"></div>' +
+          '<div class="zu-pin-limit" role="status" tabindex="-1" hidden></div></div>';
+      }
       if (csNativeAfter === "__start__") result += nativeMarkHtml();
       var nativeRendered = csNativeAfter === "__start__";
       order.forEach(function (key, i) {
@@ -67702,18 +70487,27 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         
 
 
+        var quotaRow = key === "quota", quotaFeat = !quotaRow ||
+          ((typeof zuFeatOn !== "function" || zuFeatOn("planQuota")) && (typeof zuFeatureEnabled !== "function" || zuFeatureEnabled("planQuota")));
+        var noToggle = key === "speed" || (quotaRow && !quotaFeat);
+        var quotaOn = quotaRow && quotaFeat && !!state.quotaBarOn;
+        
+
+
         result += '<div class="zu-layout-row" role="listitem" draggable="true" data-zu-layout-key="' + key + '">' +
           '<span class="zu-layout-grip" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">' +
           '<circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/>' +
           '<circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/>' +
           '<circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span>' +
-          (key === "speed"
+          (noToggle
             ? '<div class="zu-layout-info" title="' + title + L("：", ": ") + L(d[0], d[1]) + '">'
             : '<label class="zu-layout-info" for="zu-show-' + slot + '-' + key + '" title="' + title + L("：", ": ") + L(d[0], d[1]) + '">') +
           '<span class="zu-layout-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (icons[key] || "") + '</svg></span>' +
-          '<span class="zu-layout-name"><b>' + title + '</b><small>' + L(d[0], d[1]) + '</small></span></' + (key === "speed" ? "div" : "label") + '>' +
+          '<span class="zu-layout-name"><b>' + title + '</b><small>' + L(d[0], d[1]) + '</small></span></' + (noToggle ? "div" : "label") + '>' +
           (key === "speed"
             ? '<span class="zu-layout-fixed" title="' + L("始终显示：有有效速度数据即保留，空间不足时最后折叠", "Always shown: kept whenever a live speed sample exists; folded last when space runs out") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/></svg>' + L("固定", "Fixed") + '</span>'
+            : quotaRow
+            ? (quotaFeat ? '<input type="checkbox" id="zu-show-' + slot + '-quota" class="zu-layout-vis zu-layout-quota" data-zu-quota-toggle="1"' + (quotaOn ? ' checked' : '') + ' aria-label="' + title + '">' : '')
             : '<input type="checkbox" id="zu-show-' + slot + '-' + key + '" class="zu-layout-vis" data-k="' + key + '"' + (state.show[key] ? ' checked' : '') + ' aria-label="' + title + '">') +
           '<span class="zu-layout-prio" role="radiogroup" data-zu-priority="' + key + '" aria-label="' + title + L(" 优先级", " priority") + '">' +
           [["high", L("高", "High")], ["normal", L("普通", "Normal")], ["low", L("低", "Low")]].map(function (opt) {
@@ -67727,6 +70521,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
           '<button type="button" class="zu-layout-action" data-zu-shift="1" aria-label="' +
           L("下移 ", "Move down ") + title + '"' + (i === order.length - 1 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button></span>' +
           '</div>';
+        if (quotaRow && quotaFeat) result += quotaPinListHtml(!quotaOn);   
         if (key === csNativeAfter) { result += nativeMarkHtml(); nativeRendered = true; }
         if (csDivs.indexOf(key) >= 0) result += divMarkHtml(key);
       });
@@ -68133,10 +70928,18 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       '</div></section>' +
       (zuFeatOn("planQuota") ? '<section class="zu-settings-section" data-sec="quota"' + secOpen("quota") + '><div class="cap">' + L("套餐额度", "Plan quota") + '</div><div class="zu-settings-card">' +
       settingRow('<input type="checkbox" class="zu-quota-enable">', L("显示套餐额度", "Show plan quota"), L("显示账号级套餐用量与重置时间。默认开启，关闭即停止查询。点击额度可立即刷新。", "Show account-level plan usage and reset times. On by default. Turning it off stops quota queries. Click the quota display to refresh.")) +
-      settingRow('<select class="zu-quota-select zu-quota-display"><option value="inline">' + L("输入框工具栏", "Composer toolbar") + '</option><option value="floating">' + L("浮窗", "Floating panel") + '</option></select>', L("显示位置", "Placement"), L("浮窗默认在输入框右上方，可拖动。", "The floating panel starts above the top-right corner of the composer and can be dragged.")) +
-      settingRow('<select class="zu-quota-select zu-quota-float-style"><option value="battery">' + L("电池", "Battery") + '</option><option value="bar">' + L("横向进度条", "Progress bar") + '</option><option value="segments">' + L("分段进度条", "Segmented bar") + '</option></select>', L("浮窗样式", "Floating style"), L("进度条显示各额度周期的剩余比例。", "Bars show the percentage remaining in each quota window.")) +
-      settingRow('<select class="zu-quota-select zu-quota-float-source"><option value="">' + L("跟随当前套餐", "Follow current plan") + '</option></select>', L("浮窗额度来源", "Floating quota source"), L("跟随输入框的当前套餐，或固定显示可用或已配置的额度源。", "Follow the composer’s current plan or select an available or configured quota source.")) +
-      settingRow('<input type="checkbox" class="zu-quota-remain">', L("工具栏显示剩余额度", "Show remaining quota in the toolbar"), L("工具栏默认显示已用比例，开启后显示剩余比例。浮窗始终显示剩余比例。", "The toolbar shows the used percentage by default. Turn this on to show what remains. The floating panel always shows the remaining percentage.")) +
+      
+
+
+
+      settingRow('<select class="zu-quota-select zu-quota-display"><option value="inline">' + L("输入框工具栏", "Composer toolbar") + '</option><option value="floating">' + L("浮窗", "Floating panel") + '</option></select>', L("显示位置", "Placement"), L("输入框工具栏：贴在上下文按钮左侧，跟随当前模型所属的套餐。浮窗：默认在输入框右上方，可拖动，同样跟随当前。要在状态条上显示额度（可勾选多个供应商），用「状态栏项目排序与优先级」里「套餐额度」行的开关——它与本设置相互独立、可并存。", "Composer toolbar: sits left of the context button and follows the current model's plan. Floating panel: starts above the top-right corner of the composer, can be dragged, and also follows the current plan. To show quota on the status bar (with extra providers), use the Plan quota switch under Item order & priority — independent of this setting, they coexist.")) +
+      '<div class="pnote zu-quota-compact-note" role="status" hidden>' + L("精简样式下状态条隐藏，状态条上的额度格临时回到输入框工具栏；退出精简样式后回到状态条。", "With the compact style the status bar is hidden and its quota item temporarily shows in the composer toolbar; it returns to the status bar after you leave compact.") + '</div>' +
+       
+      '<div class="zu-quota-inline-only">' +
+      settingRow('<select class="zu-quota-select zu-quota-label-style"><option value="auto">' + L("自动", "Auto") + '</option><option value="name">' + L("显示名称", "Show names") + '</option><option value="hidden">' + L("隐藏名称", "Hide names") + '</option></select>', L("来源名称", "Source names"), L("状态条上的额度格始终只显数值（供应商名称看悬停或点开的清单）；本设置只影响精简样式下临时回到输入框工具栏的额度组。自动：空间够时显示完整名称，不够时改用简称或缩写徽章。显示名称：始终显示名称。隐藏名称：只用缩写徽章，同名实例按序号区分（如 GL1、GL2）。", "The status-bar quota item always shows values only (provider names live in the hover card and the source list); this setting only affects the quota group that temporarily falls back to the composer toolbar in the compact style. Auto: full names when they fit, short names or badges when they do not. Show names: always show names. Hide names: badges only; same-named instances are told apart by number (GL1, GL2).")) +
+      settingRow('<select class="zu-quota-select zu-quota-max-visible"><option value="auto">' + L("自动", "Auto") + '</option><option value="1">' + L("1 个", "1") + '</option><option value="2">' + L("2 个", "2") + '</option><option value="3">' + L("3 个", "3") + '</option><option value="all">' + L("全部", "All") + '</option></select>', L("最多直接显示", "Max shown directly"), L("工具栏与状态栏上同时露出的来源数，超出的收进「+N」，点开可查看全部并单独刷新；「全部」仍受可用宽度限制。它不是固定上限：最多可固定 16 个来源。", "How many sources stay visible at once in the toolbar and status bar; the rest fold into +N (open it to see and refresh each one). All is still limited by the available width. This is not the pin limit: up to 16 sources can be pinned.")) + '</div>' +
+      settingRow('<select class="zu-quota-select zu-quota-float-style"><option value="battery">' + L("电池", "Battery") + '</option><option value="bar">' + L("横向进度条", "Progress bar") + '</option><option value="segments">' + L("分段进度条", "Segmented bar") + '</option></select>', L("浮窗样式", "Floating style"), L("仅显示位置为浮窗时生效。进度条显示各额度周期的剩余比例。", "Applies when Placement is the floating panel. Bars show the percentage remaining in each quota window.")) +
+      settingRow('<input type="checkbox" class="zu-quota-remain">', L("显示剩余额度", "Show remaining quota"), L("工具栏与状态栏默认显示已用比例，开启后显示剩余比例。浮窗始终显示剩余比例。", "The toolbar and status bar show the used percentage by default. Turn this on to show what remains. The floating panel always shows the remaining percentage.")) +
       settingRow('<input type="checkbox" class="zu-rst-enable">', L("重置卡徽标", "Reset card badge"), L("在额度 chip 左侧显示账号可用的额度重置卡（次数、到期倒计时，悬停看每张卡明细）。默认开启。独立于额度开关：关闭「显示套餐额度」后，本开关开启时仍查询重置卡（仅官方 reset/status 只读接口，发往 zcode.z.ai）。需要 ZCode 登录态；仅 API Key 用户与团队套餐无重置卡。", "Shows available quota reset cards left of the quota chip (count, countdown; hover for per-card details). On by default. Independent of the quota toggle: when the quota chip is off, this keeps polling the official read-only reset/status endpoint (zcode.z.ai). Requires the ZCode sign-in; API-key-only users and team plans have no reset cards.")) +
       settingRow('<input type="text" class="zu-rst-cdh" inputmode="numeric" aria-label="' + L("重置倒计时阈值（小时）", "Reset countdown threshold (hours)") + '">', L("倒计时阈值（小时）", "Countdown threshold (hours)"), L("重置卡剩余时间短于该值时在徽标上显示倒计时，默认 24（1–168）。", "Show a countdown on the badge when a card has less time left than this, in hours; default 24 (1–168).")) +
       '<div class="pnote">' + L("开启后主进程读取本机 ZCode 登录凭据（~/.zcode/v2/credentials.json；ZCode 3.18.0 起解密它所需的密钥取自系统钥匙串或宿主 managed secret，在 ZCode 进程内读取）查询官方套餐接口：凭据仅在内存使用、不落盘、不进日志与诊断：内置套餐发往 bigmodel.cn / api.z.ai 官方域，Start Plan 免费档发往 zcode.z.ai；自定义供应商余额用其自己的 key，只发其官方域（api.deepseek.com、openrouter.ai、api.siliconflow.cn、api.minimaxi.com、api.kimi.com、api.commandcode.ai、api.cline.bot、api.anthropic.com、platform.xiaomimimo.com、open.volcengineapi.com、opencode.ai、cli.qianwenai.com、cs-data.qianwenai.com 等）或你配置的中转站本域。套餐支持 BigModel / Z.ai 个人档与多家 Token Plan/余额（见下方数据源列表）；团队套餐暂不支持，识别不了余额形状的中转不显示。启用 Anthropic 源时会读取本机 Claude Code 的登录凭据（~/.claude/.credentials.json）查询其官方用量接口，同样仅在内存使用。千问 Token Plan 走官方设备码授权：点「登录」打开 t.qianwenai.com 授权页确认后，登录态仅存本机 quota-secrets.json，用量只查千问官方域。",
@@ -68211,7 +71014,12 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       '<div class="zu-settings-foot"><button type="button" class="zu-settings-relaunch" data-update="relaunch"' + (zuFeatOn("pluginUpdates") ? "" : " hidden") + '>' + L("重启 ZCode", "Restart ZCode") + '</button>' +
       '<span class="zu-settings-foot-spacer" aria-hidden="true"></span>' +
       '<span class="zu-settings-feedback-status" role="status" aria-live="polite"></span>' +
-      '<button type="button" class="zu-settings-contact">' + L("联系与支持", "Contact & Support") + '</button>' +
+      
+
+      '<button type="button" class="zu-settings-contact" data-tip="' + L("联系作者、微信打赏或使用支付宝扫码领红包", "Contact the author, support via WeChat, or claim a reward by scanning with Alipay") + '">' +
+        '<span class="zu-settings-contact-main">' + L("联系与支持", "Contact & Support") + '</span>' +
+        '<span class="zu-settings-contact-sep" aria-hidden="true">·</span>' +
+        '<span class="zu-settings-contact-rp"><span class="zu-settings-contact-ico" aria-hidden="true">' + (typeof zuIcon === "function" ? zuIcon("redpacket", 14) : "") + '</span>' + L("领红包", "Rewards") + '</span></button>' +
       
 
        
@@ -68278,6 +71086,9 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       if (epDraft && typeof epRestoreDraft === "function") epRestoreDraft(epDraft);
       if (typeof epTestRender === "function" && typeof epTest !== "undefined" && epTest) epTestRender();
       syncUpdate();
+      
+
+      if (typeof quotaPinRows !== "undefined" && typeof syncQuotaBarToggle === "function") syncQuotaBarToggle();
       panel.querySelector(".zu-settings-body").scrollTop = scrollTop;
       if (panel.setAttribute) panel.setAttribute("aria-label", L("状态条设置", "Status bar settings"));
       syncSettingsScroll();
@@ -68367,6 +71178,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       if (typeof arcLogDlgEsc === "function") arcLogDlgEsc(null, false);    
       if (typeof state !== "undefined" && state) state.arcDirty = null;    
       if (typeof srcOrderReset === "function") srcOrderReset();    
+      if (typeof zuPinDragClean === "function") zuPinDragClean();  
        
       if (typeof rotPreview !== "undefined" && rotPreview.timer && rotPreview.panelEl === panel) { clearInterval(rotPreview.timer); rotPreview.timer = null; }
       if (typeof zuMascotStopPreview === "function") zuMascotStopPreview();
@@ -68928,6 +71740,29 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
           try { sysmonApplyFace(); } catch (eF) { }
           sysmonWantRecalc(true);
           if (panel.classList.contains("open")) syncPanel();
+        }
+        return;
+      }
+      if (e && (e.key === LS.quotaDisplay || e.key === LS.quotaBarOn || e.key === LS.quotaPinnedSources ||
+                e.key === LS.quotaLabelStyle || e.key === LS.quotaMaxVisible)) {
+        
+
+        var qChanged = false, qDisp = zuQuotaDisplayNormalize(ls(LS.quotaDisplay, "inline"));
+        if (qDisp !== state.quotaDisplay) { state.quotaDisplay = qDisp; qChanged = true; }
+        var qBar = ls(LS.quotaBarOn, "") === "1";
+        if (qBar !== (state.quotaBarOn === true)) { state.quotaBarOn = qBar; qChanged = true; }
+        if (typeof zuQuotaSourcePrefsFromStore === "function") {
+          var qPrefs = zuQuotaSourcePrefsFromStore(false);
+          if (JSON.stringify(qPrefs.pinned) !== JSON.stringify(state.quotaPinnedSources) ||
+              qPrefs.labelStyle !== state.quotaLabelStyle || qPrefs.maxVisible !== state.quotaMaxVisible) {
+            state.quotaPinnedSources = qPrefs.pinned;
+            state.quotaLabelStyle = qPrefs.labelStyle; state.quotaMaxVisible = qPrefs.maxVisible; qChanged = true;
+          }
+        }
+        if (qChanged) {
+          if (typeof reportQuotaSelections === "function") reportQuotaSelections();
+          renderAll(false);
+          if (panel.classList.contains("open") && (typeof activeSettingsSec !== "function" || activeSettingsSec() === "quota" || activeSettingsSec() === "display") && typeof syncPanel === "function") syncPanel();
         }
         return;
       }
@@ -71229,7 +74064,6 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         V + ' .zu-chart-terminal .zu-chart-refresh{margin-top:6px;display:inline-flex;align-items:center;gap:4px}' +
         '@keyframes zu-chart-skl-pulse{0%,100%{opacity:.55}50%{opacity:1}}' +
         '@keyframes zu-chart-skl-spin{to{transform:rotate(360deg)}}' +
-        '@media (prefers-reduced-motion:reduce){' + V + ' .zu-chart-loading .zu-chart-freshness,' + V + ' .zu-chart-loading .zu-chart-controls,' + V + ' .zu-chart-loading .zu-chart-body,' + V + ' .zu-chart-live .zu-ico{animation:none}}' +
         [rankColors[2], rankColors[1], rankColors[0], rankColors[3], rankColors[4], rankColors[5]].map(function (c, i) { return V + ' .zu-chart-color-' + i + '{background:' + c + '}'; }).join('') +
         V + '[data-zu-mode="narrow"] .zu-chart-body,' + V + '[data-zu-mode="tiny"] .zu-chart-body{grid-template-columns:minmax(0,1fr)}' +
          
@@ -72338,7 +75172,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         stale: !!(sess.remote && (sess.remote_stale || sess.remote_error || sess.remote_missing)),
         sameTurn: !!(bridge.turnId && lt && lt.turn_id && lt.turn_id === bridge.turnId),
          
-        enrichWant: !!(typeof tip !== "undefined" && tip && tip.style && tip.style.display === "block" && typeof tipSig !== "undefined" &&
+        enrichWant: hudPrewarmNow ||
+          !!(typeof tip !== "undefined" && tip && tip.style && tip.style.display === "block" && typeof tipSig !== "undefined" &&
           String(tipSig).indexOf("zu-perf-hud") > 0) ||
           !!(typeof tpsTip !== "undefined" && tpsTip && tpsTip.style.display === "block" && typeof tpsTip.__zuTipSig === "string" &&
             tpsTip.__zuTipSig.indexOf("zu-perf-hud") > 0),
@@ -72347,6 +75182,53 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
 
         centerAvail: typeof zuFeatureEnabled !== "function" || zuFeatureEnabled("nativeContext") };
       return input;
+    }
+    
+
+
+    var hudPrewarmSid = "", hudPrewarmNow = false, hudPrewarmTimer = null;
+    
+
+
+    var ZU_HUD_OV_PREWARM_RANGES = ["today", "7d", "30d"];
+    var hudPrewarmOvTimer = null, hudPrewarmOvDone = false, hudPrewarmOvTries = 0;
+    function zuHudHudPanelOpen() {    
+      var t2 = typeof tpsTip !== "undefined" ? tpsTip : null;
+      return !!(tip && tip.style && tip.style.display === "block") ||
+        !!(t2 && t2.style && t2.style.display === "block" && t2.querySelector && t2.querySelector(".zu-perf-hud"));
+    }
+    function hudPrewarmOvDefer() {    
+      hudPrewarmOvTries++;
+      if (hudPrewarmOvTries > 4) { hudPrewarmOvDone = true; return; }
+      if (!hudPrewarmOvTimer) hudPrewarmOvTimer = setTimeout(function () { hudPrewarmOvTimer = null; zuHudPrewarmOverview(); }, 60000);
+    }
+    function zuHudPrewarmOverview() {
+      if (hudPrewarmOvDone) return;
+      if (typeof document === "undefined" || !document.visibilityState || document.visibilityState !== "visible" ||
+          !(hudSt && hudSt.model && hudSt.model.enrich === "ready") || zuHudHudPanelOpen()) { hudPrewarmOvDefer(); return; }
+      hudPrewarmOvDone = true;
+      for (var i = 0; i < ZU_HUD_OV_PREWARM_RANGES.length; i++) {
+        try { if (typeof zuHudOverviewEnsure === "function") zuHudOverviewEnsure(hudSt, { range: ZU_HUD_OV_PREWARM_RANGES[i], sid: hudSt.shownSid || "" }, Date.now()); } catch (eOv) { }
+      }
+    }
+    function zuHudPrewarmTick() {
+      if (typeof document === "undefined" || !document.visibilityState || document.visibilityState !== "visible") return;
+      var sid = String((hudSt && hudSt.shownSid) || (lastView && lastView.session && lastView.session.sid) || pickedSid || "");
+      if (!sid || sid === "draft" || hudPrewarmSid === sid) return;
+      if (hudSt && hudSt.model && hudSt.model.sid === sid && hudSt.model.enrich && hudSt.model.enrich !== "none") { hudPrewarmSid = sid; return; }   
+      if (hudPrewarmTimer) return;
+      hudPrewarmTimer = setTimeout(function () {
+        hudPrewarmTimer = null;
+        if (hudPrewarmSid === sid) return;
+        if (typeof document === "undefined" || !document.visibilityState || document.visibilityState !== "visible") return;   
+        if (zuHudHudPanelOpen()) { hudPrewarmSid = sid; return; }   
+        hudPrewarmSid = sid; hudPrewarmNow = true;
+        hudPrewarmOvDone = false; hudPrewarmOvTries = 0;   
+        try {
+          if (typeof zuHudBuild === "function") zuHudBuild(null, false);
+          if (!hudPrewarmOvDone && !hudPrewarmOvTimer) hudPrewarmOvTimer = setTimeout(function () { hudPrewarmOvTimer = null; zuHudPrewarmOverview(); }, 40000);
+        } catch (ePw) { } finally { hudPrewarmNow = false; }
+      }, 1200);
     }
     function zuHudBuild(speedView, live, pinned) {
       if (!hudSt || typeof zuHudModel !== "function" || typeof zuHudHtml !== "function") return null;
@@ -72376,6 +75258,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       return "\x01" + hudDb;
     }
     
+
 
 
     function buildLiveTipLegacy(speedView) {    
@@ -72433,24 +75316,25 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
           "Last 10 turns: weighted real speed of each completed turn (all its model requests, Σrated output ÷ Σgeneration time), oldest → newest; tool waits excluded, sub-agents excluded."));
       }
       function extraHtml() {
+        
+
+
         var out = "";
-        if (isTool) {
-          var sids = [], now = Date.now();
-          for (var sid in subRate.slots) sids.push(sid);
-          sids.sort();
-          var fresh = 0;
-          for (var i = 0; i < sids.length; i++) {
-            var sl = subRate.slots[sids[i]];
-            if (sl.rate != null && now - sl.at <= 3000) fresh++;
-          }
-          if (sids.length) {
-            if (fresh > 1) out += '<div class="zu-stat-note">' + escHtml(L("合计 估 ", "Sum est ") + subRate.sum.rate.toFixed(1) + L(" t/s（", " t/s (") + fresh + L(" 个）", " running)")) + '</div>';
-            for (var j = 0; j < sids.length; j++) {
-              var s2 = subRate.slots[sids[j]];
-              var tail = String(sids[j]).slice(-4);
-              out += '<div class="zu-stat-note">' + escHtml(L("子代理 …" + tail + " ", "agent …" + tail + " ") +
-                (s2.rate != null && now - s2.at <= 3000 ? L("估 ", "est ") + s2.rate.toFixed(1) + L(" t/s", " t/s") : L("估算中…", "estimating…"))) + '</div>';
-            }
+        var sids = [], now = Date.now();
+        for (var sid in subRate.slots) sids.push(sid);
+        sids.sort();
+        var fresh = 0;
+        for (var i = 0; i < sids.length; i++) {
+          var sl = subRate.slots[sids[i]];
+          if (sl.rate != null && now - sl.at >= 0 && now - sl.at <= 3000) fresh++;
+        }
+        if (sids.length) {
+          if (fresh > 1) out += '<div class="zu-stat-note">' + escHtml(L("合计 估 ", "Sum est ") + subRate.sum.rate.toFixed(1) + L(" t/s（", " t/s (") + fresh + L(" 个）", " running)")) + '</div>';
+          for (var j = 0; j < sids.length; j++) {
+            var s2 = subRate.slots[sids[j]];
+            var tail = String(sids[j]).slice(-4);
+            out += '<div class="zu-stat-note">' + escHtml(L("子代理 …" + tail + " ", "agent …" + tail + " ") +
+              (s2.rate != null && now - s2.at <= 3000 ? L("估 ", "est ") + s2.rate.toFixed(1) + L(" t/s", " t/s") : L("估算中…", "estimating…"))) + '</div>';
           }
         }
         return out;
@@ -72633,6 +75517,15 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         return L("若这是 SSH/WSL 远程会话：客户端连过的远端工作区会自动被发现并查询（零配置）；没查到时核对远端已部署 zusage.py（WSL 需发行版内有 python3），或在 config.json 配置 remote 段（README「远程会话」；ssh 也可写成 argv 数组，docker exec / wsl --exec / kubectl exec 等通道都能借道）",
             "If this is a remote SSH/WSL session: remote workspaces the client connected to are discovered and queried automatically (zero config); if it's still missing, make sure zusage.py is deployed on the remote machine (WSL needs python3 inside the distro), or add the remote section to config.json (see README; ssh may also be an argv array, so docker exec / wsl --exec / kubectl exec all work)");
       }
+      
+
+
+
+      function statsErrorReason(message) {
+        var raw = String(message || "no response");
+        return /\b(?:database|table|schema)\s+(?:is\s+)?(?:locked|busy)\b|\bSQLITE_(?:BUSY|LOCKED)\b/i.test(raw)
+          ? L("用量库正忙（宿主正在写入）", "The usage database is busy (the host is writing)") : raw;
+      }
       if (d.remote) {   
         
 
@@ -72676,7 +75569,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
                 : '<circle cx="12" cy="12" r="9"/><path d="M12 16h.01"/><path d="M12 8h.01"/>') +
           '<span class="dim">' + L("用量查询失败", "usage query failed") + "</span>",
           L("用量统计查询失败：下面的 0 不是真实用量。", "The usage query failed; the zeros below are not real usage.") + "\n" +
-          L("原因：", "Reason: ") + String(d.stats_error.message || "no response") + "\n" +
+          L("原因：", "Reason: ") + statsErrorReason(d.stats_error.message) + "\n" +
           L("会自动重试，恢复后数字自动更新。一直不恢复时，在对话里运行 /zusage-doctor 体检。",
             "Retrying automatically; numbers refresh once it recovers. If it persists, run /zusage-doctor in the chat."));
       }
@@ -73059,6 +75952,17 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         var scopedSysFrame = sysmonInstanceFrame();
         var sysFace = sysmonFaceHtml(state.sysmonCfg, scopedSysFrame, sysFormatResolve());
         if (sysFace) it(sysFace, "\x01" + sysmonTipHtml(state.sysmonCfg, scopedSysFrame));
+      }
+
+      
+
+
+
+
+      barItemKey = "quota";
+      if (state.quotaEnabled && state.quotaBarOn && state.theme !== "compact" && typeof quotaBarFaceHtml === "function") {
+        var quotaFace = quotaBarFaceHtml();
+        if (quotaFace) it(quotaFace.html, null, "zu-qbar", 'role="group" aria-label="' + escAttr(quotaFace.aria) + '"');
       }
 
        
@@ -74157,11 +77061,49 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       stats = synthesizeBackgroundStats(stats);   
       try { pc4BridgeFeed(stats); } catch (ePc4f) { }   
       if (typeof zuThemePaneBusy !== "undefined") {
-        var nextThemeBusy = stats ? !stats.complete && stats.state !== "failed" && stats.phase !== "error" : ph0 !== "idle" && ph0 !== "draft";
+        
+
+
+        
+
+
+        var snapTheme = snap0 || null;
+        if (!snapTheme && h && !h.dead && bridge.handle && h.store) {
+          var ctlNow = Date.now();
+          if (!(h.__zuThemeCtlAt >= 0) || ctlNow - h.__zuThemeCtlAt >= 250) {
+            h.__zuThemeCtlAt = ctlNow;
+            try { var snapC = handleSnapshot(h); if (snapC && snapC.sessionId === h.sid) snapTheme = snapC; } catch (eC) { }
+          } else if (h.__zuThemeCtl) snapTheme = h.__zuThemeCtl;
+          if (snapTheme) h.__zuThemeCtl = snapTheme;
+        }
+        var themeControl = snapTheme && h && snapTheme.sessionId === h.sid ? snapTheme.control : null;
+        if (!themeControl && !h && (instSid || pickedSid) === "draft") themeControl = { phase: "draft" };
+        var nextThemeBusy = stats ? !stats.complete && stats.state !== "failed" && stats.phase !== "error" : zuThemeControlBusy(themeControl);
         if (zuThemePaneBusy !== nextThemeBusy) {
           zuThemePaneBusy = nextThemeBusy;
           if (typeof zuThemeSession !== "undefined" && zuThemeSession) {
             try { zuThemeSession.workChanged(); } catch (themeError) { }
+          }
+        }
+        
+
+
+
+        if (typeof zuThemeSession !== "undefined" && zuThemeSession && typeof zuThemeSession.themeEvent === "function") {
+          var tPhase = themeControl && typeof themeControl.phase === "string" ? themeControl.phase : "";
+          if (h && tPhase && h.__zuThemePhase !== tPhase) {
+            var tPrev = h.__zuThemePhase || "";
+            h.__zuThemePhase = tPhase;
+            if (tPrev === "running" && tPhase === "completedSuccess") { try { zuThemeSession.themeEvent("success"); } catch (eT1) { } }
+            if (tPrev === "draft" && tPhase === "running") { try { zuThemeSession.themeEvent("submitPulse"); } catch (eT2) { } }
+          }
+          
+
+          var tFail = !!(stats && stats.state === "failed");
+          if (h && tFail !== (h.__zuThemeFail === true)) {
+            var tFailLive = tFail && stats.observedLive === true;
+            h.__zuThemeFail = tFail;
+            if (tFailLive) { try { zuThemeSession.themeEvent("error"); } catch (eT3) { } }
           }
         }
       }
@@ -74175,6 +77117,37 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         if (evRate != null) {
           stats = Object.assign({}, stats, { characterRate: evRate });
         }
+      }
+      
+
+
+
+
+      if (typeof zuThemeSession !== "undefined" && zuThemeSession && typeof zuThemeSession.aiUpdate === "function") {
+        try {
+          var aiLive = stats && !stats.complete && stats.state !== "failed" && stats.phase !== "error";
+          var aiHint = null;
+          if (aiLive) {
+            if (stats.runningTool || stats.phase === "tool") aiHint = "tool";
+            else if (typeof evRate === "number" && isFinite(evRate) && evRate > 0) aiHint = "generating";
+            else if (stats.phase === "writing") aiHint = "generating";
+            else if (stats.phase === "thinking") aiHint = "thinking";
+          }
+          var aiQuotaPct = null;
+          if (lastQuota && lastQuota.windows && typeof lastQuota.windows === "object") {
+            for (var qk in lastQuota.windows) {
+              if (!Object.prototype.hasOwnProperty.call(lastQuota.windows, qk)) continue;
+              var qw = lastQuota.windows[qk];
+              if (qw && typeof qw.percent === "number" && isFinite(qw.percent) && qw.percent >= 0) aiQuotaPct = aiQuotaPct === null ? qw.percent : Math.max(aiQuotaPct, qw.percent);
+            }
+          }
+          zuThemeSession.aiUpdate({
+            tps: aiLive && typeof evRate === "number" && isFinite(evRate) ? evRate : null,
+            phase: aiHint,
+            contextPct: lastBand && isFinite(lastBand.pct) ? lastBand.pct : null,
+            quotaPct: aiQuotaPct,
+          });
+        } catch (eT0) { }
       }
       var wasLive = liveKindCur === "live";
       
@@ -74225,6 +77198,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         }
       }
       liveStatsCur = stats;
+      if (typeof zuHudPrewarmTick === "function") { try { zuHudPrewarmTick(); } catch (ePw) { } }   
       if (typeof zuSuggestTick === "function" && typeof api !== "undefined" && api) {
          
         try { zuSuggestTick(api); } catch (e) { }
@@ -74523,7 +77497,14 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         bridgeDetach(bridge.handle);
       };
     }
-    var stopLiveSpeed = startLiveSpeed({ sid: instSid || "", pid: pid });
+    
+
+
+
+
+    var stopLiveSpeed = null;
+    try { stopLiveSpeed = startLiveSpeed({ sid: instSid || "", pid: pid }); }
+    catch (eSpawnLive) { try { FATAL.spawnLiveErr = String((eSpawnLive && eSpawnLive.stack) || eSpawnLive); } catch (eF) { } }
 
 
     
@@ -74823,8 +77804,10 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         var fp = effectiveQuotaProvider();
         lastQuota = (fp.indexOf("account:") === 0 && fp.indexOf("team") < 0) ? lastQuotaAll : null;
       } else lastQuota = null;
-      if (state.quotaDisplay === "floating" && typeof syncQuotaFloatSettings === "function" &&
+      if (typeof syncQuotaFloatSettings === "function" &&   
           panel.classList.contains("open") && activeSettingsSec() === "quota") syncQuotaFloatSettings();
+      if (typeof syncQuotaBarToggle === "function" &&   
+          panel.classList.contains("open") && activeSettingsSec() === "display") syncQuotaBarToggle();
       
 
       var myTarget = p.remote_target || "";
@@ -75084,6 +78067,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       tipFor = null;
       tipSig = "";
       tip.__zuHudPinned = false;   
+      if (typeof zuHudUnplace === "function") zuHudUnplace(tip);   
       if (wasHudPinned && typeof zuTracePanelHideForHud === "function") zuTracePanelHideForHud(tip, cause, hudCellForPanel);   
       if (typeof hudSt !== "undefined" && hudSt) { hudSt.evictedAt = 0; hudSt.drillId = ""; if (typeof zuHudResetSel === "function") zuHudResetSel(hudSt); }   
       hideFxTip();   
@@ -75149,6 +78133,11 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       tip.style.left = Math.round(left) + "px";
       tip.style.top = Math.round(top) + "px";
       tip.__zuLastH = tr.height;    
+      
+
+      if (typeof zuHudPlace === "function" && tip.style.display === "block" && tip.querySelector && tip.querySelector(".zu-perf-hud")) {
+        zuHudPlace(tip, el, tip.__zuAlignLeft ? "left" : "center");
+      }
     }
     
 
@@ -75164,7 +78153,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       var force = arguments[2] === true;
       if (el && el.__zuTipStale) liveTipRefresh(el);
       var t = el && el.__tip;
-      if (!t) { if (typeof statChartClose === "function") statChartClose(); tip.style.display = "none"; tipFor = null; return; }
+      if (!t) { if (typeof statChartClose === "function") statChartClose(); tip.style.display = "none"; if (typeof zuHudUnplace === "function") zuHudUnplace(tip); tipFor = null; return; }   
        
       if (!force && t === tipSig && tip.style.display === "block") {
         if (typeof statChartMount === "function") statChartMount();
@@ -75362,7 +78351,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
 
         if (tip.__zuHudPinned) zuTracePanelOpenForHud(tip);
         else if (typeof ZUsagePerfTracePanel !== "undefined" && ZUsagePerfTracePanel) ZUsagePerfTracePanel.closeFrom(tip, "unpin");
-      } else if (e.type === "click" && typeof zuHudAct === "function" && zuHudAct(hudSt, tip, act)) {
+      } else if (e.type === "click" && typeof zuHudAct === "function" && zuHudAct(hudSt, tip, act, e.target)) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -75383,7 +78372,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       }
     }
     function zuHudEscCapture(e) {
-      if (!e || e.key !== "Escape" || inactive() || !zuHudIsOpen() || typeof hudSt === "undefined" || !hudSt || !hudSt.lockId) return;
+       
+      if (!e || e.key !== "Escape" || inactive() || !zuHudIsOpen() || typeof hudSt === "undefined" || !hudSt || typeof zuHudHasLayers !== "function" || !zuHudHasLayers(hudSt)) return;
       e.preventDefault();
       e.stopPropagation();
       if (typeof zuHudClearSel === "function") zuHudClearSel(hudSt, tip);
@@ -75502,10 +78492,8 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
         subPopCancelHide();
         return;
       }
-      
-
-
-      if (mt && mt.closest && mt.closest(".zu-hud-lens")) {
+       
+      if (typeof zuHudIsOpen === "function" && zuHudIsOpen() && typeof zuHudLensAt === "function" && zuHudLensAt(e.clientX, e.clientY)) {
         mouseInBar = true;
         cancelTipGrace();
         return;
@@ -75644,6 +78632,12 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       tipHoverCancel();
       if (!tipFor) return;
        
+      if (typeof zuHudLensHold === "function" && zuHudLensHold("tip", function (lx, ly) {
+        var el = document.elementFromPoint(lx, ly);
+        if (el && tip.contains(el)) return;   
+        tipLeaveAt(lx, ly);
+      }, x, y)) return;
+       
       if (typeof lastTipDownAt !== "undefined" && lastTipDownAt &&
           Date.now() - lastTipDownAt < 1200) return;
       if (x <= 1 || x >= innerWidth - 2 || y <= 1 || y >= innerHeight - 2) {
@@ -75682,6 +78676,10 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
     tip.addEventListener("pointerdown", zuHudActivate);
     tip.addEventListener("keydown", zuHudKeydown);
     tip.addEventListener("focusin", zuHudFocusIn);
+     
+    if (typeof document.fonts !== "undefined" && document.fonts && document.fonts.addEventListener && typeof zuHudFontsChanged === "function") {
+      listenGlobal(document.fonts, "loadingdone", function () { zuHudFontsChanged(); });
+    }
     
 
     tip.addEventListener("keydown", zuHudEscCapture, true);
@@ -75770,6 +78768,7 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       if (!t || !t.closest) return;
        
       if (t.closest(".zu-arc-logdlg,.zu-rot-pk-dlg,.zu-mp-ov,.zu-trace-panel,.zu-compact-dlg,.zu-qd-dlg,.zu-ud-dlg,.zu-sub-pop,.zu-more-panel,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-hud-lens,.zu-pico-ov,.zu-settings-backdrop")) return;
+      if (t.closest(".zu-theme-cfg")) return;  
       if (panel.classList.contains("open") && panel.contains(t)) return;   
       
 
@@ -75808,7 +78807,21 @@ var ZU_THEME_THUMBNAIL_SNOWTALE = "data:image/webp;base64,UklGRpgCAABXRUJQVlA4II
       }
       if (rstTipFor) { hideRstTip(); return; }
       if (subTipFor) { hideSubTip(); return; }
-      if (quotaTipFor) { hideQuotaTip(); return; }
+      if (quotaTipFor) {
+        
+
+        if (typeof quotaEscStep === "function" && quotaEscStep()) return;
+        
+
+        var qGroupAnchor = typeof quotaGroupAnchorOf === "function" ? quotaGroupAnchorOf(quotaTipFor) : null;
+        var qEntry = qGroupAnchor && qGroupAnchor.__zuQ && qGroupAnchor.__zuQ.anchor && qGroupAnchor.__zuQ.anchor.isConnected ? qGroupAnchor.__zuQ.anchor : qGroupAnchor;
+        hideQuotaTip();
+        if (qEntry && qEntry.focus) {
+          qEntry.__zuEscGuardUntil = Date.now() + 400;
+          try { qEntry.focus(); } catch (eQf) { }
+        }
+        return;
+      }
       if (rateTipFor) { hideRateTip(); return; }
       if (gitTipFor) { hideGitTip(); return; }
       if (fxTip.style.display === "block") hideFxTip();
@@ -76599,6 +79612,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         try { syncQuotaSources(); } catch (eSecSrc) { try { window.__zusageDiag.quotaSrcErr = String((eSecSrc && eSecSrc.stack) || eSecSrc); } catch (_) { } }
         if (typeof syncQuotaFloatSettings === "function") syncQuotaFloatSettings();
       }
+      if (state.settingsSec === "display" && typeof syncQuotaBarToggle === "function") syncQuotaBarToggle();   
       if (cur === "enhance-provider" && typeof syncEnhanceCtx === "function") syncEnhanceCtx();   
       if (state.settingsSec === "accountHub") {
         if (typeof zuAccountHubSecActive === "function") { try { zuAccountHubSecActive(); } catch (eAhAct) { } }
@@ -77818,6 +80832,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
 
+
     function openContactSupportModal() {
        
       if (mpModal && mpModal.classList && mpModal.classList.contains("zu-cs-ov")) {
@@ -77826,31 +80841,57 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         return mpModal;
       }
       var triggerEl = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : (panel.querySelector(".zu-settings-contact") || null);
+       
       var ZU_CS_META = [
-        { type: "contact", icon: "chat", accent: "zu-cs-ico-contact", title: L("联系我", "Contact me"),
-          hint: L("微信扫码 · 交流与建议", "Scan with WeChat · Feedback & discussion") },
-        { type: "support", icon: "coffee", accent: "zu-cs-ico-support", title: L("打赏我", "Support me"),
-          hint: L("微信扫码 · 请作者喝杯咖啡", "Scan with WeChat · Buy the author a coffee") }
+        { type: "contact", icon: "chat", title: L("联系我", "Contact Me"),
+          hint: L("微信扫码 · 交流与建议", "WeChat · Feedback"),
+          previewTitle: L("微信联系作者", "Contact via WeChat"),
+          previewHint: L("微信扫一扫添加作者", "Scan with WeChat to contact the author"),
+          alt: L("微信二维码", " WeChat QR code") },
+        { type: "support", icon: "coffee", title: L("打赏我", "Buy Me a Coffee"),
+          hint: L("微信扫码 · 请我喝杯咖啡", "WeChat · Buy me a coffee"),
+          previewTitle: L("微信赞赏作者", "Support via WeChat"),
+          previewHint: L("微信扫一扫赞赏作者", "Scan with WeChat to support the author"),
+          alt: L("微信二维码", " WeChat QR code") },
+        { type: "redpacket", icon: "redpacket", title: L("领红包", "Claim a Reward"),
+          hint: L("支付宝扫码 · 领取红包", "Alipay · Claim a reward"),
+          previewTitle: L("支付宝扫码领红包", "Claim an Alipay Reward"),
+          previewHint: L("打开支付宝扫一扫领取红包", "Scan with Alipay to claim your reward"),
+          previewNote: L("红包金额及领取条件以支付宝活动页面为准。", "Rewards and eligibility are subject to the terms shown in Alipay."),
+          alt: L("支付宝红包二维码", " Alipay reward QR code") }
       ];
       var OVERVIEW_TITLE = L("联系与支持", "Contact & Support");
       var bodyHtml = '<div class="zu-cs-overview"><p class="zu-cs-sub">' +
-        L("欢迎交流使用体验，感谢每一份对开源项目的支持。", "Feedback and discussion are welcome. Thank you for every bit of support for this open-source project.") + '</p><div class="zu-cs-cards">';
+        L("欢迎交流使用体验，感谢你对开源项目的支持。", "Feedback is welcome. Thank you for supporting this open-source project.") + '</p><div class="zu-cs-cards">';
       for (var mi = 0; mi < ZU_CS_META.length; mi++) {
         var mm = ZU_CS_META[mi];
-        bodyHtml += '<article class="zu-cs-card zu-cs-card-' + mm.type + '"><h3 class="zu-cs-card-title"><span class="zu-cs-ico ' + mm.accent + '" aria-hidden="true">' + zuIcon(mm.icon, 17) + '</span>' + mm.title + '</h3>' +
+        bodyHtml += '<article class="zu-cs-card zu-cs-card-' + mm.type + '"><h3 class="zu-cs-card-title"><span class="zu-cs-ico" aria-hidden="true">' + zuIcon(mm.icon, 17) + '</span>' + mm.title + '</h3>' +
           '<div class="zu-cs-qrbox" data-zu-cs-box="' + mm.type + '"></div>' +
           '<p class="zu-cs-hint">' + mm.hint + '</p></article>';
       }
       bodyHtml += '</div></div>' +
         
 
-        ((typeof mobileMode !== "undefined" && mobileMode) ? "" : '<div class="zu-cs-supnav"><button type="button" class="zu-cs-supnav-btn">' + L("查看支持者名单", "View supporters") + ' ›</button></div>') +
-        '<p class="zu-cs-live zu-cs-sr" role="status" aria-live="polite"></p>';
+        ((typeof mobileMode !== "undefined" && mobileMode) ? "" : '<div class="zu-cs-supnav"><button type="button" class="zu-cs-supnav-btn">' + L("查看支持者名单", "View supporters") + ' <span class="zu-cs-supnav-arrow" aria-hidden="true">›</span></button></div>') +
+        '<p class="zu-cs-live zu-cs-sr" role="status" aria-live="polite"></p>' +
+        
+
+
+        '<div class="zu-cs-preview" hidden>' +
+          '<button type="button" class="zu-cs-preview-back" aria-label="' + L("返回", "Back") + '" data-tip="' + L("返回", "Back") + '">✕</button>' +
+          '<div class="zu-cs-preview-body">' +
+            '<div class="zu-cs-preview-qrbox"><img class="zu-cs-preview-img" alt="" draggable="false"></div>' +
+            '<p class="zu-cs-preview-hint"></p>' +
+            '<p class="zu-cs-preview-note"></p>' +
+          '</div></div>';
 
       var gen = 0;                                   
-      var cardStyle = { contact: "art", support: "art" };    
-      var cardFailed = { contact: false, support: false };   
-      var cardAttempt = { contact: 0, support: 0 };
+      var cardStyle = {}, cardFailed = {}, cardAttempt = {};
+      for (var si = 0; si < ZU_CS_META.length; si++) {    
+        cardStyle[ZU_CS_META[si].type] = "art";
+        cardFailed[ZU_CS_META[si].type] = false;
+        cardAttempt[ZU_CS_META[si].type] = 0;
+      }
 
       function metaOf(type) {
         for (var i = 0; i < ZU_CS_META.length; i++) if (ZU_CS_META[i].type === type) return ZU_CS_META[i];
@@ -77889,6 +80930,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       }
       
 
+
       function renderQr(container, type) {
         if (!container) return;
         container.innerHTML = "";
@@ -77898,9 +80940,15 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
           return;
         }
         var meta = metaOf(type);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "zu-cs-qrbtn";
+        btn.setAttribute("data-zu-cs-qr", type);
+        btn.setAttribute("data-tip", L("点击放大二维码", "Click to enlarge QR code"));
+        btn.setAttribute("aria-label", meta.title + L("（点击放大二维码）", " (click to enlarge)"));
         var img = document.createElement("img");
         img.className = "zu-cs-img";
-        img.alt = meta.title + L("微信二维码", " WeChat QR code");
+        img.alt = meta.title + meta.alt;
         img.draggable = false;
         var myGen = gen, myAttempt = ++cardAttempt[type], seq = 0;
         function alive() { return myGen === gen && myAttempt === cardAttempt[type] && ov.isConnected && img.isConnected; }
@@ -77921,19 +80969,100 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
           container.appendChild(failBox(type));
           setLive(meta.title + L("二维码加载失败", " QR code failed to load"));
         });
-        container.appendChild(img);
+        btn.appendChild(img);
+        container.appendChild(btn);
         assign(cardStyle[type] === "standard" ? assetOf(type, "standard") : assetOf(type, "art"));
       }
       var ov = openMpShell(OVERVIEW_TITLE, bodyHtml);
       ov.classList.add("zu-cs-ov");    
+      var modal = ov.querySelector(".zu-mp-modal");
+      var head = ov.querySelector(".zu-mp-head");
+      var overview = ov.querySelector(".zu-cs-overview");
+      var previewLayer = ov.querySelector(".zu-cs-preview");
+      var pvImg = ov.querySelector(".zu-cs-preview-img");
+      var pvHint = ov.querySelector(".zu-cs-preview-hint");
+      var pvNote = ov.querySelector(".zu-cs-preview-note");
+      var previewType = "", previewReturn = null;
+       
+      pvImg.addEventListener("error", function () {
+        if (!previewType) return;
+        pvImg.hidden = true;
+        setLive(L("二维码加载失败", " QR code failed to load"));
+      });
+      
+
+      function openPreview(type, fromBtn) {
+        var meta = metaOf(type);
+        var src = assetOf(type, "standard");
+        if (!src || cardFailed[type]) return;
+        previewType = type;
+        previewReturn = fromBtn || null;
+        pvHint.textContent = meta.previewHint;
+        pvNote.textContent = meta.previewNote || "";
+        pvNote.hidden = !meta.previewNote;
+        pvImg.alt = meta.previewTitle + meta.alt;
+        pvImg.hidden = false;
+        setLive("");
+        pvImg.src = src;
+        head.setAttribute("inert", "");
+        head.setAttribute("aria-hidden", "true");
+        overview.setAttribute("inert", "");
+        overview.setAttribute("aria-hidden", "true");
+        modal.setAttribute("aria-label", meta.previewTitle);
+        previewLayer.hidden = false;
+        var back = ov.querySelector(".zu-cs-preview-back");
+        if (back && back.focus) back.focus();
+      }
+      function closePreview(restoreFocus) {
+        if (!previewType) return;
+        var type = previewType;
+        previewType = "";
+        previewLayer.hidden = true;
+        pvImg.removeAttribute("src");
+        head.removeAttribute("inert");
+        head.removeAttribute("aria-hidden");
+        overview.removeAttribute("inert");
+        overview.removeAttribute("aria-hidden");
+        modal.setAttribute("aria-label", OVERVIEW_TITLE);
+        if (restoreFocus) {
+           
+          var target = previewReturn && previewReturn.isConnected !== false ? previewReturn : ov.querySelector('[data-zu-cs-qr="' + type + '"]');
+          if (target && target.focus) { try { target.focus(); } catch (e) { } }
+        }
+        previewReturn = null;
+      }
+      
+
+      ov.addEventListener("click", function (e) {
+        var t = e.target;
+        var btn = t && t.closest ? t.closest("[data-zu-cs-qr]") : null;
+        if (btn) openPreview(btn.getAttribute("data-zu-cs-qr"), btn);
+      });
+      ov.querySelector(".zu-cs-preview-back").addEventListener("click", function () { closePreview(true); });
+      
+
+      var shellEsc = ov.__zuMpEsc;
+      var onEsc = function (e) {
+        if (e.key !== "Escape") return;
+        if (previewType) {
+          e.preventDefault();
+          e.stopPropagation();
+          closePreview(true);
+          return;
+        }
+        shellEsc(e);
+      };
+      document.removeEventListener("keydown", shellEsc, true);
+      document.addEventListener("keydown", onEsc, true);
+      ov.__zuMpEsc = onEsc;
        
       var tabTrap = function (e) {
         if (e.key !== "Tab") return;
-        var nodes = ov.querySelectorAll("button");
+        var nodes = (previewType ? previewLayer : ov).querySelectorAll("button");
         var els = [];
         for (var i = 0; i < nodes.length; i++) {
           var el = nodes[i];
-          if (el.hidden) continue;
+          if (el.hidden || (el.closest && el.closest("[hidden]"))) continue;    
           if (typeof el.getClientRects === "function" && el.getClientRects().length === 0) continue;
           els.push(el);
         }
@@ -78807,54 +81936,242 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
     var srcOrder = null;
     function srcOrderReset() { srcOrder = null; }
+    
+
+
     function syncQuotaFloatSettings() {
       var display = panel.querySelector(".zu-quota-display");
-      var style = panel.querySelector(".zu-quota-float-style");
-      var source = panel.querySelector(".zu-quota-float-source");
-      if (!display || !style || !source) return;
+      if (!display) return;
       var floating = state.quotaDisplay === "floating";
-      display.value = state.quotaDisplay;
-      style.value = state.quotaFloatStyle;
-      style.disabled = source.disabled = !floating;
+      if (display.value !== state.quotaDisplay) display.value = state.quotaDisplay;
+      var style = panel.querySelector(".zu-quota-float-style");
+      if (style) { style.disabled = !floating; if (style.value !== state.quotaFloatStyle) style.value = state.quotaFloatStyle; }
+      var labelStyle = panel.querySelector(".zu-quota-label-style"), maxVisible = panel.querySelector(".zu-quota-max-visible");
+      var on = state.quotaEnabled !== false;
+      if (labelStyle) { labelStyle.disabled = !on; if (labelStyle.value !== state.quotaLabelStyle) labelStyle.value = state.quotaLabelStyle; }
+      if (maxVisible) { maxVisible.disabled = !on; if (maxVisible.value !== state.quotaMaxVisible) maxVisible.value = state.quotaMaxVisible; }
       var remain = panel.querySelector(".zu-quota-remain");
       if (remain) remain.disabled = floating;
-      if (!floating) return;
+      
 
-      var entries = lastQuotaAll && lastQuotaAll.sources || {};
+
+      var scope = panel.querySelector(".zu-quota-inline-only");
+      if (scope && scope.hidden !== floating) scope.hidden = floating;
+      var compact = panel.querySelector(".zu-quota-compact-note");
+      if (compact) {
+        var compactOn = !!state.quotaBarOn && state.quotaDisplay !== "floating" && state.theme === "compact";
+        if (compact.hidden !== !compactOn) compact.hidden = !compactOn;
+      }
+      if (typeof syncQuotaBarToggle === "function") syncQuotaBarToggle();
+    }
+    
+
+
+    function syncQuotaBarToggle() {
+      var cb = panel.querySelector(".zu-layout-quota");
+      if (!cb) return;
+      var on = !!state.quotaBarOn;
+      if (cb.checked !== on) cb.checked = on;
+      var wrap = panel.querySelector(".zu-quota-pinned-wrap");
+      if (wrap && wrap.hidden !== !on) wrap.hidden = !on;   
+      if (on && typeof syncQuotaPinnedList === "function") syncQuotaPinnedList();
+    }
+    
+
+
+
+
+
+
+
+    var quotaPinListSig = "", quotaPinStructSig = "", quotaPinStructDirty = false;
+    var quotaPinRows = new Map(), quotaPinEmpty = null, quotaPinBox = null;   
+    function quotaPinCandidates() {
+      var entries = (typeof lastQuotaAll !== "undefined" && lastQuotaAll && lastQuotaAll.sources && typeof lastQuotaAll.sources === "object") ? lastQuotaAll.sources : {};
       var configured = new Map((state.quotaSources || []).map(function (meta) { return [meta.id, meta]; }));
-      var knownPlans = ["bigmodel", "zai", "bigmodel-team", "zai-team", "zcode-start"];
-      var configuredBare = new Set();
+      var pinned = Array.isArray(state.quotaPinnedSources) ? state.quotaPinnedSources : [];
+      var out = [], seen = {};
+      function push(id, entry) {
+        if (typeof id !== "string" || !id || seen[id]) return;
+        seen[id] = true; out.push({ id: id, entry: entry && typeof entry === "object" ? entry : null });
+      }
+      pinned.forEach(function (id) { push(id, Object.prototype.hasOwnProperty.call(entries, id) ? entries[id] : null); });
+      
+
+
+      function usableEntry(entry) {
+        return !!entry && entry.status !== "not_configured" && entry.status !== "unsupported" && entry.status !== "disabled";
+      }
       configured.forEach(function (meta, id) {
-        if (meta.status !== "disabled" && meta.enabled === true &&
-            ((meta.keyConfigured === true && meta.keySource !== "provider_config") || knownPlans.indexOf(id) >= 0)) configuredBare.add(id);
+        if (seen[id] || !meta || meta.status === "disabled") return;
+        var entry = Object.prototype.hasOwnProperty.call(entries, id) ? entries[id] : null;
+        if (!usableEntry(entry) && meta.keyConfigured !== true && id.indexOf("custom:") !== 0) return;
+        push(id, entry);
       });
-      var ids = new Set(Object.keys(entries));
-      configuredBare.forEach(function (id) { ids.add(id); });
-      var hasSelected = !state.quotaFloatSource;
-      var options = '<option value="">' + L("跟随当前套餐", "Follow current plan") + '</option>';
-      Array.from(ids).sort().forEach(function (id) {
-        var entry = entries[id];
-        var meta = configured.get(id.split(":")[0]);
+      var rest = Object.keys(entries).sort();
+      rest.forEach(function (id) {
+        if (seen[id]) return;
+        var entry = Object.prototype.hasOwnProperty.call(entries, id) ? entries[id] : null, meta = configured.get(id.split(":")[0]);
         if ((meta && meta.status === "disabled") || (entry && entry.status === "disabled")) return;
-        var usable = entry && entry.status !== "not_configured" && entry.status !== "unsupported" &&
-          (entry.busy || (entry.balance && Number.isFinite(entry.balance.amount)) ||
-            (entry.quotaSummary && Number.isFinite(entry.quotaSummary.remaining)) || quotaSegs(entry).length);
-        if (!usable && !configuredBare.has(id)) return;
-        if (id === state.quotaFloatSource) hasSelected = true;
-        options += '<option value="' + mEsc(id) + '">' + mEsc(quotaFloatSourceLabel(id, entry)) + '</option>';
+        if (!usableEntry(entry) && id.indexOf("custom:") !== 0) return;
+        push(id, entry);
       });
-      if (!hasSelected) {
-        var fixed = state.quotaFloatSource;
-        var fixedMeta = configured.get(fixed.split(":")[0]);
-        var pending = (!fixedMeta || fixedMeta.status !== "disabled") && entries[fixed] && entries[fixed].status === "idle";
-        options += '<option disabled value="' + mEsc(fixed) + '">' + mEsc(quotaFloatSourceLabel(fixed, entries[fixed])) +
-          ' · ' + (pending ? L("查询中", "Checking") : L("暂不可用", "Unavailable")) + '</option>';
+      return out;
+    }
+    
+
+    function quotaPinRowView(c, on, atLimit) {
+      var id = c.id, entry = c.entry, colon = id.indexOf(":");
+      var fam = colon < 0 ? id : id.slice(0, colon), inst = colon >= 0 ? id.slice(colon + 1) : "";
+       
+      var meta = (state.quotaSources || []).find(function (s) { return s && s.id === id; }) ||
+                 (state.quotaSources || []).find(function (s) { return s && s.id === fam; });
+      var disabled = !!(meta && meta.status === "disabled") || !!(entry && entry.status === "disabled");
+      var famLabel = (meta && meta.planLabel) || (entry && entry.status !== "disabled" && entry.label) || (meta && meta.label) || fam;
+      var stateHtml;
+      if (disabled) stateHtml = L("已停用", "Disabled");
+      else if (!entry) stateHtml = on ? L("暂不可用", "Unavailable") : "";
+      else if (entry.busy || entry.status === "idle") stateHtml = L("查询中", "Checking");
+      else {
+        try {
+          var mode = typeof quotaPinnedMode === "function" ? quotaPinnedMode(entry) : null;
+          stateHtml = mode && typeof quotaItemValueHtml === "function" ? quotaItemValueHtml(mode, "short") : "";
+        } catch (eVal) { stateHtml = ""; }
+        if (stateHtml && entry.stale) stateHtml += ' <span class="zu-pin-stale">' + L("过期", "stale") + "</span>";
       }
-      if (source.__zuQuotaOptions !== options) {
-        source.__zuQuotaOptions = options;
-        source.innerHTML = options;
+      return { name: String(famLabel).slice(0, 32), inst: inst && inst !== famLabel ? String(inst).slice(0, 32) : "", stateHtml: stateHtml, disabled: disabled };
+    }
+    function quotaPinRowBuild(id) {   
+      function el(tag, cls, parent) { var n = document.createElement(tag); if (cls) n.className = cls; return parent ? parent.appendChild(n) : n; }
+      var ico = typeof zuIcon === "function" ? zuIcon : function () { return ""; };
+      var row = el("div", "zu-pin-row");
+      row.setAttribute("role", "listitem"); row.setAttribute("data-zu-pin", id); row.setAttribute("data-zu-key", "pin:" + id);
+      var grip = el("span", "zu-pin-grip", row);
+      grip.setAttribute("aria-hidden", "true");
+      var main = el("label", "zu-pin-main", row);
+      var check = el("input", "zu-pin-check", main);
+      check.setAttribute("type", "checkbox"); check.setAttribute("data-zu-pin-check", id);
+      var name = el("span", "zu-pin-name", main), nm = el("span", "zu-pin-nm", name), inst = el("small", "zu-pin-inst", name);
+      var stateEl = el("span", "zu-pin-state", main);
+      var actions = el("span", "zu-pin-actions", row);
+      var up = el("button", "zu-pin-up", actions), down = el("button", "zu-pin-down", actions);
+      up.setAttribute("type", "button"); up.setAttribute("data-zu-pin-move", id); up.setAttribute("data-dir", "-1");
+      up.setAttribute("aria-label", L("上移", "Move up")); up.innerHTML = ico("up", 12);
+      down.setAttribute("type", "button"); down.setAttribute("data-zu-pin-move", id); down.setAttribute("data-dir", "1");
+      down.setAttribute("aria-label", L("下移", "Move down")); down.innerHTML = ico("down", 12);
+      check.checked = false; check.disabled = false; up.disabled = true; down.disabled = true; inst.hidden = true;   
+      return { row: row, check: check, nm: nm, inst: inst, state: stateEl, up: up, down: down };
+    }
+     
+    function quotaPinReconcile(box, list) {
+      var keep = {};
+      list.forEach(function (c) { keep[c.id] = true; });
+      quotaPinRows.forEach(function (r, id) { if (!keep[id]) { r.row.remove(); quotaPinRows.delete(id); } });
+      if (!list.length) {
+        if (!quotaPinEmpty) {
+          quotaPinEmpty = document.createElement("div");
+          quotaPinEmpty.className = "zu-pin-empty";
+          quotaPinEmpty.textContent = L("还没有可选的供应商：在 ⚙「套餐额度」的数据源里启用并配置后，会出现在这里。", "No providers to pick yet: enable and configure one under Plan quota and it shows up here.");
+        }
+        if (quotaPinEmpty.parentElement !== box) box.appendChild(quotaPinEmpty);
+        return;
       }
-      if (source.value !== state.quotaFloatSource) source.value = state.quotaFloatSource;
+      if (quotaPinEmpty && quotaPinEmpty.parentElement === box) quotaPinEmpty.remove();
+      list.forEach(function (c, i) {
+        var r = quotaPinRows.get(c.id);
+        if (!r) { r = quotaPinRowBuild(c.id); quotaPinRows.set(c.id, r); }
+        if (box.children[i] !== r.row) box.insertBefore(r.row, box.children[i] || null);
+      });
+    }
+    function quotaPinRowApply(r, v, pos, of, atLimit) {   
+      var on = pos >= 0;
+      if (r.nm.textContent !== v.name) r.nm.textContent = v.name;
+      if (r.inst.textContent !== v.inst) r.inst.textContent = v.inst;
+      if (!!r.inst.hidden !== !v.inst) r.inst.hidden = !v.inst;
+      if (r.state.innerHTML !== v.stateHtml) r.state.innerHTML = v.stateHtml;
+      var dis = !!v.disabled || (atLimit && !on);   
+      if (!!r.check.disabled !== dis) r.check.disabled = dis;
+      if (r.check.checked !== on) r.check.checked = on;   
+      var aria = L("显示 ", "Show ") + v.name + (v.inst ? " · " + v.inst : "");
+      if (r.check.getAttribute("aria-label") !== aria) r.check.setAttribute("aria-label", aria);
+      if (r.row.getAttribute("draggable") !== (on ? "true" : "false")) r.row.setAttribute("draggable", on ? "true" : "false");
+      if (r.row.classList.contains("zu-pin-off") === on) r.row.classList.toggle("zu-pin-off", !on);
+      var upDis = !(on && pos > 0), downDis = !(on && pos < of - 1);
+      if (!!r.up.disabled !== upDis) r.up.disabled = upDis;
+      if (!!r.down.disabled !== downDis) r.down.disabled = downDis;
+    }
+    function quotaPinLimitNote(atLimit, focusIt) {   
+      var note = panel.querySelector(".zu-pin-limit");
+      if (!note) return;
+      var cap = typeof ZU_QUOTA_SOURCE_MAX === "number" ? ZU_QUOTA_SOURCE_MAX : 16;
+      var text = atLimit ? L("已选满 " + cap + "/" + cap + "，取消一个后可再添加", cap + "/" + cap + " selected; uncheck one to add more") : "";
+      if (!!note.hidden !== !atLimit) note.hidden = !atLimit;
+      if (note.textContent !== text) note.textContent = text;
+      if (atLimit && focusIt) {
+        if (typeof ariaLiveState !== "undefined" && ariaLiveState) ariaLiveState.textContent = text;
+        if (note.focus) note.focus();
+      }
+    }
+    function syncQuotaPinnedList() {
+      var box = panel.querySelector(".zu-quota-pinned-list");
+      if (!box) return;
+      if (typeof zuFeatureEnabled === "function" && !zuFeatureEnabled("planQuota")) { box.innerHTML = ""; return; }
+      if (quotaPinBox !== box) {   
+        quotaPinBox = box; quotaPinRows.clear(); quotaPinEmpty = null; quotaPinStructSig = ""; quotaPinListSig = "";
+      }
+      var pinned = Array.isArray(state.quotaPinnedSources) ? state.quotaPinnedSources : [];
+      var list = quotaPinCandidates(), atLimit = pinned.length >= (typeof ZU_QUOTA_SOURCE_MAX === "number" ? ZU_QUOTA_SOURCE_MAX : 16);
+      var views = list.map(function (c) { return quotaPinRowView(c, pinned.indexOf(c.id) >= 0, atLimit); });
+      var sig = JSON.stringify([state.lang, pinned, list.map(function (c) { return c.id; }), views, atLimit]);
+      if (sig === quotaPinListSig && box.__zuPinRendered) return;
+      quotaPinListSig = sig;
+      box.__zuPinRendered = true;
+      var structSig = JSON.stringify([list.map(function (c) { return c.id; }), pinned]);
+      if (structSig !== quotaPinStructSig) {
+        if (typeof zuPinDragId !== "undefined" && zuPinDragId) quotaPinStructDirty = true;   
+        else { quotaPinStructSig = structSig; quotaPinStructDirty = false; quotaPinReconcile(box, list); }
+      }
+      for (var i = 0; i < list.length; i++) {
+        var r = quotaPinRows.get(list[i].id);
+        if (r) quotaPinRowApply(r, views[i], pinned.indexOf(list[i].id), pinned.length, atLimit);
+      }
+      quotaPinLimitNote(atLimit, false);
+    }
+    
+
+
+    function quotaPinApply(list, focusLimit) {
+      var next = typeof zuQuotaPinListCommit === "function" ? zuQuotaPinListCommit(list) : null;
+      if (!next) { quotaPinListSig = ""; syncQuotaPinnedList(); quotaPinLimitNote(true, !!focusLimit); return false; }
+      var cur = Array.isArray(state.quotaPinnedSources) ? state.quotaPinnedSources : [];
+      var same = next.length === cur.length && next.every(function (id, i) { return id === cur[i]; });
+      if (!same) {
+        state.quotaPinnedSources = next;
+        if (typeof persistQuotaSourcePrefs === "function") persistQuotaSourcePrefs();
+        if (typeof reportQuotaSelections === "function") reportQuotaSelections();
+      }
+      quotaPinListSig = "";
+      syncQuotaPinnedList();
+      if (typeof renderAll === "function") renderAll(false);
+      return true;
+    }
+    function quotaPinMove(id, dir, focusBack) {   
+      var list = (state.quotaPinnedSources || []).slice(), from = list.indexOf(id), to = from + dir;
+      if (from < 0 || to < 0 || to >= list.length) { if (focusBack && from < 0) quotaPinRestoreFocus(id, 0); return false; }
+      list.splice(from, 1); list.splice(to, 0, id);
+      quotaPinApply(list);
+      if (focusBack) quotaPinRestoreFocus(id, dir);
+      return true;
+    }
+    function quotaPinRestoreFocus(id, dir) {   
+      var r = typeof quotaPinRows !== "undefined" && quotaPinRows ? quotaPinRows.get(id) : null;
+      if (!r || !r.row.isConnected) return;
+      var want = dir < 0 ? r.up : r.down, target = null;
+      if (dir !== 0 && !want.disabled) target = want;
+      else if (!r.down.disabled) target = r.down;
+      else if (!r.up.disabled) target = r.up;
+      else target = r.check.disabled ? null : r.check;
+      if (target && target.focus) target.focus();
     }
      
     function syncQuotaSources() {
@@ -78869,9 +82186,13 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
 
-      var shown = false;
-      try { shown = !!(panel.classList && panel.classList.contains("open")) && (typeof activeSettingsSec !== "function" || activeSettingsSec() === "quota"); } catch (eShown) { shown = false; }
-      if (shown && state.quotaDisplay === "floating" && typeof syncQuotaFloatSettings === "function") syncQuotaFloatSettings();
+      var shown = false, onDisplay = false;
+      try {
+        var secLive = panel.classList && panel.classList.contains("open") ? (typeof activeSettingsSec === "function" ? activeSettingsSec() : "quota") : "";
+        shown = secLive === "quota"; onDisplay = secLive === "display";
+      } catch (eShown) { shown = false; }
+      if (shown && typeof syncQuotaFloatSettings === "function") syncQuotaFloatSettings();   
+      if (onDisplay && typeof syncQuotaBarToggle === "function") syncQuotaBarToggle();   
       var frozen = shown && typeof srcOrder !== "undefined" ? srcOrder : null;
       var ids = list.map(function (sv) { return String(sv.id); });
       if (frozen && frozen.length === ids.length && ids.every(function (id) { return frozen.indexOf(id) !== -1; })) {
@@ -79154,6 +82475,33 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       if (!code || !Object.prototype.hasOwnProperty.call(why, code)) return "";
       var status = res && Number.isInteger(res.status) && res.status > 0 ? res.status : 0;
       return L("团队凭据换发失败", "Team credential exchange failed") + L("（", " (") + why[code]
+        + (status ? L("，HTTP ", ", HTTP ") + status : "") + L("）", ")");
+    }
+    
+
+
+
+
+
+    function enhancePlanAuthText(res) {
+      var why = {
+        config: L("插件未装配解密能力", "plugin decryptor not wired"),
+        token: L("登录凭据不可用", "login credential unavailable"),
+        location: L("未找到项目定位信息", "project location not found"),
+        location_envelope: L("项目定位信息为空", "project location entry is empty"),
+        location_decrypt: L("项目定位信息解密失败", "project location could not be decrypted"),
+        location_shape: L("项目定位信息格式异常", "project location has an unexpected shape"),
+        location_fields: L("项目定位信息缺少字段", "project location is missing required fields"),
+        token_rejected: L("登录凭据已失效", "login credential was rejected"),
+        http: L("换发请求被拒绝", "exchange request rejected"),
+        body: L("换发响应读取失败", "exchange response unreadable"),
+        shape: L("换发响应异常", "unexpected exchange response"),
+        network: L("网络请求失败或超时", "network request failed or timed out"),
+      };
+      var code = res && typeof res.reason === "string" ? res.reason : "";
+      if (!code || !Object.prototype.hasOwnProperty.call(why, code)) return "";
+      var status = code === "token_rejected" ? 0 : (res && Number.isInteger(res.status) && res.status > 0 ? res.status : 0);
+      return L("凭据换发失败", "Credential exchange failed") + L("（", " (") + why[code]
         + (status ? L("，HTTP ", ", HTTP ") + status : "") + L("）", ")");
     }
     function epRisk(value) {
@@ -80028,6 +83376,51 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
     
 
+    var zuPinDragId = "";
+    function zuPinDragClean() {
+      var wasDragging = !!zuPinDragId;
+      zuPinDragId = "";
+      try { panel.querySelectorAll(".zu-drag-over").forEach(function (el) { el.classList.remove("zu-drag-over"); }); } catch (e) { }
+      
+
+
+      if (wasDragging || quotaPinStructDirty) { quotaPinStructDirty = false; quotaPinListSig = ""; syncQuotaPinnedList(); }
+    }
+    panel.addEventListener("dragstart", function (e) {
+      var row = e.target && e.target.closest && e.target.closest(".zu-pin-row");
+      if (!row) return;
+      if (e.target.closest && e.target.closest("input,button")) { e.preventDefault(); return; }
+      zuPinDragId = row.getAttribute("data-zu-pin") || "";
+      if (!zuPinDragId || (state.quotaPinnedSources || []).indexOf(zuPinDragId) < 0) { e.preventDefault(); return; }
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", zuPinDragId); }
+    });
+    panel.addEventListener("dragover", function (e) {
+      if (!zuPinDragId) return;
+      var row = e.target && e.target.closest && e.target.closest(".zu-pin-row");
+      if (!row) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      var over;
+      try { over = panel.querySelector(".zu-pin-row.zu-drag-over"); } catch (eQ) { over = null; }
+      if (over && over !== row && over.classList) over.classList.remove("zu-drag-over");
+      if (!row.classList.contains("zu-drag-over")) row.classList.add("zu-drag-over");
+    });
+    panel.addEventListener("drop", function (e) {
+      if (!zuPinDragId) return;
+      var row = e.target && e.target.closest && e.target.closest(".zu-pin-row");
+      var moving = zuPinDragId;
+      zuPinDragClean();
+      if (!row) return;
+      e.preventDefault();
+      var list = (state.quotaPinnedSources || []).slice(), from = list.indexOf(moving), target = list.indexOf(row.getAttribute("data-zu-pin"));
+      if (from < 0 || target < 0 || from === target) return;
+      list.splice(from, 1); list.splice(target, 0, moving);
+      quotaPinApply(list);
+    });
+    panel.addEventListener("dragend", zuPinDragClean);
+
+    
+
     var zuDragKey = "", zuDragOverRow = null;
     function refreshLayoutEditor(focusKey, focusSelector) {
       var oldCard = panel.querySelector(".zu-layout-card:not(.zu-syscfg)");   
@@ -80037,6 +83430,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       var updated = container.firstElementChild;
       if (!updated || !updated.classList || !updated.classList.contains("zu-layout-card")) return;
       oldCard.replaceWith(updated);
+      if (typeof syncQuotaBarToggle === "function") syncQuotaBarToggle();   
       if (focusKey && focusSelector) {
         var row = panel.querySelector('.zu-layout-row[data-zu-layout-key="' + focusKey + '"]');
         var focus = row && row.querySelector(focusSelector);
@@ -80120,6 +83514,13 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
           (e.target.closest("[data-update]") || e.target.closest('.zu-settings-section[data-sec="update"]'))) return;
       if (typeof zuFeatureEnabled === "function" && !zuFeatureEnabled("planQuota") && e.target.closest &&
           e.target.closest(".zu-src-preset,.zu-src-refresh,.zu-src-signin,.zu-src-keyurl,.zu-qd-grant")) return;
+       
+      var pinBtn = e.target.closest && e.target.closest("[data-zu-pin-move]");
+      if (pinBtn && !pinBtn.disabled) {
+        e.preventDefault();
+        quotaPinMove(pinBtn.getAttribute("data-zu-pin-move"), Number(pinBtn.getAttribute("data-dir")) || 0, true);
+        return;
+      }
       if (((typeof supportsFeature === "function" && !supportsFeature("promptEnhance")) ||
            (typeof zuFeatureEnabled === "function" && !zuFeatureEnabled("promptEnhance"))) && e.target.closest &&
           e.target.closest('[data-sec="enhance-provider"]')) return;
@@ -80797,15 +84198,14 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       if (typeof supportsFeature === "function" && !supportsFeature("planQuota") && t2.classList &&
           (t2.classList.contains("zu-src-enable") || t2.classList.contains("zu-src-field") ||
            t2.classList.contains("zu-quota-enable") || t2.classList.contains("zu-quota-remain") ||
-           t2.classList.contains("zu-quota-select") || t2.classList.contains("zu-qd-pref") ||
+           t2.classList.contains("zu-quota-select") || t2.classList.contains("zu-qd-pref") || t2.classList.contains("zu-pin-check") ||
+           t2.classList.contains("zu-layout-quota") ||
            t2.classList.contains("zu-qd-selcfg") || t2.classList.contains("zu-qd-grant") ||
            t2.classList.contains("zu-rst-enable") || t2.classList.contains("zu-rst-cdh"))) return;
       if (typeof zuFeatureEnabled === "function" && !zuFeatureEnabled("planQuota") && t2.classList &&
           (t2.classList.contains("zu-src-enable") || t2.classList.contains("zu-src-field") ||
-           t2.classList.contains("zu-quota-remain") || t2.classList.contains("zu-quota-select") ||
-           t2.classList.contains("zu-qd-pref") || t2.classList.contains("zu-qd-selcfg") ||
-           t2.classList.contains("zu-qd-grant") || t2.classList.contains("zu-rst-enable") ||
-           t2.classList.contains("zu-rst-cdh"))) return;
+           t2.classList.contains("zu-quota-remain") || t2.classList.contains("zu-quota-select") || t2.classList.contains("zu-pin-check") ||
+           t2.classList.contains("zu-rst-cdh") || t2.classList.contains("zu-layout-quota"))) return;
       if (t2.classList && t2.classList.contains("zu-ep-test-draft")) return;
        
       if (t2.classList && t2.classList.contains("zu-ec-toggle")) { ecToggleChanged(t2); return; }
@@ -81477,22 +84877,45 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         renderAll(false);
         return;
       }
+      if (t2.classList.contains("zu-layout-quota")) {
+        
+
+
+        state.quotaBarOn = !!t2.checked;
+        lsSet(LS.quotaBarOn, state.quotaBarOn ? "1" : "0");
+        if (typeof syncQuotaFloatSettings === "function") syncQuotaFloatSettings();
+        if (typeof reportQuotaSelections === "function") reportQuotaSelections();
+        renderAll(false);
+        return;
+      }
       if (t2.classList.contains("zu-quota-select")) {
+        
+
         if (t2.classList.contains("zu-quota-display")) {
-          state.quotaDisplay = t2.value === "floating" ? "floating" : "inline";
+          state.quotaDisplay = zuQuotaDisplayNormalize(t2.value);
           lsSet(LS.quotaDisplay, state.quotaDisplay);
         } else if (t2.classList.contains("zu-quota-float-style")) {
           state.quotaFloatStyle = t2.value === "bar" || t2.value === "segments" ? t2.value : "battery";
           lsSet(LS.quotaFloatStyle, state.quotaFloatStyle);
-        } else if (t2.classList.contains("zu-quota-float-source")) {
-          var choice = t2.options[t2.selectedIndex];
-          if (!choice || choice.disabled) return;
-          state.quotaFloatSource = choice.value;
-          lsSet(LS.quotaFloatSource, state.quotaFloatSource);
+        } else if (t2.classList.contains("zu-quota-label-style")) {
+          state.quotaLabelStyle = zuQuotaLabelStyleNormalize(t2.value);
+          lsSet(LS.quotaLabelStyle, state.quotaLabelStyle);
+        } else if (t2.classList.contains("zu-quota-max-visible")) {
+          state.quotaMaxVisible = zuQuotaMaxVisibleNormalize(t2.value);
+          lsSet(LS.quotaMaxVisible, state.quotaMaxVisible);
         }
         syncQuotaFloatSettings();
         if (typeof reportQuotaSelections === "function") reportQuotaSelections();
         renderAll(false);
+        return;
+      }
+      if (t2.classList.contains("zu-pin-check")) {   
+        var pinId = t2.getAttribute && t2.getAttribute("data-zu-pin-check");
+        if (!zuQuotaSourceIdValid(pinId)) return;
+        var pinList = (state.quotaPinnedSources || []).slice(), pinAt = pinList.indexOf(pinId);
+        if (t2.checked && pinAt < 0) pinList.push(pinId);
+        if (!t2.checked && pinAt >= 0) pinList.splice(pinAt, 1);
+        quotaPinApply(pinList, t2.checked && pinAt < 0);   
         return;
       }
       if (t2.classList.contains("zu-quota-remain")) {
@@ -81620,6 +85043,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
       var t = e.target;
       var inModal = !!(t && t.closest && t.closest(".zu-arc-logdlg,.zu-rot-pk-dlg,.zu-mp-ov,.zu-trace-panel,.zu-compact-dlg,.zu-hud-lens,.zu-qd-dlg,.zu-ud-dlg,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-pico-ov,.zu-settings-backdrop"));   
+      inModal = inModal || !!(t && t.closest && t.closest(".zu-theme-cfg"));  
       
 
       if (typeof mobileMode !== "undefined" && mobileMode && !qdGrantBusy && panel.classList.contains("open") && !inModal && !bar.contains(t) && !panel.contains(t)) {
@@ -82106,7 +85530,8 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
 
-      try { return !!(el && el.closest && el.closest(".zu-arc-logdlg,.zusage-tip-root,.panel,.zusage-exc,.zu-trace-panel,.zu-mp-ov,.zu-rot-pk-dlg,.zu-compact-dlg,.zu-qd-dlg,.zu-ud-dlg,.zusage-upd-note-tip,.zusage-ctx-bkd-tip,.zu-hud-lens,.zu-pico-ov,#zu-ah-panel,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-settings-backdrop")); } catch (e) { return false; }
+      if (el && el.closest && el.closest(".zu-theme-cfg")) return true;  
+      try { return !!(el && el.closest && el.closest(".zu-arc-logdlg,.zusage-tip-root,.panel,.zusage-exc,.zu-trace-panel,.zu-mp-ov,.zu-rot-pk-dlg,.zu-compact-dlg,.zu-qd-dlg,.zu-ud-dlg,.zusage-upd-note-tip,.zusage-ctx-bkd-tip,.zu-pico-ov,#zu-ah-panel,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-settings-backdrop")); } catch (e) { return false; }
     }
     
 
@@ -82151,6 +85576,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
     var OWN_LAYER_SEL = ".zu-arc-logdlg,.zusage-panel,#zu-ah-panel,.zu-mp-ov,.zu-trace-panel,.zu-rot-pk-dlg,.zu-compact-dlg,.zu-pico-ov,.zu-qd-dlg,.zu-ud-dlg,.zu-pet-lib-dlg,.zu-pet3-menu,.zu-pet3-dlg,.zu-pet3-chat,.zu-settings-backdrop";
+    OWN_LAYER_SEL += ",.zu-theme-cfg";  
     function modalOpen() {
       try {
         var dialogs = document.querySelectorAll('[role="dialog"],[role="alertdialog"]');
@@ -83035,11 +86461,13 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
             requestHostAction("nativeContext", "open-ext-view", { viewId: "performance" });
             return true;
           }
-          if (hs && typeof zuHudAct === "function") return zuHudAct(hs, tpsTip, name);
+          if (hs && typeof zuHudAct === "function") return zuHudAct(hs, tpsTip, name, arguments[1]);
         },
-        esc: function () {    
+        esc: function () {   
+
           var hs = zuHudStChip();
-          return !!(hs && hs.lockId && typeof zuHudClearSel === "function" && zuHudClearSel(hs, tpsTip));
+          if (!hs || typeof zuHudClearSel !== "function") return false;
+          return !!(typeof zuHudHasLayers === "function" && zuHudHasLayers(hs) && zuHudClearSel(hs, tpsTip));
         },
         kick: function () {    
           var hs = zuHudStChip();
@@ -83400,14 +86828,52 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         quotaCandidates: quotaCandidates, pickQuotaDisplayLevel: pickQuotaDisplayLevel,
         quotaMeasureAvail: quotaMeasureAvail, quotaLeadingRight: quotaLeadingRight,
         QUOTA_BANDS: QUOTA_BANDS, QUOTA_ORDER: QUOTA_ORDER, QUOTA_HYST: QUOTA_HYST,
+         
+        zuQuotaResolveIds: zuQuotaResolveIds, zuQuotaPinnedSubset: zuQuotaPinnedSubset, zuQuotaActiveMode: zuQuotaActiveMode,
+        quotaItemHtml: quotaItemHtml,   
+        zuQuotaSubSignature: zuQuotaSubSignature, zuQuotaLegacyFixedId: zuQuotaLegacyFixedId,
+        zuQuotaFoldOrder: zuQuotaFoldOrder, zuQuotaFoldParse: zuQuotaFoldParse,
+         
+        zuQuotaAliasOf: zuQuotaAliasOf, zuQuotaAliasTable: zuQuotaAliasTable, zuQuotaIdCompare: zuQuotaIdCompare, zuQuotaDisplayName: zuQuotaDisplayName,
+        zuQuotaPinListCommit: zuQuotaPinListCommit, zuQuotaGroupRoom: zuQuotaGroupRoom, ZU_QUOTA_SOURCE_MAX: ZU_QUOTA_SOURCE_MAX,
+        quotaLeafNatural: quotaLeafNatural,   
+         
+        fitModelNames: function (root) { return fitModelNames(root); },
         __zuInst: quotaSeamInst,
         all: function () { return {
           quotaShortLabel: quotaShortLabel, pickQuotaPrimary: pickQuotaPrimary, quotaCandidates: quotaCandidates,
           pickQuotaDisplayLevel: pickQuotaDisplayLevel, quotaMeasureAvail: quotaMeasureAvail,
           quotaLeadingRight: quotaLeadingRight,
-          QUOTA_BANDS: QUOTA_BANDS, QUOTA_ORDER: QUOTA_ORDER, QUOTA_HYST: QUOTA_HYST
+          QUOTA_BANDS: QUOTA_BANDS, QUOTA_ORDER: QUOTA_ORDER, QUOTA_HYST: QUOTA_HYST,
+          zuQuotaResolveIds: zuQuotaResolveIds, zuQuotaPinnedSubset: zuQuotaPinnedSubset, zuQuotaActiveMode: zuQuotaActiveMode,
+        quotaItemHtml: quotaItemHtml,   
+          zuQuotaSubSignature: zuQuotaSubSignature, zuQuotaLegacyFixedId: zuQuotaLegacyFixedId,
+          zuQuotaFoldOrder: zuQuotaFoldOrder, zuQuotaFoldParse: zuQuotaFoldParse,
+          zuQuotaAliasOf: zuQuotaAliasOf, zuQuotaAliasTable: zuQuotaAliasTable, zuQuotaIdCompare: zuQuotaIdCompare, zuQuotaDisplayName: zuQuotaDisplayName,
+          zuQuotaPinListCommit: zuQuotaPinListCommit, zuQuotaGroupRoom: zuQuotaGroupRoom, ZU_QUOTA_SOURCE_MAX: ZU_QUOTA_SOURCE_MAX,
+          quotaLeafNatural: quotaLeafNatural
         }; },
-        setMeasureOverride: function (fn) { quotaMeasureOverride = fn; quotaInvalidateMeasure(); }
+        setMeasureOverride: function (fn) { quotaMeasureOverride = fn; quotaInvalidateMeasure(); },
+        
+
+        quotaBarDebug: function () {
+          var cell = quotaBarCell();
+          if (!cell) return null;
+          var geo = quotaBarGeo(cell);
+          return { level: quotaBarLevel, geoSig: quotaBarGeoSig, baseSig: quotaBarBaseSig, measureCalls: quotaBarMeasureCalls,
+            writes: quotaBarWrites, fragBuilds: quotaFragBuilds, cacheItems: quotaMeas ? quotaMeas.items.size : 0,
+            width: cell.getBoundingClientRect().width, mount: geo ? geo.mount : null, sig: geo ? geo.sig : "", avail: quotaBarAvailDebug, raw: quotaBarGeoDbg };
+        },
+        
+
+        quotaFloatDebug: function () { return { drag: quotaFloatDrag ? { id: quotaFloatDrag.id } : null, cache: !!quotaFloatCache }; },
+         
+        quotaGrpDebug: function () {
+          if (!quotaGrpDebugVal) return null;
+          var needs = {};
+          for (var i = 0; i < quotaGrpDebugVal.order.length; i++) { var k = quotaGrpDebugVal.order[i]; needs[k] = quotaGrpDebugVal.need(k); }
+          return { avail: quotaGrpDebugVal.avail, level: quotaGrpLevel, needs: needs, fragBuilds: quotaGrpDebugVal.fragBuilds, cacheItems: quotaMeas ? quotaMeas.items.size : 0 };
+        }
       };
     }
     function quotaMeasureProbe() {
@@ -83496,6 +86962,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
     function quotaLevelCacheReset() {
       quotaLevelSig = ""; quotaLevelChip = null; quotaLevelVal = ""; quotaLevelCand = undefined;
+      quotaGroupLevelReset();   
     }
     function quotaInvalidateMeasure() {
       quotaAvailSig = "";
@@ -83576,12 +87043,16 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
       var prov = effectiveQuotaProvider();
       if (!prov) return null;
-      if (prov.indexOf("account:") === 0 && prov.indexOf("team") >= 0) {
-        return { kind: "team", html: '<span class="zu-qwarn">⊘</span>', aria: L("团队套餐额度暂不支持", "Team plan quota not supported yet") };   
-      }
       
 
-      return quotaModeForEntry(lastQuota);
+
+      var team = /^account:(bigmodel|zai)-team-coding-plan$/.test(prov);
+      var entry = quotaCurrentEntry(), mode = entry ? quotaModeForEntry(entry) : null;
+      if (mode && !(team && mode.kind === "info")) return mode;   
+      if (team) return { kind: "team", html: '<span class="zu-qwarn">⊘</span>', aria: L("团队套餐额度暂不支持", "Team plan quota not supported yet") };   
+      return null;
+      
+
     }
     function quotaModeForEntry(q) {
       if (!q) return null;
@@ -83621,24 +87092,1018 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       if (st === "ok" || st === "idle") return null;   
       return { kind: "error", html: '<span class="zu-qwarn">⚠</span>', aria: quotaStatusText(st) || st };
     }
+    
+
+
+
+
+    var quotaGroupOpen = "";
+    var quotaGrpSig = "", quotaGrpChip = null, quotaGrpLevel = "", quotaGrpCands = null, quotaGrpDebugVal = null;
+    function quotaGroupLevelReset() { quotaGrpSig = ""; quotaGrpChip = null; quotaGrpLevel = ""; quotaGrpCands = null; }
+    function quotaPinnedArraySupported() {   
+      var pu = state.pluginUpdate;
+      if (!pu || typeof pu !== "object") return true;   
+      return pu.quotaPinnedArray === true;
+    }
+    
+
+    function quotaEntryOf(id) {
+      var sources = lastQuotaAll && lastQuotaAll.sources;
+      if (typeof id !== "string" || !id || !sources || typeof sources !== "object" ||
+          !Object.prototype.hasOwnProperty.call(sources, id)) return null;
+      var entry = sources[id];
+      if (!entry || typeof entry !== "object") return null;
+      if ((state.quotaSources || []).some(function (s) { return s.id === quotaFamilyPart(id) && s.status === "disabled"; })) return { status: "disabled" };
+      return entry;
+    }
+    function quotaFamilyPart(id) { id = String(id || ""); var c = id.indexOf(":"); return c < 0 ? id : id.slice(0, c); }
+    
+
+
+    function quotaCurrentId() {
+      var team = /^account:(bigmodel|zai)-team-coding-plan$/.exec(effectiveQuotaProvider() || "");
+      return team ? team[1] + "-team" : (quotaSourceId || "");
+    }
+    function quotaPinnedMode(entry) {   
+      if (!entry) return { kind: "unavailable", aria: L("所选额度源暂不可用", "Selected source unavailable") };
+      if (entry.status === "disabled") return { kind: "unavailable", aria: L("额度源已停用", "Quota source disabled") };
+      return quotaModeForEntry(entry) || { kind: "unavailable", aria: entry.busy || entry.status === "idle" ? L("正在查询额度…", "Checking quota…") : L("暂无额度数据", "No quota data yet") };
+    }
+    function quotaUnavailableMode(entry) {   
+      return quotaPinnedMode(entry || { status: "idle", busy: false });
+    }
+    
+
+    function quotaEntryGen(entry) {
+      return !!(entry && entry.modelUsage && entry.modelUsage.generation != null) ? String(entry.modelUsage.generation) : "";
+    }
+    
+
+
+    function quotaCurrentEntry() {
+      if (lastQuotaAll && lastQuotaAll.sources) {
+        var curId = quotaCurrentId();
+        return curId ? quotaEntryOf(curId) : null;
+      }
+      return lastQuota && typeof lastQuota === "object" ? lastQuota : null;
+    }
+    
+
+
+
+
+    function quotaDisplayList() {
+      var mode = zuQuotaActiveMode(state.quotaBarOn, state.quotaPinnedSources), curId = quotaCurrentId();
+      var ids = zuQuotaResolveIds(mode, curId, state.quotaPinnedSources);
+      var stable = zuQuotaPinnedSubset(mode, state.quotaPinnedSources).slice().sort();
+      var legacy = !quotaPinnedArraySupported(), table = !!(lastQuotaAll && lastQuotaAll.sources), famCount = {}, items = [], i, f;
+      var curEntry = quotaCurrentEntry();
+      for (i = 0; i < ids.length; i++) { f = quotaFamilyPart(ids[i]); famCount[f] = (famCount[f] || 0) + 1; }
+      for (i = 0; i < ids.length; i++) {
+        var id = ids[i], isCur = !!curId && id === curId;
+        var entry = isCur ? curEntry : quotaEntryOf(id);
+        var item = { id: id, key: "q:" + id, current: isCur, entry: entry, restart: false, dup: famCount[quotaFamilyPart(id)] > 1, mode: null, view: null };
+        item.restart = !isCur && legacy && stable.indexOf(id) > 0;
+        items.push(item);
+      }
+      var names = {};
+      for (i = 0; i < items.length; i++) names[items[i].id] = quotaItemName(items[i]);
+      var alias = zuQuotaAliasTable(ids, names);
+      for (i = 0; i < items.length; i++) {
+        var it = items[i];
+        it.name = names[it.id]; it.short = alias.short[it.id]; it.badge = alias.badge[it.id];
+        it.numbered = it.short !== zuQuotaShortBase(it.name);   
+        it.mode = it.current ? (quotaChipMode() || quotaUnavailableMode(it.entry)) : quotaPinnedMode(it.entry);
+        if (it.mode.kind === "unavailable" && !it.mode.html) it.mode = Object.assign({}, it.mode, { html: '<span class="zu-qseg dim">' + escAttr(it.mode.aria) + "</span>" });
+        it.view = quotaItemView(it, false);
+      }
+      return items;
+    }
+    function quotaItemName(item) {   
+      if (item && item.name != null) return item.name;
+      var entry = item && item.entry && item.entry.status !== "disabled" ? item.entry : null;
+      return zuQuotaDisplayName(quotaFloatSourceLabel(item.id, entry) || item.id);
+    }
+    
+
+    function quotaItemValueHtml(m, style) {
+      if (m.kind === "value") {
+        var c = quotaCandidates(m, state.lang, state.quotaRemain === 1, QUOTA_BANDS, bandOf);
+         
+        return style === "name" ? c.L0.html : style === "short" ? c.L1.html : c.L2.html.replace(/<span class="zu-qextra">[^<]*<\/span>/, "");
+      }
+      if (m.kind === "unavailable" && style === "icon") return '<span class="zu-qseg dim">' + L("不可用", "N/A") + "</span>";
+      return m.html || "";
+    }
+    
+
+    function quotaItemMarks(item) {
+      var m = item.mode, entry = item.entry, data = m.kind === "value" || m.kind === "balance" || m.kind === "quota";
+      if (item.restart || !entry || !data) return { html: "", aria: "", busy: false };
+      if (entry.busy) return { html: '<span class="zu-qmark" aria-hidden="true">⟳</span>', aria: L("（查询中）", " (querying)"), busy: true };
+      if (entry.stale) return { html: '<span class="zu-qmark">' + L("过期", "stale") + "</span>",
+        aria: state.lang === "en" ? " (stale, updated " + (entry.fetchedAt ? qTime(entry.fetchedAt) : "—") + ")"
+                                   : "（数据过期，更新于 " + (entry.fetchedAt ? qTime(entry.fetchedAt) : "—") + "）", busy: false };
+      return { html: "", aria: "", busy: false };
+    }
+    function quotaItemHtml(item, style, plain) {
+      var marks = quotaItemMarks(item);
+      
+
+      var plainBare = plain && (item.restart || (item.mode && (item.mode.kind === "unavailable" || item.mode.kind === "info")));
+      var value = plainBare ? '<span class="zu-qseg dim">—</span>'
+        : item.restart ? '<span class="zu-qseg dim">' + L("待重启", "Restart needed") + "</span>" : quotaItemValueHtml(item.mode, style);
+      var aria = item.name + " · " + (item.restart ? L("待完全重启 ZCode 后生效", "Takes effect after a full ZCode restart") : (item.mode.aria || "")) + marks.aria;
+      return '<span class="zu-qitem' + (item.current ? " zu-qitem-cur" : "") + (item.restart ? " zu-qitem-restart" : "") +
+        '" data-zu-key="' + escAttr(item.key) + '" data-zusage-src="' + escAttr(item.id) + '"' + (item.current ? ' data-zusage-cur="1"' : "") +
+        (marks.busy ? ' aria-busy="true"' : "") +
+        ' role="button" tabindex="-1" aria-label="' + escAttr(aria) + '">' +
+         
+        (plain ? "" : style === "icon" ? '<span class="zu-qbadge" aria-hidden="true">' + escAttr(item.badge) + "</span>" : '<span class="zu-qname">' + escAttr(style === "name" ? item.name : item.short) + "</span>") +
+        '<span class="zu-qval">' + value + "</span>" + marks.html + "</span>";
+    }
+    
+
+
+    function quotaMoreHtml(n) {
+      var label = L("还有 " + n + " 个额度源，打开来源清单", n + " more quota sources; open the source list");
+      return '<span class="zu-qmore" data-zu-key="q:#more" role="button" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-label="' +
+        escAttr(label) + '">+' + n + "</span>";
+    }
+    function quotaGroupHtml(items, plan, plain) {   
+      var parts = [], visible = plan ? Math.min(plan.visible, items.length) : 0, style = plan ? plan.style : "icon";
+      for (var i = 0; i < visible; i++) parts.push(quotaItemHtml(items[i], style, plain));
+      var hidden = items.length - visible;
+      if (hidden > 0) parts.push(quotaMoreHtml(hidden));
+      return parts.join("");
+    }
+    
+
+
+
+    function quotaItemView(item, floating) {
+      var id = item.id, sources = lastQuotaAll && lastQuotaAll.sources, labels = {};
+      (state.quotaSources || []).forEach(function (src) { if (src && typeof src.id === "string") labels[src.id] = src.label; });
+      var cur = id === quotaSourceId;
+      return { q: item.entry, all: sources ? Object.assign({}, lastQuotaAll, { active: id }) : lastQuotaAll, srcLabels: labels,
+        provider: cur ? quotaProvider : "", model: cur ? quotaModel : "", mode: item.mode, sourceId: id, floating: !!floating,
+        title: quotaItemName(item), short: item.short, badge: item.badge, numbered: !!item.numbered, item: true,
+        gen: quotaEntryGen(item.entry), restart: !!item.restart,
+        sid: ((typeof lastView !== "undefined" && lastView && lastView.session && lastView.session.sid) ||
+              (typeof instSid !== "undefined" ? instSid : "") || (typeof pickedSid !== "undefined" ? pickedSid : "")) || "",
+        remote: !!(typeof lastView !== "undefined" && lastView && lastView.remote) };
+    }
+    
+
+    function quotaGroupView(items, anchor, plan) {
+      var vis = plan ? Math.min(plan.visible, items.length) : items.length;
+      return { group: items.map(function (item, i) {
+        return { id: item.id, name: quotaItemName(item), short: item.short, numbered: !!item.numbered, view: item.view, current: !!item.current,
+          refreshable: quotaRefreshRule(item, null) === "", busy: !!(item.entry && item.entry.busy), hidden: i >= vis,
+          summary: item.restart ? L("待重启", "Restart needed") : quotaItemValueHtml(item.mode, "short") };
+      }), total: items.length, hidden: Math.max(0, items.length - vis), open: quotaGroupOpen, mode: { kind: "group" }, q: null,
+        sourceId: items.length === 1 ? items[0].id : "", floating: false, anchor: anchor || null,
+        sid: ((typeof lastView !== "undefined" && lastView && lastView.session && lastView.session.sid) || (typeof instSid !== "undefined" ? instSid : "") || (typeof pickedSid !== "undefined" ? pickedSid : "")) || "",
+        remote: !!(typeof lastView !== "undefined" && lastView && lastView.remote) };
+    }
+    function quotaSubOf(e, root) {   
+      var t = e && e.target, sub = null;
+      if (!t || typeof t.closest !== "function" || !root) return null;
+      try { sub = t.closest("[data-zusage-src], .zu-qmore"); } catch (err) { sub = null; }
+      return sub && sub !== root && (root.contains ? root.contains(sub) : true) ? sub : null;
+    }
+     
+    
+
+
+
+    function quotaRefreshRule(item, view) {
+      if (!item || !zuQuotaSourceIdValid(item.id)) return "invalid";
+      if (!state.quotaEnabled) return "disabled";
+      if (item.restart) return "restart";
+      var entry = item.entry;
+      if (!entry) return "notarget";
+      if (entry.status === "disabled") return "disabled";
+      var g = view && typeof view.gen === "string" ? view.gen : "";
+      if (g && g !== quotaEntryGen(entry)) return "stale";
+      if (entry.busy) return "busy";
+      if (entry.status === "not_configured" || entry.status === "unsupported") return "notarget";
+      return "";
+    }
+     
+    function quotaRefreshWhy(id, view) {
+      if (typeof id !== "string" || !zuQuotaSourceIdValid(id)) return "invalid";
+      var list = quotaDisplayList(), item = null;
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) { item = list[i]; break; }
+      return item ? quotaRefreshRule(item, view) : "removed";
+    }
+     
+    function quotaRefreshSend(id, view) {
+      if (quotaRefreshWhy(id, view) !== "") return false;
+      pluginRequest("quota-refresh", { sourceId: id, exact: true });
+      return true;
+    }
+    function quotaActivate(el, chip) {   
+      var id = el && el.getAttribute && el.getAttribute("data-zusage-src");
+      if (typeof id === "string" && id) {
+        if (state.tipClick) {   
+          showQuotaTip(el.__zuQ && el.__zuQ.mode ? el : chip);
+          return;
+        }
+        quotaRefreshSend(id, el.__zuQ);   
+        return;
+      }
+      if (chip && chip.__zuQ && chip.__zuQ.mode && chip.__zuQ.mode.kind === "group") chip.__zuQ.anchor = el && el !== chip ? el : chip;
+      if (chip && chip.__zuQ) {
+        showQuotaTip(chip);
+        if (chip.__zuQ.mode && chip.__zuQ.mode.kind === "group" && el && el !== chip && el.classList && el.classList.contains("zu-qmore")) quotaTipFocusFirstHidden();   
+      }
+    }
+    function quotaFocusSibling(chip, from, dir) {
+      var list;
+      try { list = chip.querySelectorAll(".zu-qitem, .zu-qmore"); } catch (e) { return; }
+      for (var i = 0; i < list.length; i++) if (list[i] === from) {
+        var next = list[i + dir];
+        if (next && next.focus) next.focus();
+        else if (chip.focus) chip.focus();
+        return;
+      }
+    }
+    
+
+
+    function quotaChipInitMulti(chip) {
+      chip.addEventListener("mousemove", function (e) {
+        if (!chip.__zuMulti) return;
+        var sub = quotaSubOf(e, chip);
+        if (sub === chip.__zuHoverSub) return;
+        chip.__zuHoverSub = sub;
+        zuChipHoverDisarm(chip);
+        zuChipHoverArm(chip, function () { onQuotaEnter.call(chip); });   
+      });
+      chip.addEventListener("mouseleave", function () {   
+        chip.__zuHoverSub = null;
+        if (quotaTipFor && quotaTipFor !== chip && chip.contains(quotaTipFor)) hideQuotaTip();   
+      });
+      chip.addEventListener("focusin", function (e) {   
+        if (!chip.__zuMulti) return;
+        var sub = quotaSubOf(e, chip);
+        if (sub && sub.__zuQ) quotaFocusEnter(sub);   
+      });
+      chip.addEventListener("keydown", function (e) {
+        if (!chip.__zuMulti || !e || inactive()) return;
+        var t = e.target, inSub = !!(t && t !== chip && typeof t.closest === "function");
+        if (inSub) inSub = !!quotaSubOf(e, chip);
+        if (e.key === "Tab" && !e.shiftKey && quotaTipOwned(quotaTipFor) && (quotaTipFor === chip || (chip.contains && chip.contains(quotaTipFor)))) {
+          var tabTo = quotaTipFirstControl();   
+          if (tabTo) { e.preventDefault(); e.stopImmediatePropagation(); tabTo.focus(); return; }
+        }
+        if (!inSub) {
+          if (e.key === "ArrowDown" || e.key === "ArrowRight") {   
+            var list;
+            try { list = chip.querySelectorAll(".zu-qitem, .zu-qmore"); } catch (eL) { list = []; }
+            if (list.length && list[0].focus) { e.preventDefault(); e.stopImmediatePropagation(); list[0].focus(); }
+          }
+          return;
+        }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopImmediatePropagation(); quotaActivate(t, chip); return; }
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault(); e.stopImmediatePropagation();
+          quotaFocusSibling(chip, t, e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1);
+        }
+      }, true);
+      
+
+      chip.addEventListener("keyup", function (e) {
+        if (!chip.__zuMulti || !e || (e.key !== " " && e.key !== "Enter")) return;
+        var t = e.target;
+        if (t && t !== chip && quotaSubOf(e, chip)) { e.preventDefault(); e.stopImmediatePropagation(); }
+      }, true);
+    }
+     
+    function quotaChipNode(wrap) {
+      var chip = quotaChipCache;
+      if (chip && chip.isConnected && chip.parentElement === wrap) return chip;
+      if (chip && chip.isConnected) chip.remove();
+      chip = null;
+      for (var i = 0; i < wrap.children.length; i++) {   
+        if (wrap.children[i].classList && wrap.children[i].classList.contains("zu-quota")) { chip = wrap.children[i]; break; }
+      }
+      if (!chip) {
+        chip = document.createElement("span");
+        chip.className = "zu-quota";
+        chip.setAttribute("role", "button");
+        chip.setAttribute("aria-keyshortcuts", "Enter Space");
+        chip.tabIndex = 0;
+        chip.addEventListener("mouseenter", function () { var qT = this; if (typeof zuMuEnter === "function") zuMuEnter(qT); zuChipHoverArm(qT, function () { onQuotaEnter.call(qT); }); });   
+        chip.addEventListener("mouseleave", function () { zuChipHoverDisarm(chip); if (typeof zuMuLeave !== "function" || !zuMuLeave(chip)) hideQuotaTip(); });   
+        chip.addEventListener("focus", function () { if (typeof zuMuEnter === "function") zuMuEnter(chip); onQuotaEnter.call(chip); });   
+        chip.addEventListener("blur", function () { if ((typeof zuMuBlurKeepsTip === "function" && zuMuBlurKeepsTip(chip)) || quotaTipHoldsFocus(chip)) return; hideQuotaTip(); });   
+        chip.addEventListener("keydown", onRefreshKeydown);
+        if (typeof zuMuAnchorKeyDown === "function") chip.addEventListener("keydown", zuMuAnchorKeyDown);   
+        chip.addEventListener("keyup", onRefreshKeyup);
+        chip.addEventListener("click", onQuotaClick);
+        quotaChipInitMulti(chip);   
+      }
+      quotaChipCache = chip;
+      return chip;
+    }
+    function quotaBindItems(chip, items, view) {   
+      var kids;
+      try { kids = chip.querySelectorAll("[data-zusage-src], .zu-qmore"); } catch (e) { return; }
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.classList && el.classList.contains("zu-qmore")) { el.__zuQ = view; continue; }
+        var id = el.getAttribute ? el.getAttribute("data-zusage-src") : null;
+        for (var j = 0; j < items.length; j++) if (items[j].id === id) { el.__zuQ = items[j].view; break; }
+      }
+    }
+    
+
+
+
+    function quotaGroupLevel(chip, btn, items, baseSig) {
+      var order = zuQuotaFoldOrder(items.length, state.quotaMaxVisible, state.quotaLabelStyle);
+      if (quotaGrpChip === chip && quotaGrpSig === baseSig && quotaGrpCands) { chip.setAttribute("data-zusage-qlevel", "multi"); return quotaGrpLevel; }
+      quotaMeasureBusy = true;
+      try {
+        var avail = quotaMeasureAvail(btn, chip), level = order[0];
+        if (avail !== null) {
+          var need = quotaGroupNeed(quotaMeasContext(chip), items);
+          level = pickQuotaDisplayLevel(order, avail, need, quotaGrpLevel, QUOTA_HYST);
+          if (level === "hidden") return "hidden";
+          if (quotaAvailRow) quotaWatchTargets(quotaAvailRow, quotaAvailLead);
+        }
+        if (avail !== null && typeof ResizeObserver === "function") {
+          quotaGrpChip = chip; quotaGrpSig = baseSig; quotaGrpLevel = level; quotaGrpCands = need;
+        } else quotaGroupLevelReset();
+        quotaGrpDebugVal = { avail: avail, order: order, need: need, fragBuilds: quotaFragBuilds };
+        return level;
+      } finally { quotaMeasureBusy = false; }
+    }
+    function enhanceQuotaGroup(items) {
+      if (!state.quotaEnabled) { restoreQuotaChip(); return; }   
+      var btn = null;
+      try { btn = (ctxBtnCache && ctxBtnCache.isConnected) ? ctxBtnCache : (cardCache ? cardCache.querySelector(ZU_CTX_TRIGGER) : null); } catch (e) { }
+      if (!btn || !btn.parentElement) { restoreQuotaChip(); return; }
+      var wrap = btn.parentElement, chip = quotaChipNode(wrap);
+      if (chip.nextElementSibling !== btn) wrap.insertBefore(chip, btn);   
+      
+
+      var liveState = items.some(function (it) { return !!(it.entry && it.entry.busy); }) ? L("套餐额度查询中", "Plan quota query in progress") : "";
+      if (ariaLiveState.__zuQuotaLive !== liveState) {
+        ariaLiveState.__zuQuotaLive = liveState;
+        ariaLiveState.textContent = ariaLiveState.__zuQuotaLive || ariaLiveState.__zuGitLive || "";
+      }
+      syncCtxLite(chip, bar.classList.contains("zu-light"));
+      var idsSig = JSON.stringify(items.map(function (it) { return it.id; }));
+      if (chip.__zuMultiIds !== idsSig) { chip.__zuMultiIds = idsSig; quotaGroupOpen = ""; }   
+      var baseSig = JSON.stringify([idsSig, state.quotaLabelStyle, state.quotaMaxVisible, state.lang, state.quotaRemain,
+        items.map(function (it) { return [it.current ? 1 : 0, it.restart ? 1 : 0, it.mode.html || "", it.mode.aria || "", quotaItemName(it), it.short, it.badge,
+          !!(it.entry && it.entry.busy), !!(it.entry && it.entry.stale)]; })]);
+      var level = quotaGroupLevel(chip, btn, items, baseSig);
+      if (level === "hidden") {   
+        if (quotaTipFor === chip || (quotaTipFor && chip.contains && chip.contains(quotaTipFor))) hideQuotaTip();
+        try { chip.remove(); } catch (e) { }
+        quotaChipCache = null;
+        quotaGroupOpen = "";
+        ariaLiveState.__zuQuotaLive = "";
+        ariaLiveState.textContent = ariaLiveState.__zuGitLive || "";
+        return;
+      }
+      chip.__zuMulti = true;
+      var view = quotaGroupView(items, chip, zuQuotaFoldParse(level));   
+       
+      chip.__zuQ = view;
+      var html = quotaGroupHtml(items, zuQuotaFoldParse(level));
+      chip.className = "zu-quota zu-quota-multi" + ((items.some(function (it) { return it.mode.stale; })) ? " zu-qstale" : "") +
+        (items.some(function (it) { return it.entry && it.entry.busy; }) ? " zu-qbusy" : "");
+      chip.setAttribute("role", "group");
+      chip.tabIndex = 0;
+      chip.setAttribute("data-zusage-qlevel", "multi");
+      chip.setAttribute("aria-label", L("套餐额度，" + items.length + " 个来源；上下方向键在来源间移动，Enter 刷新", "Plan quota, " + items.length + " sources; arrow keys move between sources, Enter refreshes"));
+      chip.title = "";
+      var qbusy = items.some(function (it) { return it.entry && it.entry.busy; });
+      if (chip.__zuSig !== html) {   
+        chip.__zuSig = html;
+        if (typeof zuHtmlSync === "function") zuHtmlSync(chip, html);
+        else chip.innerHTML = html;
+        quotaBindItems(chip, items, view);
+      } else quotaBindItems(chip, items, view);
+      chip.classList.toggle("zu-qbusy", qbusy);
+      chip.setAttribute("aria-busy", String(qbusy));
+      if (quotaTipFor === chip || (quotaTipFor && chip.contains && chip.contains(quotaTipFor))) showQuotaTip(quotaTipFor);   
+      quotaSyncMoreAria();
+    }
+    function quotaTipOwned(anchor) {   
+      if (!anchor) return false;
+      var owners = [quotaChipCache, quotaFloatCache, quotaBarCell(), moreButton];
+      for (var i = 0; i < owners.length; i++) {
+        var o = owners[i];
+        if (o && (o === anchor || (o.contains && o.contains(anchor)))) return true;
+      }
+      return false;
+    }
+    function quotaTipHoldsFocus(anchor) {   
+      try {
+        var ae = typeof document !== "undefined" ? document.activeElement : null;
+        return !!(anchor && quotaTipOwned(quotaTipFor) && ae && ae !== anchor && typeof quotaTip.contains === "function" && quotaTip.contains(ae));
+      } catch (e) { return false; }
+    }
+    function quotaTipFirstControl() {   
+      var list;
+      try { list = quotaTip.querySelectorAll("[data-zusage-refresh], [data-zusage-detail]"); } catch (e) { return null; }
+      for (var i = 0; i < list.length; i++) if (!list[i].disabled && list[i].focus) return list[i];
+      return null;
+    }
+    
+
+
+     
+    var quotaBarLevel = "", quotaBarGeoSig = "", quotaBarBaseSig = "";
+    var quotaBarMeasureCalls = 0;   
+    function quotaBarFaceHtml() {
+      var items = quotaBarItems();
+      if (!items.length) {   
+        quotaBarLevel = "";
+        return null;
+      }
+      
+
+
+
+      var cap = state.quotaMaxVisible === "1" || state.quotaMaxVisible === "2" || state.quotaMaxVisible === "3" ? parseInt(state.quotaMaxVisible, 10) : items.length;
+      var style = state.quotaLabelStyle === "hidden" ? "icon" : "name";
+      var plan = quotaBarLevel ? quotaBarPlanOf(quotaBarLevel) : { visible: Math.min(items.length, cap), style: style };
+      return { empty: false, html: quotaGroupHtml(items, plan, true),
+        aria: L("套餐额度，" + items.length + " 个来源；点来源只刷新该来源，方向键在来源间移动", "Plan quota, " + items.length + " sources; click a source to refresh it; arrow keys move between sources") };
+    }
+    function quotaBarBox(cell) {   
+      var box = 0;
+      try {
+        var cs = getComputedStyle(cell);
+        ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth", "marginLeft", "marginRight"].forEach(function (k) {
+          var v = parseFloat(cs[k]); if (isFinite(v)) box += v;
+        });
+      } catch (eBox) { box = 0; }
+      return box;
+    }
+    function quotaBarPlanOf(key) {   
+      return zuQuotaFoldParse(key);
+    }
+    
+
+
+
+    
+
+
+
+
+    function quotaLeafNatural(el, cs, w) {
+      var shrink = parseFloat(cs.flexShrink);
+      if (!(shrink > 0)) return w;
+      var deficit = 0, list, i, n, ncs, d;
+      var mx = /^([\d.]+)px$/.exec(String(cs.maxWidth || "")), mxv = mx && parseFloat(mx[1]) > 0 ? parseFloat(mx[1]) : 0;   
+      try { d = el.scrollWidth - el.clientWidth; if (d > 0) deficit += d; } catch (e) { return w; }
+       
+      var capped = mxv > 0 && w + deficit >= mxv;
+      try { list = capped ? [] : el.querySelectorAll("*"); } catch (e2) { list = []; }
+      for (i = 0; i < list.length; i++) {   
+        n = list[i];
+        try {
+          ncs = getComputedStyle(n);
+          if (!/^(hidden|clip|auto|scroll)$/.test(String(ncs.overflowX))) continue;
+          
+
+
+          if (ncs.position === "absolute" || ncs.position === "fixed") continue;
+          d = n.scrollWidth - n.clientWidth;
+          if (d > 0) deficit += d;
+        } catch (e3) { }
+      }
+      if (!(deficit > 0)) return w;
+      var out = w + deficit;
+      return mxv > 0 && out > mxv ? mxv : out;
+    }
+    
+
+
+
+
+    function quotaRowLeaves(rowEl, cell, out, acc) {
+      var kids;
+      try { kids = rowEl.children; } catch (e) { return; }
+      var gap = quotaGapOf(rowEl), i, el, cs, disp, pos, w;
+      for (i = 0; i < kids.length; i++) {
+        el = kids[i];
+        if (el === cell) continue;
+        cs = null;
+        try { cs = getComputedStyle(el); } catch (e) { cs = null; }
+        disp = cs ? String(cs.display) : "";
+        pos = cs ? String(cs.position) : "";
+        if (pos === "absolute" || pos === "fixed") continue;
+        var folded = el.getAttribute("data-zu-folded") === "1";
+        
+
+
+        if (folded) { if (typeof el.__zuQFoot === "number") out.push(el.__zuQFoot + gap); continue; }
+        if (disp === "none") continue;
+        if (disp === "contents" || (typeof el.contains === "function" && el.contains(cell))) {
+          if (cs) acc.frame += (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+          quotaRowLeaves(el, cell, out, acc);
+          continue;
+        }
+        w = el.getBoundingClientRect().width;
+        if (w > 0) {
+          var foot = quotaLeafNatural(el, cs, w + (cs ? (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0) : 0));
+          el.__zuQFoot = foot;
+          out.push(foot + gap);
+        }
+      }
+    }
+    function quotaBarGeo(cell) {
+      try {
+        var tb = typeof csMode !== "undefined" && csMode && typeof csBox !== "undefined" && !!csBox && csBox.getAttribute("data-zu-kind") === "toolbar";
+        if (typeof csMode !== "undefined" && csMode && !tb) return quotaRowGeo(cell);   
+        return quotaBoxGeo(cell);
+      } catch (e) { return null; }
+    }
+    
+
+
+
+
+    function quotaBoxGeo(cell) {
+      try {
+        var pill = !!(bar.classList && bar.classList.contains("zu-pill")), root = null, cap = 0, mount = "bar", m;
+        if (pill) {
+          m = parseFloat(getComputedStyle(bar).maxWidth);
+          if (isFinite(m) && m > 0) { root = bar; cap = m; mount = "pill"; }
+        } else {
+          var tb = typeof csMode !== "undefined" && csMode && typeof csBox !== "undefined" && !!csBox && csBox.getAttribute("data-zu-kind") === "toolbar";
+          if (tb) {
+            m = /^([\d.]+)px$/.exec(String(getComputedStyle(csBox).maxWidth || ""));
+            if (m && parseFloat(m[1]) > 0) { root = csBox; cap = parseFloat(m[1]); mount = "cs-toolbar"; }
+          }
+        }
+        var acc = { frame: 0 }, leaves = [], total;
+        if (root) { quotaRowLeaves(root, cell, leaves, acc); total = cap - acc.frame; }
+        else { quotaRowLeaves(main, cell, leaves, acc); total = main.clientWidth - acc.frame; }
+        if (typeof total !== "number" || !isFinite(total) || total <= 0) return null;
+        return { mount: mount, total: total, others: leaves, box: quotaBarBox(cell), moreShown: moreButton.getAttribute("data-zu-visible") === "1",
+          moreGap: moreButton.parentElement ? quotaGapOf(moreButton.parentElement) : 0,
+          cellMax: quotaCellMaxWidth(cell),
+          sigParts: [mount + Math.round(total), leafSig(leaves), Math.round(acc.frame), Math.round(quotaBarBox(cell)), 0, itemsSig()] };
+      } catch (e) { return null; }
+      function itemsSig() { try { return (state.barOrder || []).join(",") + "|" + ((state.show && Object.keys(state.show).map(function (k) { return k + (state.show[k] ? 1 : 0); }).join(",")) || ""); } catch (e2) { return ""; } }
+    }
+    function quotaGapOf(el) {   
+      var gap = 0;
+      try { gap = parseFloat(getComputedStyle(el).columnGap); } catch (e) { gap = 0; }
+      return isFinite(gap) && gap > 0 ? gap : 0;
+    }
+    function leafSig(leaves) { var s = []; for (var i = 0; i < leaves.length; i++) s.push(Math.round(leaves[i])); return s.join(","); }
+    
+
+
+    function quotaRowGeo(cell) {
+      if (typeof csRow === "undefined" || !csRow || csRow.isConnected === false) return null;
+      var rcs = null;
+      try { rcs = getComputedStyle(csRow); } catch (e) { rcs = null; }
+      var pad = rcs ? (parseFloat(rcs.paddingLeft) || 0) + (parseFloat(rcs.paddingRight) || 0) : 0;
+      var total = csRow.clientWidth - pad;
+      if (typeof total !== "number" || !isFinite(total) || total <= 0) return null;
+      var acc = { frame: 0 }, leaves = [];
+      quotaRowLeaves(csRow, cell, leaves, acc);
+      return { mount: "row", total: total, others: leaves, box: quotaBarBox(cell),
+        moreShown: moreButton.getAttribute("data-zu-visible") === "1",
+        moreGap: quotaGapOf(csRow), cellMax: quotaCellMaxWidth(cell),
+        sigParts: ["r" + Math.round(total), leafSig(leaves), Math.round(quotaBarBox(cell)), 0, itemsSigRow()] };
+      function itemsSigRow() { try { return (state.barOrder || []).join(",") + "|" + ((state.show && Object.keys(state.show).map(function (k) { return k + (state.show[k] ? 1 : 0); }).join(",")) || ""); } catch (e2) { return ""; } }
+    }
+    function quotaCellMaxWidth(cell) {   
+      try { var m = /^([\d.]+)px$/.exec(String(getComputedStyle(cell).maxWidth || "")); return m ? parseFloat(m[1]) : 0; } catch (e) { return 0; }
+    }
+    function quotaMoreWidth() {   
+      var w = 0;
+      try { w = moreButton.getBoundingClientRect().width; } catch (e) { w = 0; }
+      if (w > 0) quotaMoreW = w;
+      return quotaMoreW || 34;
+    }
+    function quotaBarItems() {   
+      if (zuQuotaActiveMode(state.quotaBarOn, state.quotaPinnedSources) !== "current") return quotaDisplayList();
+      return quotaChipMode() ? quotaDisplayList() : [];
+    }
+    function quotaBarBind(cell) {   
+      cell.__zuQBar = true;
+      cell.addEventListener("mouseenter", function () { var c = this; zuChipHoverArm(c, function () { if (!state.tipClick) onQuotaEnter.call(c); }); });   
+      cell.addEventListener("mouseleave", function () {
+        zuChipHoverDisarm(cell); cell.__zuHoverSub = null;
+        if (!(quotaTipFor === cell || (cell.contains && cell.contains(quotaTipFor)))) return;
+        
+
+
+        if (typeof zuMuScheduleHideIfInteractive === "function" && zuMuScheduleHideIfInteractive(quotaTipFor)) return;
+        hideQuotaTip();
+      });
+      cell.addEventListener("focus", function () { onQuotaEnter.call(cell); });
+      cell.addEventListener("blur", function () { if (quotaTipHoldsFocus(cell)) return; if (quotaTipFor === cell || (cell.contains && cell.contains(quotaTipFor))) hideQuotaTip(); });
+      cell.addEventListener("mousemove", function (e) {
+        var sub = quotaSubOf(e, cell);
+        if (sub === cell.__zuHoverSub) return;
+        cell.__zuHoverSub = sub;
+        if (state.tipClick) return;
+        zuChipHoverDisarm(cell);
+        zuChipHoverArm(cell, function () { onQuotaEnter.call(cell); });
+      });
+      cell.addEventListener("focusin", function (e) { var sub = quotaSubOf(e, cell); if (sub && sub.__zuQ) quotaFocusEnter(sub); });
+      cell.addEventListener("click", function (e) {
+        var sub = quotaSubOf(e, cell);
+        e.preventDefault(); e.stopPropagation();   
+        if (sub) { quotaActivate(sub, cell); return; }   
+        showQuotaTip(cell);
+      });
+      cell.addEventListener("keydown", function (e) {
+        if (!e || inactive() || !cell.__zuQ) return;
+        var t = e.target, sub = t && t !== cell ? quotaSubOf(e, cell) : null;
+        if (e.key === "Tab" && !e.shiftKey && quotaTipOwned(quotaTipFor) && (quotaTipFor === cell || (cell.contains && cell.contains(quotaTipFor)))) {
+          var first = quotaTipFirstControl();   
+          if (first) { e.preventDefault(); e.stopImmediatePropagation(); first.focus(); return; }
+        }
+        if (sub) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopImmediatePropagation(); quotaActivate(sub, cell); return; }
+          if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+            e.preventDefault(); e.stopImmediatePropagation();
+            quotaFocusSibling(cell, sub, e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1);
+          }
+          return;
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+          var list;
+          try { list = cell.querySelectorAll(".zu-qitem, .zu-qmore"); } catch (eL) { list = []; }
+          if (list.length && list[0].focus) { e.preventDefault(); e.stopImmediatePropagation(); list[0].focus(); }
+        }
+      });
+    }
+    
+
+
+
+
+    var quotaMeas = null, quotaMoreW = 0, quotaBarWrites = 0, quotaFragBuilds = 0, quotaBarAvailDebug = null, quotaBarGeoDbg = null;
+    function quotaMeasContext(target) {
+      var font = "";
+      try { var cs = getComputedStyle(target); font = [cs.fontSize, cs.fontFamily, cs.fontWeight, cs.letterSpacing, cs.fontVariantNumeric].join("/"); } catch (e) { }
+      font += "|" + state.lang + "|" + state.theme + "|" + (bar.classList.contains("zu-light") ? 1 : 0);
+      var pillQuota = target.classList.contains("zu-qbar");   
+      font += "|" + pillQuota;
+      var gap = quotaGapOf(target) || 7;
+      if (!quotaMeas || quotaMeas.font !== font) quotaMeas = { font: font, gap: gap, items: new Map(), more: new Map() };
+      quotaMeas.gap = gap;
+      var probe = quotaMeasureProbe();
+      if (probe.__zuFont !== font) {
+        if (pillQuota) probe.setAttribute("data-zu-pill-quota", "1");
+        else probe.removeAttribute("data-zu-pill-quota");
+        probe.setAttribute("data-zusage-qlevel", "multi");
+        try {
+          var cs2 = getComputedStyle(target);
+          if (cs2.fontSize) probe.style.fontSize = cs2.fontSize;
+          if (cs2.fontFamily) probe.style.fontFamily = cs2.fontFamily;
+          if (cs2.fontWeight) probe.style.fontWeight = cs2.fontWeight;
+          if (cs2.letterSpacing) probe.style.letterSpacing = cs2.letterSpacing;
+          if (cs2.fontVariantNumeric) probe.style.fontVariantNumeric = cs2.fontVariantNumeric;
+        } catch (eF) { }
+        probe.__zuFont = font;
+      }
+      return quotaMeas;
+    }
+    function quotaItemKey(it, style, plain) {   
+      return JSON.stringify([plain ? "p" : style, it.id, it.restart ? 1 : 0, it.name, it.short, it.badge, it.mode.html || "",
+        !!(it.entry && it.entry.busy), !!(it.entry && it.entry.stale)]);
+    }
+    function quotaFragWidths(ctx, wanted) {   
+      var out = {}, todo = [], i;
+      for (i = 0; i < wanted.length; i++) {
+        var w = ctx.items.get(wanted[i].key);
+        if (typeof w === "number" && isFinite(w)) out[wanted[i].key] = w; else todo.push(wanted[i]);
+      }
+      if (!todo.length) return out;
+      quotaFragBuilds += todo.length;
+      var probe = quotaMeasureProbe();
+      probe.innerHTML = todo.map(function (f, n) { return '<span class="zu-qfrag" data-zu-fi="' + n + '">' + f.html + "</span>"; }).join("");
+      var list;
+      try { list = probe.querySelectorAll(".zu-qfrag"); } catch (e) { list = []; }
+      if (list.length === todo.length) {   
+        for (i = 0; i < list.length; i++) { w = list[i].getBoundingClientRect().width; ctx.items.set(todo[i].key, w); out[todo[i].key] = w; }
+        return out;
+      }
+       
+      for (i = 0; i < todo.length; i++) {
+        probe.innerHTML = todo[i].html;
+        w = probe.getBoundingClientRect().width;
+        ctx.items.set(todo[i].key, w); out[todo[i].key] = w;
+      }
+      return out;
+    }
+    function quotaMoreFrag(ctx, n) {   
+      var key = "more|" + String(Math.max(1, n | 0)).length, w = ctx.more.get(key);
+      if (typeof w !== "number") {
+        w = quotaFragWidths(ctx, [{ key: key, html: quotaMoreHtml(n) }])[key];
+        if (typeof w !== "number") w = 1e9;   
+        ctx.more.set(key, w);
+      }
+      return w;
+    }
+    function quotaGroupNeed(ctx, items, plain) {   
+      var styles = plain ? ["name"] : ["name", "short", "icon"], keys = {}, seen = {}, wanted = [], i, s, key, cw;   
+      for (s = 0; s < styles.length; s++) {
+        keys[styles[s]] = [];
+        for (i = 0; i < items.length; i++) {
+          key = quotaItemKey(items[i], styles[s], plain);
+          keys[styles[s]].push(key);
+          cw = ctx.items.get(key);
+          if (!(typeof cw === "number" && isFinite(cw)) && !seen[key]) { seen[key] = true; wanted.push({ key: key, item: items[i], style: styles[s] }); }   
+        }
+      }
+      quotaFragWidths(ctx, wanted.map(function (f) { return { key: f.key, html: quotaItemHtml(f.item, f.style, plain) }; }));   
+      var pre = {};
+      for (s = 0; s < styles.length; s++) {
+        pre[styles[s]] = [0];
+        for (i = 0; i < items.length; i++) {
+          cw = ctx.items.get(keys[styles[s]][i]);   
+          pre[styles[s]].push(pre[styles[s]][i] + (typeof cw === "number" && isFinite(cw) ? cw : 1e9));
+        }
+      }
+      
+
+      if (ctx.items.size > items.length * styles.length + 4) {
+        var live = {};
+        for (s = 0; s < styles.length; s++) for (i = 0; i < items.length; i++) live[keys[styles[s]][i]] = true;
+        ctx.items.forEach(function (v, k) { if (!live[k] && String(k).indexOf("more|") !== 0) ctx.items.delete(k); });
+      }
+      return function (cand) {
+        if (cand === "more") return quotaMoreFrag(ctx, items.length);
+        var p = zuQuotaFoldParse(cand), w = pre[plain ? "name" : p.style][p.visible] + ctx.gap * Math.max(0, p.visible - 1);
+        if (p.visible < items.length) w += ctx.gap + quotaMoreFrag(ctx, items.length - p.visible);
+        return w;
+      };
+    }
+    function quotaBarSync() {   
+      var cell = quotaBarCell();
+      if (!cell) return;
+      if (!cell.__zuQBar) quotaBarBind(cell);
+      
+
+      var geo = quotaBarGeo(cell);   
+      if (geo && cell.getAttribute("data-zusage-budget") !== "1") {
+        cell.setAttribute("data-zusage-budget", "1");
+        geo.cellMax = quotaCellMaxWidth(cell); geo.sigParts[4] = geo.cellMax;
+      } else if (!geo && cell.getAttribute("data-zusage-budget")) cell.removeAttribute("data-zusage-budget");
+      var items = quotaBarItems(), view = quotaGroupView(items, cell, zuQuotaFoldParse(quotaBarLevel));
+      cell.__zuQ = view;   
+      cell.__zuQMulti = items.length > 1;
+      if (items.length) {
+        var order = zuQuotaFoldOrder(items.length, state.quotaMaxVisible, state.quotaLabelStyle);
+        var baseSig = JSON.stringify([items.map(function (it) { return it.id; }), state.quotaLabelStyle, state.quotaMaxVisible, state.lang, state.quotaRemain,
+          items.map(function (it) { return [it.current ? 1 : 0, it.restart ? 1 : 0, it.mode.html || "", it.mode.aria || "", it.name, it.short, it.badge,
+            !!(it.entry && it.entry.busy), !!(it.entry && it.entry.stale)]; })]);
+        var geoSig = "";
+        if (geo) geoSig = geo.sig = geo.sigParts.join("|");
+        if (!(quotaBarLevel && quotaBarGeoSig === geoSig && quotaBarBaseSig === baseSig)) {
+          var level = quotaBarLevel || "more", need = null, avail = null;
+          if (geo) {
+            var ctx = quotaMeasContext(cell);
+            need = quotaGroupNeed(ctx, items, true);
+            
+
+            
+
+            avail = zuQuotaGroupRoom({ total: geo.total, others: geo.others, gap: 0, box: geo.box, safe: 4, minNeed: need("more"),
+              moreShown: geo.moreShown, moreW: quotaMoreWidth() + (geo.moreGap || 0) });
+            var cellMax = geo.cellMax || 0;   
+            if (avail !== null && cellMax > 0 && avail > cellMax) avail = cellMax;
+            quotaBarGeoDbg = { mount: geo.mount, total: geo.total, others: geo.others.slice(), moreGap: geo.moreGap, box: geo.box, moreShown: geo.moreShown, minNeed: need("more"), cellMax: cellMax, level: quotaBarLevel };
+            quotaBarMeasureCalls += 1;
+            quotaBarAvailDebug = avail;
+          }
+          quotaMeasureBusy = true;
+          try {
+            if (avail !== null) level = pickQuotaDisplayLevel(order, avail, need, quotaBarLevel, QUOTA_HYST);
+            else { level = quotaBarLevel || "more"; quotaBarAvailDebug = null; }   
+            if (level === "hidden") level = "more";   
+          } finally { quotaMeasureBusy = false; }
+          quotaBarLevel = level; quotaBarGeoSig = geoSig; quotaBarBaseSig = baseSig;
+          var focusKeep = null;   
+          try { var ae0 = typeof document !== "undefined" ? document.activeElement : null; if (ae0 && ae0 !== cell && cell.contains(ae0)) focusKeep = ae0; } catch (eF) { }
+          var write = function (lv) {
+            var html = quotaGroupHtml(items, quotaBarPlanOf(lv), true);
+            if (cell.__zuSig !== html) { cell.__zuSig = html; quotaBarWrites += 1; if (typeof zuHtmlSync === "function") zuHtmlSync(cell, html); else cell.innerHTML = html; }
+          };
+          write(level);
+           
+          if (avail !== null) {
+            var idx = order.indexOf(level), real = cell.getBoundingClientRect().width - geo.box, guard = 0;
+            while (idx >= 0 && idx < order.length - 1 && real > avail + 1 && guard++ < order.length) {
+              idx += 1; level = order[idx]; quotaBarLevel = level;
+              write(level);
+              real = cell.getBoundingClientRect().width - geo.box;
+            }
+          }
+          if (focusKeep) quotaFocusAfterFold(cell, focusKeep);
+          view = quotaGroupView(items, cell, zuQuotaFoldParse(level));
+          cell.__zuQ = view;   
+        }
+      }
+      var kids;
+      try { kids = cell.querySelectorAll("[data-zusage-src], .zu-qmore"); } catch (e) { kids = []; }
+      for (var k = 0; k < kids.length; k++) {
+        if (kids[k].classList && kids[k].classList.contains("zu-qmore")) { kids[k].__zuQ = view; continue; }
+        var id = kids[k].getAttribute ? kids[k].getAttribute("data-zusage-src") : null;
+        for (var j = 0; j < items.length; j++) if (items[j].id === id) { kids[k].__zuQ = items[j].view; break; }
+      }
+       
+      if (quotaTipFor === moreButton && cell.getAttribute("data-zu-folded") === "1") {
+        moreButton.__zuQ = cell.__zuQ;
+        showQuotaTip(moreButton);
+      }
+      if (quotaTipFor === cell || (cell.contains && cell.contains(quotaTipFor))) showQuotaTip(quotaTipFor);
+      quotaSyncMoreAria();
+    }
+    function quotaSyncMoreAria() {   
+      var owners = [quotaChipCache, quotaBarCell()], list, k, open;
+      for (var i = 0; i < owners.length; i++) {
+        if (!owners[i]) continue;
+        try { list = owners[i].querySelectorAll(".zu-qmore"); } catch (e) { list = []; }
+        for (k = 0; k < list.length; k++) {
+          open = !!(quotaTipFor && owners[i].contains(quotaTipFor) && quotaTipFor.__zuQ && quotaTipFor.__zuQ.mode && quotaTipFor.__zuQ.mode.kind === "group");
+          if (list[k].getAttribute("aria-expanded") !== (open ? "true" : "false")) list[k].setAttribute("aria-expanded", open ? "true" : "false");
+        }
+      }
+    }
+    function quotaBarOpen() {   
+      var items = quotaBarItems();
+      if (!items.length) return;
+      moreButton.__zuQ = quotaGroupView(items, moreButton, zuQuotaFoldParse(quotaBarLevel));   
+      showQuotaTip(moreButton);
+      quotaTipFocusFirstHidden();
+    }
+     
+    function quotaTipFocusFirstHidden() {
+      var first;
+      try { first = quotaTip.querySelector("[data-zusage-first-hidden] [data-zusage-detail], [data-zusage-detail][data-zusage-first-hidden]"); } catch (e) { first = null; }
+      if (first && first.focus) first.focus();
+      else if (quotaTipFor && !quotaTip.contains(document.activeElement)) quotaTipFirstControlFocus();
+    }
+    function quotaTipFirstControlFocus() { var c = quotaTipFirstControl(); if (c) c.focus(); }
+    function quotaBarCell() {   
+      try {
+        var list = main.querySelectorAll(".it");
+        for (var i = 0; i < list.length; i++) if (list[i].getAttribute && list[i].getAttribute("data-zu-key") === "quota") return list[i];
+      } catch (e) { }
+      return null;
+    }
+    function quotaTipFocusDetail(id) {   
+      var btns;
+      try { btns = quotaTip.querySelectorAll("[data-zusage-detail]"); } catch (e) { return; }
+      for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute("data-zusage-detail") === id && btns[i].focus) { btns[i].focus(); return; }
+    }
+    
+
+
+
+    function onQuotaTipClick(e) {
+      if (inactive() || !quotaTipFor || !quotaTipOwned(quotaTipFor)) return;
+      var t = e && e.target;
+      if (!t || typeof t.closest !== "function") return;
+      var ref = null, det = null;
+      try { ref = t.closest("[data-zusage-refresh]"); det = ref ? null : t.closest("[data-zusage-detail]"); } catch (err) { return; }
+      if (!ref && !det) return;
+      e.preventDefault(); e.stopPropagation();
+      if (ref) {
+        var rid = ref.getAttribute("data-zusage-refresh"), group = quotaTipFor.__zuQ && quotaTipFor.__zuQ.group, gi, gview = null;
+        for (gi = 0; group && gi < group.length; gi++) if (group[gi].id === rid) { gview = group[gi].view; break; }   
+        if (gview) {
+          if (quotaRefreshWhy(rid, gview) === "stale") {   
+            var staleAnchor = quotaGroupAnchorOf(quotaTipFor) || quotaTipFor;
+            staleAnchor.__zuQ = quotaGroupView(quotaDisplayList(), staleAnchor, quotaAnchorPlan(staleAnchor));   
+            showQuotaTip(staleAnchor);
+          } else quotaRefreshSend(rid, gview);   
+        }
+        return;
+      }
+      var id = det.getAttribute("data-zusage-detail");
+      quotaGroupOpen = quotaGroupOpen === id ? "" : id;
+      var anchor = quotaTipFor, groupAnchor = quotaGroupAnchorOf(anchor) || anchor;
+       
+      if (groupAnchor && groupAnchor.__zuQ && groupAnchor.__zuQ.group) groupAnchor.__zuQ.open = quotaGroupOpen;
+      showQuotaTip(anchor);
+      quotaTipFocusDetail(id);
+    }
+    listenGlobal(quotaTip, "click", onQuotaTipClick);
+    function quotaAnchorPlan(anchor) {   
+      var cell = typeof quotaBarCell === "function" ? quotaBarCell() : null;
+      if (anchor === moreButton || (cell && (anchor === cell || (cell.contains && cell.contains(anchor))))) return zuQuotaFoldParse(quotaBarLevel);
+      return zuQuotaFoldParse(quotaGrpLevel);
+    }
+    function quotaFocusEnter(sub) {   
+      if (sub.__zuEscGuardUntil && Date.now() < sub.__zuEscGuardUntil) return;
+      showQuotaTip(sub);
+    }
+    function quotaGroupAnchorOf(el) {   
+      try {
+        for (var n = el; n; n = n.parentElement) {
+          if (n.__zuQ && n.__zuQ.mode && n.__zuQ.mode.kind === "group") return n;
+          if (n.__zuQ) return null;   
+        }
+      } catch (e) { }
+      return null;
+    }
     function onQuotaClick(e) {
       e.preventDefault();
       e.stopPropagation();
-      pluginRequest("quota-refresh", quotaSourceId ? { sourceId: quotaSourceId } : undefined);
+      var chip = this;
+      var sub = chip && chip.__zuMulti ? quotaSubOf(e, chip) : null;
+      if (sub) { quotaActivate(sub, chip); return; }   
+      if (chip && chip.__zuMulti) { if (chip.__zuQ) showQuotaTip(chip); return; }   
+      
+
+      if (!(lastQuotaAll && lastQuotaAll.sources)) { pluginRequest("quota-refresh", quotaSourceId ? { sourceId: quotaSourceId } : undefined); return; }
+      quotaRefreshSend(quotaCurrentId(), chip.__zuQ);
+    }
+    
+
+
+    function quotaEscStep() {
+      var anchor = quotaTipFor;
+      if (!anchor) return false;
+      var groupAnchor = typeof quotaGroupAnchorOf === "function" ? quotaGroupAnchorOf(anchor) : null;
+      if (!groupAnchor) return false;
+      var entry = groupAnchor.__zuQ && groupAnchor.__zuQ.anchor ? groupAnchor.__zuQ.anchor : groupAnchor;
+      if (entry === groupAnchor && anchor !== groupAnchor) entry = anchor;   
+      if (quotaGroupOpen) {   
+        quotaGroupOpen = "";
+        if (groupAnchor.__zuQ) groupAnchor.__zuQ.open = "";
+        showQuotaTip(anchor);
+        quotaTipFirstControlFocus();
+        return true;
+      }
+      zuChipHoverDisarm();
+      hideQuotaTip();
+      var target = entry && entry.isConnected !== false ? entry : null, more = null;
+      try { more = groupAnchor.querySelector ? groupAnchor.querySelector(".zu-qmore") : null; } catch (e) { more = null; }
+      if (!target) target = more && more.isConnected !== false ? more : null;   
+      if (groupAnchor.getAttribute("data-zu-folded") === "1" || groupAnchor.isConnected === false) {
+        target = typeof moreButton !== "undefined" && moreButton.isConnected !== false ? moreButton : null;   
+      }
+      if (target && target.focus) {
+        target.__zuEscGuardUntil = Date.now() + 400;   
+        try { target.focus(); } catch (eQf) { }
+      }
+      quotaSyncMoreAria();
+      return true;
     }
     function enhanceQuotaChip() {
       if (inactive()) { restoreQuotaChip(); return; }
       if (state.quotaDisplay === "floating") {
-        restoreInlineQuotaChip();
+        restoreInlineQuotaChip(false);
+         
+        if (state.quotaBarOn && state.quotaEnabled && state.theme !== "compact") {
+          if (typeof quotaBarSync === "function") quotaBarSync();
+        } else if (typeof quotaBarLevelReset === "function") quotaBarLevelReset();
         syncQuotaFloat();
         return;
       }
       if (quotaFloatCache) restoreQuotaFloat();
+      
+
+
+
+
+      
+
+
+      var barOn = state.quotaBarOn && state.quotaEnabled && state.theme !== "compact";
+      if (barOn) {
+        if (typeof quotaBarSync === "function") quotaBarSync();
+      } else if (typeof quotaBarLevelReset === "function") quotaBarLevelReset();
+      if (state.quotaDisplay !== "inline") return;   
+      if (state.quotaBarOn && state.quotaEnabled && !barOn) {
+         
+        if (typeof quotaDisplayList === "function" && typeof enhanceQuotaGroup === "function" &&
+            zuQuotaActiveMode(state.quotaBarOn, state.quotaPinnedSources) !== "current") {
+          var group = quotaDisplayList();
+          if (group.length) { enhanceQuotaGroup(group); return; }   
+        }
+      }
       var mode = quotaChipMode();
-      if (!mode) { restoreQuotaChip(); return; }
+      
+
+
+      if (!mode) { if (quotaChipCache) { if (barOn) restoreInlineQuotaChip(true); else restoreQuotaChip(); } return; }
       var btn = null;
       try { btn = (ctxBtnCache && ctxBtnCache.isConnected) ? ctxBtnCache : (cardCache ? cardCache.querySelector(ZU_CTX_TRIGGER) : null); } catch (e) { }
-      if (!btn || !btn.parentElement) { restoreQuotaChip(); return; }
+      if (!btn || !btn.parentElement) { if (quotaChipCache) { if (barOn) restoreInlineQuotaChip(true); else restoreQuotaChip(); } return; }
       var wrap = btn.parentElement;
       var chip = quotaChipCache;
       if (!chip || !chip.isConnected || chip.parentElement !== wrap) {
@@ -83661,11 +88126,19 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
           if (typeof zuMuAnchorKeyDown === "function") chip.addEventListener("keydown", zuMuAnchorKeyDown);   
           chip.addEventListener("keyup", onRefreshKeyup);
           chip.addEventListener("click", onQuotaClick);
+          if (typeof quotaChipInitMulti === "function") quotaChipInitMulti(chip);   
         }
         quotaChipCache = chip;
       }
       if (chip.nextElementSibling !== btn) wrap.insertBefore(chip, btn);   
-      var liveState = lastQuota && lastQuota.busy ? L("套餐额度查询中", "Plan quota query in progress") : mode.aria;
+      if (chip.__zuMulti) {   
+        chip.__zuMulti = false; chip.__zuMultiIds = ""; chip.__zuHoverSub = null;
+        chip.setAttribute("role", "button"); chip.title = "";
+      }
+      
+
+      var curEntry = typeof quotaCurrentEntry === "function" ? quotaCurrentEntry() : lastQuota, curId = typeof quotaCurrentId === "function" ? quotaCurrentId() : quotaSourceId;
+      var liveState = curEntry && curEntry.busy ? L("套餐额度查询中", "Plan quota query in progress") : mode.aria;
       if (ariaLiveState.__zuQuotaLive !== liveState) {
         ariaLiveState.__zuQuotaLive = liveState;
         ariaLiveState.textContent = ariaLiveState.__zuQuotaLive || ariaLiveState.__zuGitLive || "";
@@ -83673,13 +88146,14 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       syncCtxLite(chip, bar.classList.contains("zu-light"));
       var srcLabels = {};
       for (var si = 0; si < (state.quotaSources || []).length; si++) srcLabels[state.quotaSources[si].id] = state.quotaSources[si].label;
-      var all = lastQuotaAll && lastQuotaAll.sources ? Object.assign({}, lastQuotaAll, { active: quotaSourceId }) : lastQuotaAll;
+      var all = lastQuotaAll && lastQuotaAll.sources ? Object.assign({}, lastQuotaAll, { active: curId || quotaSourceId }) : lastQuotaAll;
        
-      chip.__zuQ = { q: lastQuota, all: all, srcLabels: srcLabels, provider: quotaProvider, model: quotaModel, mode: mode,
+      chip.__zuQ = { q: curEntry, all: all, srcLabels: srcLabels,
+        provider: curId === quotaSourceId ? quotaProvider : "", model: curId === quotaSourceId ? quotaModel : "", mode: mode,
          
         sid: ((typeof lastView !== "undefined" && lastView && lastView.session && lastView.session.sid) ||
               (typeof instSid !== "undefined" ? instSid : "") || (typeof pickedSid !== "undefined" ? pickedSid : "")) || "",
-        remote: !!(typeof lastView !== "undefined" && lastView && lastView.remote), sourceId: quotaSourceId };
+        remote: !!(typeof lastView !== "undefined" && lastView && lastView.remote), sourceId: curId || quotaSourceId };
       var shown = quotaApplyLevel(chip, mode, btn);   
       if (!shown) {   
         if (quotaTipFor === chip) hideQuotaTip();
@@ -83690,7 +88164,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         return;
       }
       var sig = mode.kind + "|" + (mode.stale ? 1 : 0) + "|" + chip.__zuQLevel + "|" + shown.html;
-      var qbusy = !!(lastQuota && lastQuota.busy);
+      var qbusy = !!(curEntry && curEntry.busy);
       if (chip.__zuSig !== sig) {   
         chip.__zuSig = sig;
         chip.className = "zu-quota" + (mode.stale ? " zu-qstale" : "") + (qbusy ? " zu-qbusy" : "");
@@ -83703,12 +88177,60 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       chip.setAttribute("aria-busy", String(qbusy));
       if (quotaTipFor === chip) showQuotaTip(chip);   
     }
+    function quotaBarLevelReset() { quotaBarLevel = ""; quotaBarGeoSig = ""; quotaBarBaseSig = ""; quotaMeas = null; }   
+    
+
+    function quotaFocusQuiet(el) {
+      if (!el || typeof el.focus !== "function") return;
+      el.__zuEscGuardUntil = Date.now() + 400;
+      try { el.focus(); } catch (e) { }
+    }
+    function quotaFocusRendered(el) {   
+      try { return !!el && el.isConnected !== false && !el.disabled && el.getBoundingClientRect().width > 0; } catch (e) { return false; }
+    }
+    function quotaFocusAfterFold(cell, was) {
+      if (!was || was.isConnected !== false || !cell) return;
+      var open = cell.getAttribute("data-zu-folded") !== "1", m = null, it = null;
+      try { m = cell.querySelector(".zu-qmore"); it = cell.querySelector(".zu-qitem:not([disabled])"); } catch (e) { }
+      if (open && quotaFocusRendered(m)) { quotaFocusQuiet(m); return; }
+      
+
+      if (open && quotaFocusRendered(it)) { quotaFocusQuiet(it); return; }
+      if (moreButton && moreButton.getAttribute("data-zu-visible") === "1" && quotaFocusRendered(moreButton)) { quotaFocusQuiet(moreButton); }
+    }
+    
+
+    function quotaRowFit(force) {
+      var cell = typeof quotaBarCell === "function" ? quotaBarCell() : null;
+      if (!cell || !state.quotaEnabled) return;
+      if (force && quotaBarLevel !== "more") quotaBarGeoSig = "";
+      quotaBarSync();
+    }
+    function hideQuotaTipFromBar() {   
+      var a = quotaTipFor, cell = typeof quotaBarCell === "function" ? quotaBarCell() : null;
+      if (!a) return;
+      if (a === cell || a === moreButton || (cell && cell.contains && cell.contains(a)) || (moreButton && moreButton.contains && moreButton.contains(a))) hideQuotaTip();
+    }
     function restoreQuotaChip() {
       restoreInlineQuotaChip();
+      quotaBarLevelReset();
+      quotaMeas = null;   
       if (quotaFloatCache) restoreQuotaFloat();
     }
-    function restoreInlineQuotaChip() {
+    function restoreInlineQuotaChip(keepBarPanel) {
       quotaUnwatchTargets();   
+      quotaGroupLevelReset();   
+      if (quotaChipCache) quotaChipCache.__zuHoverSub = null;
+      
+
+
+
+
+      if (!keepBarPanel) quotaGroupOpen = "";
+      
+
+
+      if (!keepBarPanel && quotaTipOwned(quotaTipFor) && !quotaFloatCache) hideQuotaTipFromBar();
       if (!quotaChipCache) return;
       if (quotaTipFor === quotaChipCache) hideQuotaTip();
       try { quotaChipCache.remove(); } catch (e) { }
@@ -83768,6 +88290,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
     function restoreQuotaFloat() {
       hideQuotaFloat();
       zuChipHoverDisarm(quotaFloatCache);
+      if (quotaFloatCache && typeof quotaFloatCache.__zuFloatUnbind === "function") { try { quotaFloatCache.__zuFloatUnbind(); } catch (eUb) { } }
       quotaFloatCache.remove();
       quotaFloatCache = null;
       quotaFloatDrag = null;
@@ -83804,18 +88327,45 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       el.appendChild(head);
       el.appendChild(contents);
       el.__zuFloat = { title: title, refresh: refresh, contents: contents };
-      el.addEventListener("mouseenter", function () {
+      
+
+      var binds = [];
+      function on(target, type, fn) { target.addEventListener(type, fn); binds.push([target, type, fn]); }
+      el.__zuFloatUnbind = function () {
+        if (quotaFloatDrag && head.releasePointerCapture) { try { head.releasePointerCapture(quotaFloatDrag.id); } catch (ePC) { } }
+        for (var bi = 0; bi < binds.length; bi++) { try { binds[bi][0].removeEventListener(binds[bi][1], binds[bi][2]); } catch (eRm) { } }
+        binds.length = 0;
+      };
+      on(el, "mouseenter", function () {
         if (typeof zuMuEnter === "function") zuMuEnter(el);   
-        zuChipHoverArm(el, function () { if (!quotaFloatDrag) showQuotaTip(el); });
+        zuChipHoverArm(el, function () { if (!quotaFloatDrag) onQuotaEnter.call(el); });   
       });
-      el.addEventListener("mouseleave", function () { zuChipHoverDisarm(el); if (typeof zuMuLeave === "function" && zuMuLeave(el)) return; if (quotaTipFor === el) hideQuotaTip(); });   
-      refresh.addEventListener("focus", function () { if (typeof zuMuEnter === "function") zuMuEnter(el); showQuotaTip(el); });   
-      refresh.addEventListener("blur", function () { if (typeof zuMuBlurKeepsTip === "function" && zuMuBlurKeepsTip(el)) return; if (quotaTipFor === el) hideQuotaTip(); });   
-      refresh.addEventListener("click", function () {
+      on(el, "mouseleave", function () { zuChipHoverDisarm(el); if (typeof zuMuLeave === "function" && zuMuLeave(el)) return; if (quotaTipFor === el) hideQuotaTip(); });   
+      on(el, "mouseleave", function () { el.__zuHoverSub = null; if (quotaTipFor !== el && el.contains && el.contains(quotaTipFor)) hideQuotaTip(); });   
+       
+      on(el, "mousemove", function (e) {
+        if (!(el.__zuQ && el.__zuQ.group)) return;
+        var sub = quotaSubOf(e, el);
+        if (sub === el.__zuHoverSub) return;
+        el.__zuHoverSub = sub;
+        zuChipHoverDisarm(el);
+        zuChipHoverArm(el, function () { onQuotaEnter.call(el); });
+      });
+      on(el, "click", function (e) {
+        var sub = quotaSubOf(e, el);
+        if (!sub) return;
+        e.preventDefault(); e.stopPropagation();
+        quotaActivate(sub, el);
+      });
+      on(refresh, "focus", function () { if (typeof zuMuEnter === "function") zuMuEnter(el); showQuotaTip(el); });   
+      on(refresh, "blur", function () { if ((typeof zuMuBlurKeepsTip === "function" && zuMuBlurKeepsTip(el)) || quotaTipHoldsFocus(el)) return; if (quotaTipFor === el || (el.contains && el.contains(quotaTipFor))) hideQuotaTip(); });   
+      on(refresh, "click", function () {
         var sourceId = el.__zuQ.sourceId;
+         
+        if (sourceId && lastQuotaAll && lastQuotaAll.sources) { quotaRefreshSend(sourceId, el.__zuQ); return; }
         pluginRequest("quota-refresh", sourceId ? { sourceId: sourceId, exact: true } : undefined);
       });
-      head.addEventListener("pointerdown", function (e) {
+      on(head, "pointerdown", function (e) {
         if (e.button !== 0 || e.target === refresh || quotaFloatDrag) return;
         e.preventDefault();
         var anchor = quotaFloatAnchorElement();
@@ -83829,7 +88379,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         if (quotaTipFor === el) hideQuotaTip();
         head.classList.add("dragging");
       });
-      head.addEventListener("pointermove", function (e) {
+      on(head, "pointermove", function (e) {
         var d = quotaFloatDrag;
         if (!d || d.id !== e.pointerId) return;
         var dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -83850,9 +88400,9 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         }
         trackDirty = true;
       }
-      head.addEventListener("pointerup", finishDrag);
-      head.addEventListener("pointercancel", finishDrag);
-      head.addEventListener("lostpointercapture", finishDrag);
+      on(head, "pointerup", finishDrag);
+      on(head, "pointercancel", finishDrag);
+      on(head, "lostpointercapture", finishDrag);
       document.body.appendChild(el);
       return el;
     }
@@ -83861,7 +88411,9 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         if (quotaFloatCache) restoreQuotaFloat();
         return;
       }
-      var fixed = state.quotaFloatSource;
+      
+
+      var fixed = "";   
       var provider = effectiveQuotaProvider();
       var team = !fixed && /^account:(bigmodel|zai)-team-coding-plan$/.exec(provider);
       var exactSourceId = fixed || (team ? team[1] + "-team" : "");
@@ -83874,10 +88426,12 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       var sourceId = exactSourceId || quotaSourceId;
       var mode = exactSourceId ? quotaModeForEntry(q) : quotaChipMode();
       if (!mode) {
+         
         var status = q && q.status === "disabled" ? L("额度源已停用", "Quota source disabled")
+          : (!q && team) ? L("团队套餐额度暂不支持", "Team plan quota not supported yet")
           : fixed && !q ? L("所选额度源暂不可用", "Selected source unavailable")
           : q && (q.busy || q.status === "idle") ? L("正在查询额度…", "Checking quota…") : L("暂无额度数据", "No quota data yet");
-        mode = { kind: "unavailable", aria: status };
+        mode = { kind: (!q && team) ? "team" : "unavailable", aria: status };
       }
       var el = quotaFloatCache;
       if (!el || !el.isConnected) {
@@ -83898,6 +88452,8 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       syncCtxLite(el, bar.classList.contains("zu-light"));
       el.setAttribute("data-zusage-qstyle", state.quotaFloatStyle);
       var markup = quotaFloatMarkup(mode);
+       
+      if (mode.kind === "value") markup = quotaFloatLegend() + markup;
       if (ui.contents.__zuSig !== markup) {
         ui.contents.__zuSig = markup;
         ui.contents.innerHTML = markup;
@@ -83915,6 +88471,10 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         sid: (lastView && lastView.session && lastView.session.sid) || instSid || pickedSid || "",
         remote: !!(lastView && lastView.remote) };
       if (quotaTipFor === el) showQuotaTip(el);
+    }
+     
+    function quotaFloatLegend() {
+      return '<div class="zu-qfloat-legend">' + L("各条为剩余比例", "Bars show remaining quota") + "</div>";
     }
 
     
@@ -84484,6 +89044,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
             var errPhrase = res && res.error ? String(res.error) : "";
             var reason = (errPhrase === "invalid provider" ? L("供应商身份无效，请重试", "Invalid provider identity") : "")
               || (res && res.kind === "team_auth" ? enhanceTeamAuthText(res) : "")
+              || (res && res.kind === "plan_auth" ? enhancePlanAuthText(res) : "")   
               || (res && res.kind && kindMap[res.kind]) || errPhrase || (res && res.kind) || "enhance failed";
             enhanceWarn(L("增强失败：", "Enhance failed: ") + reason);
             enhanceCtx = null; enhanceStep = "";
@@ -84727,6 +89288,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
             var errPhrase = res && res.error ? String(res.error) : "";
             var reason = (errPhrase === "invalid provider" ? L("供应商身份无效，请重试", "Invalid provider identity") : "")
               || (res && res.kind === "team_auth" ? enhanceTeamAuthText(res) : "")   
+              || (res && res.kind === "plan_auth" ? enhancePlanAuthText(res) : "")   
               || (res && res.kind && kindMap[res.kind]) || errPhrase || (res && res.kind) || "enhance failed";
             enhanceWarn(L("增强失败：", "Enhance failed: ") + reason);
             enhanceSetPhase("idle");
@@ -86036,7 +90598,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
             } catch (e) { reject(e); }
           });
         },
-        quota: function () { return lastQuota || null; },
+        quota: function () { return (typeof quotaCurrentEntry === "function" ? quotaCurrentEntry() : lastQuota) || null; },   
         confirm: function (title, desc, okText) {   
           return new Promise(function (resolve) {
             var settled = false, mo = null;
@@ -86945,8 +91507,18 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
     var csBox = null, csGroup = null, csDivider = null;
     var csRow = null, csMode = false, csFailAt = 0, csLastRoot = null, csRowOkAt = 0, csTryAt = 0;   
     var csSynth = null;   
-    var csDivEls = {}, csFoldAt = 0, csMergePrevL = null;   
+    var csDivEls = {}, csFoldAt = 0, csMergePrevL = null, csFoldPending = false;   
     var ZU_CS_MIN_W = 96;   
+    var ZU_CS_MORE_W = 48;   
+    var csStarved = false, csStarvedAt = 0;   
+    
+
+
+    var CS_STARVE_SETTLE_MS = 400;
+    
+
+    var csRoomMemo = null, csRoomSettle = 0, csRoomRounds = 0, csBoxOofKeep = null;
+    var CS_ROOM_SETTLE_FRAMES = 2, CS_ROOM_FP_TOL = 24;
     function csWanted() {   
       return state.theme === "pill" && (state.csLayout === "auto" || state.csLayout === "native") &&
         !(typeof mobileMode !== "undefined" && mobileMode);
@@ -87138,7 +91710,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         csLiftAt = nowT;
         var stg = null, all = document.querySelectorAll(".zu-mascot-stage");
         for (var si = 0; si < all.length; si++) {
-          if (getComputedStyle(all[si]).position !== "fixed") { stg = all[si]; break; }   
+          if (all[si].getAttribute("data-zusage-free") !== "1") { stg = all[si]; break; }   
         }
         if (!stg) return;
         var actor = stg.querySelector(".zu-mascot-actor");
@@ -87153,23 +91725,63 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       } catch (eLift) { }
     }
     if (typeof window !== "undefined" && window) window.__zuCsMascotTick = csMascotLift;   
-    function csFoldRow() {   
+    function csFoldRow(live) {   
       var now = Date.now();
       if (state.csPillMode === "full" || curDisplay !== "flex") return;
-      if (now - csFoldAt < 250) return;
-      csFoldAt = now;
-      var cells = Array.prototype.slice.call(main.querySelectorAll(":scope > .it"));
+      if (!live && now - csFoldAt < 250) { csFoldPending = true; trackOvPending = true; return; }   
+      if (!live) csFoldAt = now;   
+      csFoldPending = false;
       function vis(el) { return el.getAttribute("data-zu-folded") !== "1"; }
-      function ov() { return csRow.scrollWidth - csRow.clientWidth; }
-      var guard = 0;
+      
+
+
+
+
+
+      function squeezed() {
+        if (typeof quotaLeafNatural !== "function") return 0;
+        var sum = 0;
+        (function walk(el) {
+          var kids; try { kids = el.children; } catch (e) { return; }
+          for (var i = 0; i < kids.length; i++) {
+            var k = kids[i], cs = null, disp = "";
+            if (k.getAttribute("data-zu-folded") === "1" || k.getAttribute("data-zu-key") === "quota") continue;
+            try { cs = getComputedStyle(k); } catch (e2) { cs = null; }
+            disp = cs ? String(cs.display) : "";
+            if (disp === "none") continue;
+            var pos = cs ? String(cs.position) : "";
+            if (disp === "contents" || pos === "absolute" || pos === "fixed") { if (disp === "contents") walk(k); continue; }
+            var w = k.getBoundingClientRect().width;
+            if (w > 0) sum += quotaLeafNatural(k, cs, w) - w;
+          }
+        })(csRow);
+        return sum > 0 ? sum : 0;
+      }
+      function ov() { return csRow.scrollWidth - csRow.clientWidth + squeezed(); }
+      
+
+      if (typeof quotaRowFit === "function" && state.quotaBarOn) quotaRowFit(ov() > 1);
+      var cells = Array.prototype.slice.call(main.querySelectorAll(":scope > .it"));
+      var guard = 0, focusFolded = false;
+      var cntEl = moreButton.querySelector(".zu-more-count");
+      
+
+
+      function syncMoreNow() {
+        var k = cells.filter(function (c) { return !vis(c); }).length;
+        csMoreVisible("1");
+        if (cntEl && cntEl.textContent !== String(k)) cntEl.textContent = String(k);
+      }
+      if (ov() > 1) syncMoreNow();
       while (ov() > 1 && guard++ <= cells.length) {
         var cands = zuBarFoldOrder(cells.filter(vis).map(function (c) { return c.dataset.zuKey || "system"; }), state.barPriority);
         var foldedOne = false;
         for (var ci = 0; ci < cands.length; ci++) {
           var el = main.querySelector('.it[data-zu-key="' + cands[ci].key + '"]');
-          if (el && vis(el)) { el.setAttribute("data-zu-folded", "1"); foldedOne = true; break; }
+          if (el && vis(el)) { focusFolded = csHoldsFocus(el) || focusFolded; el.setAttribute("data-zu-folded", "1"); foldedOne = true; break; }   
         }
         if (!foldedOne) break;
+        syncMoreNow();
       }
       if (ov() <= 1) {
         
@@ -87184,7 +91796,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         }
       }
       var n = cells.filter(function (c) { return !vis(c); }).length;
-      if (moreButton.dataset.zuVisible !== (n ? "1" : "0")) moreButton.dataset.zuVisible = n ? "1" : "0";
+      csMoreVisible(n ? "1" : "0");
       var cnt = moreButton.querySelector(".zu-more-count");
       var wantCnt = n ? String(n) : "";
       if (cnt && cnt.textContent !== wantCnt) cnt.textContent = wantCnt;
@@ -87192,6 +91804,196 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       if (n && morePanel.classList.contains("open")) moreEntriesRefresh();
       if (!n) closeMore(false);
       csMergeApply();   
+      if (focusFolded) csFoldFocusMore();   
+    }
+    function csHoldsFocus(el) {   
+      try { var ae = document.activeElement; return !!ae && ae !== document.body && (ae === el || (typeof el.contains === "function" && el.contains(ae))); } catch (e) { return false; }
+    }
+    function csFoldFocusMore() {   
+      if (!moreButton || moreButton.getAttribute("data-zu-visible") !== "1" || !moreButton.isConnected) return;
+      moreButton.__zuEscGuardUntil = Date.now() + 400;
+      try { moreButton.focus(); } catch (e) { }
+    }
+    var csFocusDebtUntil = 0;
+    function csMoreVisible(v) {   
+      if (!moreButton) return;
+      var held = csHoldsFocus(moreButton);
+      if (moreButton.dataset.zuVisible !== v) moreButton.dataset.zuVisible = v;
+      if (held && v === "0") csFocusRestore(true);
+    }
+    function csFocusRestore(hadFocus, retry) {   
+      
+      if (hadFocus) csFocusDebtUntil = Date.now() + 800;
+      if (!csFocusDebtUntil) return;
+      var now = Date.now(), ae = null; try { ae = document.activeElement; } catch (e) { ae = null; }
+      if (!csBox || !csBox.isConnected || now > csFocusDebtUntil) { csFocusDebtUntil = 0; return; }   
+      if (ae && ae !== document.body && !csHoldsFocus(bar)) { csFocusDebtUntil = 0; return; }   
+      if (!ae || ae === document.body) {   
+        var cands = [], target = null, i;
+        try { cands.push(csBox.querySelector(".zu-qmore:not([disabled])"), moreButton, csBox.querySelector(".zu-gear:not([disabled])"), csBox.querySelector("button:not([disabled])")); } catch (e2) { cands = []; }
+        for (i = 0; i < cands.length && !target; i++) {
+          var c = cands[i];
+          if (!c || c.disabled || !c.isConnected) continue;
+          try { if (c.getBoundingClientRect().width > 0) target = c; } catch (e3) { }
+        }
+        if (target) { target.__zuEscGuardUntil = now + 400; try { target.focus(); } catch (e5) { } }   
+      }
+      if ((retry || 0) >= 50 || typeof requestAnimationFrame !== "function") { csFocusDebtUntil = 0; return; }   
+      try { requestAnimationFrame(function () { csFocusRestore(false, (retry || 0) + 1); }); } catch (e4) { csFocusDebtUntil = 0; }
+    }
+    
+
+
+
+
+    function csFoldToolbar(live) {   
+      var now = Date.now();
+      if (state.csPillMode === "full" || curDisplay !== "flex") return;
+      if (!csBox || csBox.getAttribute("data-zu-off") === "1") return;
+      if (!bar.isConnected || (typeof bar.getClientRects === "function" && bar.getClientRects().length === 0)) return;   
+      if (!live && now - csFoldAt < 250) { csFoldPending = true; trackOvPending = true; return; }
+      if (!live) csFoldAt = now;   
+      csFoldPending = false;
+      function vis(el) { return el.getAttribute("data-zu-folded") !== "1"; }
+      function ov() { return main.scrollWidth - main.clientWidth; }
+      var cells = Array.prototype.slice.call(main.querySelectorAll(":scope > .it"));
+      if (typeof quotaRowFit === "function" && state.quotaBarOn) quotaRowFit(ov() > 1);
+      var guard = 0, focusFolded = false;
+      var cntT = moreButton.querySelector(".zu-more-count");
+      function syncMoreT() {   
+        var k = cells.filter(function (c) { return !vis(c); }).length;
+        csMoreVisible("1");
+        if (cntT && cntT.textContent !== String(k)) cntT.textContent = String(k);
+      }
+      if (ov() > 1) syncMoreT();
+      while (ov() > 1 && guard++ <= cells.length) {
+        var cands = zuBarFoldOrder(cells.filter(vis).map(function (c) { return c.dataset.zuKey || "system"; }), state.barPriority);
+        var foldedOne = false;
+        for (var ci = 0; ci < cands.length; ci++) {
+          var el = main.querySelector('.it[data-zu-key="' + cands[ci].key + '"]');
+          if (el && vis(el)) { focusFolded = csHoldsFocus(el) || focusFolded; el.setAttribute("data-zu-folded", "1"); foldedOne = true; break; }
+        }
+        if (!foldedOne) break;
+        syncMoreT();
+      }
+      if (ov() <= 1) {
+        var backs = zuBarFoldOrder(cells.filter(function (c) { return !vis(c); }).map(function (c) { return c.dataset.zuKey || "system"; }), state.barPriority);
+        for (var bi = backs.length - 1; bi >= 0; bi--) {
+          var el2 = main.querySelector('.it[data-zu-key="' + backs[bi].key + '"]');
+          if (!el2 || vis(el2)) continue;
+          el2.setAttribute("data-zu-folded", "0");   
+          if (ov() > 1) { el2.setAttribute("data-zu-folded", "1"); break; }
+        }
+      }
+      var n = cells.filter(function (c) { return !vis(c); }).length;
+      csMoreVisible(n ? "1" : "0");
+      var cnt = moreButton.querySelector(".zu-more-count");
+      var wantCnt = n ? String(n) : "";
+      if (cnt && cnt.textContent !== wantCnt) cnt.textContent = wantCnt;
+      if (n) moreButton.setAttribute("aria-label", L("查看更多状态，已折叠 ", "More status items (") + n + (state.lang === "en" ? ")" : ""));
+      if (n && morePanel.classList.contains("open")) moreEntriesRefresh();
+      if (!n) closeMore(false);
+      if (focusFolded) csFoldFocusMore();
+    }
+    
+
+
+
+
+
+    function csToolbarRoom(trailing, root) {   
+      var p = csToolbarRoomParts(trailing, root);
+      return p ? p.room : -1;
+    }
+    
+
+
+    function csBoxOutOfFlow(on) {
+      if (!csBox) return;
+      var st = csBox.style, k;
+      if (on) {
+        if (csBoxOofKeep) return;
+        csBoxOofKeep = [st.position, st.left, st.top, st.opacity, st.pointerEvents];
+        if (st.position !== "absolute") st.position = "absolute";
+        if (st.left !== "0px") st.left = "0px";
+        if (st.top !== "0px") st.top = "0px";
+        if (st.opacity !== "0") st.opacity = "0";
+        if (st.pointerEvents !== "none") st.pointerEvents = "none";
+      } else if (csBoxOofKeep) {
+        k = csBoxOofKeep; csBoxOofKeep = null;
+        if (st.position !== k[0]) st.position = k[0];
+        if (st.left !== k[1]) st.left = k[1];
+        if (st.top !== k[2]) st.top = k[2];
+        if (st.opacity !== k[3]) st.opacity = k[3];
+        if (st.pointerEvents !== k[4]) st.pointerEvents = k[4];
+      }
+    }
+    
+
+    function csToolbarRoomParts(trailing, root) {
+      if (!trailing || !root) return null;
+      try {
+        var leadContent = zuCsPick(root, "[data-composer-leading-content]");
+        
+
+        var boxW = csBox.offsetWidth || 0, trailW = trailing ? trailing.getBoundingClientRect().width : 0, others = -1;
+        try {
+          if (trailing && trailing.children && trailing.children.length > 1) {
+            var sum = 0, cnt = 0, tcs0 = getComputedStyle(trailing), tGap = parseFloat(tcs0.columnGap) || 0, ti, tk, tcs, tw;
+            for (ti = 0; ti < trailing.children.length; ti++) {
+              tk = trailing.children[ti];
+              if (tk === csBox) continue;
+              tcs = getComputedStyle(tk);
+              if (tcs.display === "none" || tcs.position === "absolute" || tcs.position === "fixed") continue;
+              tw = tk.getBoundingClientRect().width;
+              if (tw > 0) { sum += tw + (parseFloat(tcs.marginLeft) || 0) + (parseFloat(tcs.marginRight) || 0); cnt++; }
+            }
+            if (cnt > 0) others = sum + tGap * cnt + (parseFloat(tcs0.paddingLeft) || 0) + (parseFloat(tcs0.paddingRight) || 0) + (parseFloat(tcs0.borderLeftWidth) || 0) + (parseFloat(tcs0.borderRightWidth) || 0);
+          }
+        } catch (e2) { others = -1; }
+        if (csBoxOofKeep) boxW = 0;   
+        var leadW = leadContent ? leadContent.getBoundingClientRect().width : 0;
+        return {
+          room: zuCsRoom({
+            rootW: root.clientWidth || 0,
+            leadContentW: leadW,
+            trailW: others >= 0 ? others : trailW,
+            boxW: others >= 0 ? 0 : boxW,
+            gap: (parseFloat(getComputedStyle(root).columnGap) || 12),
+            safe: 8
+          }),
+          fp: leadW + (others >= 0 ? others : 0),
+          rootW: root.clientWidth || 0
+        };
+      } catch (e) { return null; }
+    }
+    
+
+
+
+
+
+    function csRoomProbe() {
+      var root = csRow && csRow.parentElement ? csRow.parentElement : null;
+      if (!root || !csBox) return null;
+      if (csRoomSettle > 0) {
+        csRoomSettle--;
+        if (csRoomSettle > 0) { trackDirty = true; return null; }
+        var ps = csToolbarRoomParts(csRow, root);
+        csBoxOutOfFlow(false);
+        if (!ps || !(ps.rootW > 0)) { csRoomMemo = null; return null; }
+        csRoomMemo = ps; csRoomRounds = 0;
+        return ps.room;
+      }
+      var p = csToolbarRoomParts(csRow, root);
+      if (!p || !(p.rootW > 0)) return null;
+      if (csRoomMemo && p.fp >= csRoomMemo.fp - CS_ROOM_FP_TOL) { csRoomMemo = p; csRoomRounds = 0; return p.room; }
+      if (csRoomRounds >= 3) { csRoomMemo = p; return p.room; }
+      csRoomRounds++;
+      csRoomSettle = CS_ROOM_SETTLE_FRAMES;
+      csBoxOutOfFlow(true);
+      trackDirty = true;
+      return null;
     }
     function csSyncWidth() {   
       if (!csMode || !csBox || !csBox.isConnected || curDisplay !== "flex") { csSyncDivider(); return; }
@@ -87199,7 +92001,13 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         
 
         if (csBox.getAttribute("data-zu-off") === "1") csBox.removeAttribute("data-zu-off");
+        if (csBox.getAttribute("data-zu-min")) csBox.removeAttribute("data-zu-min");   
         if (csBox.style.maxWidth) csBox.style.maxWidth = "";
+        if (csStarved && state.csLayout === "native" && Date.now() - csStarvedAt >= CS_STARVE_SETTLE_MS) {   
+          var back = -1;
+          try { var ta = cardCache ? zuCsFindAnchor(cardCache) : null; back = ta && ta.trailing ? csToolbarRoom(ta.trailing, ta.trailing.parentElement) : -1; } catch (eBack) { back = -1; }
+          if (back >= ZU_CS_MIN_W) { var keepFocusBack = csHoldsFocus(csBox); csStarved = false; csTryAt = 0; csMount(); if (typeof quotaBarSync === "function") quotaBarSync(); csFocusRestore(keepFocusBack); return; }   
+        }
         csApplyRowLayout();
         csFoldRow();
         csSyncDivider();   
@@ -87207,30 +92015,71 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       }
       var root = csRow && csRow.parentElement ? csRow.parentElement : null;   
       if (!root) { csSyncDivider(); return; }
-      var room = 0;
-      try {
-        var leadContent = zuCsPick(root, "[data-composer-leading-content]");
-        
-
-        var trailing = csRow;
-        room = zuCsRoom({
-          rootW: root.clientWidth || 0,
-          leadContentW: leadContent ? leadContent.getBoundingClientRect().width : 0,
-          trailW: trailing ? trailing.getBoundingClientRect().width : 0,
-          boxW: csBox.offsetWidth || 0,
-          gap: (parseFloat(getComputedStyle(root).columnGap) || 12),
-          safe: 8
-        });
-      } catch (e) { }
+      var room = csRoomProbe();
+      if (room === null) { csSyncDivider(); return; }   
+      var before = csBox.style.maxWidth + "|" + (csBox.getAttribute("data-zu-off") || "") + (csBox.getAttribute("data-zu-min") || "");
       if (room >= ZU_CS_MIN_W) {
         var cap = room + "px";
         if (csBox.style.maxWidth !== cap) csBox.style.maxWidth = cap;   
         if (csBox.getAttribute("data-zu-off") === "1") csBox.removeAttribute("data-zu-off");
+        if (csBox.getAttribute("data-zu-min")) csBox.removeAttribute("data-zu-min");
+      } else if (room >= ZU_CS_MORE_W) {
+        
+
+        var capM = room + "px";
+        if (csBox.style.maxWidth !== capM) csBox.style.maxWidth = capM;
+        if (csBox.getAttribute("data-zu-off") === "1") csBox.removeAttribute("data-zu-off");
+        if (csBox.getAttribute("data-zu-min") !== "1") csBox.setAttribute("data-zu-min", "1");
+      } else if (!csStarved) {
+        
+
+
+        var keepFocus = csHoldsFocus(csBox);   
+        csStarved = true; csStarvedAt = Date.now(); csTryAt = 0;
+        csSyncDivider();
+        csMount();
+        if (typeof quotaBarSync === "function") quotaBarSync();
+        csFocusRestore(keepFocus);
+        return;
       } else if (csBox.getAttribute("data-zu-off") !== "1") {
         csBox.style.maxWidth = "";
         csBox.setAttribute("data-zu-off", "1");   
       }
       csSyncDivider();
+      
+
+      csFoldToolbar();
+      if (before !== csBox.style.maxWidth + "|" + (csBox.getAttribute("data-zu-off") || "") + (csBox.getAttribute("data-zu-min") || "")) {
+        if (typeof quotaBarSync === "function") quotaBarSync();
+      }
+    }
+    
+
+
+
+
+
+
+    function csSyncWidthLive() {
+      if (!csMode || !csBox || !csBox.isConnected || curDisplay !== "flex") return;
+      if (csBox.getAttribute("data-zu-kind") === "row") {
+        if (!csRow || csBox.getAttribute("data-zu-off") === "1") return;
+        var ovf = false;
+        try { ovf = csRow.scrollWidth - csRow.clientWidth > 1; } catch (e) { }
+        if (typeof quotaRowFit === "function" && state.quotaBarOn) quotaRowFit(ovf);
+        csFoldRow(true);
+        return;
+      }
+      if (!csRow || !csRow.parentElement || csBox.getAttribute("data-zu-off") === "1" || csStarved) return;
+      var room = csRoomProbe();
+      if (room === null) return;   
+      if (!(room >= ZU_CS_MORE_W)) return;   
+      var cap = room + "px", wasMin = csBox.getAttribute("data-zu-min") === "1", min = room < ZU_CS_MIN_W;
+      if (csBox.style.maxWidth !== cap) csBox.style.maxWidth = cap;
+      if (min !== wasMin) { if (min) csBox.setAttribute("data-zu-min", "1"); else csBox.removeAttribute("data-zu-min"); }
+      csSyncDivider();
+      if (typeof quotaBarSync === "function") quotaBarSync();   
+      csFoldToolbar(true);
     }
     
 
@@ -87258,12 +92107,16 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
     }
     function csDetach() {   
       csMode = false; csRow = null;
+      csFoldPending = false;   
+      csStarved = false; csStarvedAt = 0;   
+      if (typeof csBoxOutOfFlow === "function") csBoxOutOfFlow(false);   
+      csRoomMemo = null; csRoomSettle = 0; csRoomRounds = 0; csBoxOofKeep = null;
       csTryAt = 0;   
       if (csRowMo) { try { csRowMo.disconnect(); } catch (eMoD) { } csRowMo = null; }   
       try {   
         var stgAll = document.querySelectorAll(".zu-mascot-stage");
         for (var si2 = 0; si2 < stgAll.length; si2++) {
-          if (getComputedStyle(stgAll[si2]).position !== "fixed") { if (stgAll[si2].style.marginBottom) stgAll[si2].style.marginBottom = ""; break; }
+          if (stgAll[si2].getAttribute("data-zusage-free") !== "1") { if (stgAll[si2].style.marginBottom) stgAll[si2].style.marginBottom = ""; break; }   
         }
       } catch (eStg) { }
       if (csBox) { try { csBox.remove(); } catch (e) { } }
@@ -87304,6 +92157,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
       var kind = state.csLayout === "native" ? "toolbar" : "row";
+      if (csStarved) kind = "row";   
       var a;
       if (kind === "row") {
         var csRoot = null;
@@ -87344,6 +92198,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         bar.style.position = ""; bar.style.zIndex = ""; bar.style.left = ""; bar.style.top = "";
         bar.style.minWidth = ""; bar.style.maxWidth = ""; bar.style.visibility = "";
         csRow = a.parent; csMode = true; lastPos = [-1, -1];
+        csRoomMemo = null;   
         csRowOkAt = Date.now();   
         if (kind === "row") csRowMoArm();
         else if (csRowMo) { try { csRowMo.disconnect(); } catch (eMoK) { } csRowMo = null; }   
@@ -88287,7 +93142,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
       if (state.theme !== "default" || shrink !== 2) {
-        if (moreButton.dataset.zuVisible !== "0") moreButton.dataset.zuVisible = "0";
+        csMoreVisible("0");
         if (foldDirty || foldedKeys || speedMinOn) {
           main.querySelectorAll("[data-zu-folded]").forEach(function (el) { el.removeAttribute("data-zu-folded"); });
           main.querySelectorAll("[data-zu-endlead]").forEach(function (el) { el.removeAttribute("data-zu-endlead"); });
@@ -88324,7 +93179,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       rows.forEach(function (el) { if (el.dataset.zuSpeedMin === "1") delete el.dataset.zuSpeedMin; });   
       speedMinOn = false;
       separators.forEach(function (el) { el.dataset.zuFolded = "0"; });
-      moreButton.dataset.zuVisible = "0";
+      csMoreVisible("0");
       function syncSeparators() {
         separators.forEach(function (el) { el.dataset.zuFolded = "1"; });
         var previous = null;
@@ -88344,7 +93199,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
         .map(function (c) { return { el: rows[c.i] }; });
       var fi = 0;
       if (zuBarContentWidth() > main.clientWidth + 1) {
-        moreButton.dataset.zuVisible = "1";
+        csMoreVisible("1");
         for (; fi < candidates.length && zuBarContentWidth() > main.clientWidth + 1; fi++) {
           
 
@@ -88371,7 +93226,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       speedMinOn = rows.some(function (el) { return el.dataset.zuSpeedMin === "1"; });
       syncSeparators();
       var hidden = rows.filter(function (el) { return el.dataset.zuFolded === "1"; });
-      moreButton.dataset.zuVisible = hidden.length ? "1" : "0";
+      csMoreVisible(hidden.length ? "1" : "0");
       moreButton.querySelector(".zu-more-count").textContent = hidden.length ? String(hidden.length) : "";
       moreButton.setAttribute("aria-label", L("查看更多状态，已折叠 ", "More status items (") + hidden.length + (state.lang === "en" ? ")" : ""));
       
@@ -88609,6 +93464,11 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
       if (!option) return;
       e.stopPropagation();
       var key = option.dataset.zuKey;
+      if (key === "quota") {   
+        closeMore(false);
+        if (typeof quotaBarOpen === "function") quotaBarOpen();
+        return;
+      }
       if (key === "sub") {
         if (subPopOpen() && subPopEntry === moreButton && subPopMode === "pinned") {
           closeMore(true);   
@@ -88835,6 +93695,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
           var left = Math.round(ar.left);
+          var capChanged = false;
            
           var pillGap = state.theme === "pill" ? 8 : 4;
           var bottomGap = state.theme === "pill" ? 8 : 2;
@@ -88844,20 +93705,25 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
             var available = Math.max(0, Math.min(ar.width, innerWidth - 16));
             var maxW = Math.round(available) + "px";
             if (bar.style.minWidth) bar.style.minWidth = "";
-            if (bar.style.maxWidth !== maxW) bar.style.maxWidth = maxW;
+            if (bar.style.maxWidth !== maxW) { bar.style.maxWidth = maxW; capChanged = true; }
             var width = bar.getBoundingClientRect().width;
             left = Math.max(8, Math.min(Math.round(ar.left + (ar.width - width) / 2), Math.round(innerWidth - width - 8)));
             zuPillSpeedTierSync(width, available);
           } else {
              
             var minW = Math.max(60, Math.round(ar.width));
-            if (bar.style.minWidth !== minW + "px") bar.style.minWidth = minW + "px";
-            if (bar.style.maxWidth !== minW + "px") bar.style.maxWidth = minW + "px";
+            if (bar.style.minWidth !== minW + "px") { bar.style.minWidth = minW + "px"; capChanged = true; }
+            if (bar.style.maxWidth !== minW + "px") { bar.style.maxWidth = minW + "px"; capChanged = true; }
           }
           if (left !== lastPos[0] || top !== lastPos[1]) {
             bar.style.left = left + "px"; bar.style.top = top + "px";
             lastPos = [left, top];
           }
+          
+
+
+
+          if (capChanged && state.quotaBarOn && state.quotaEnabled && typeof quotaBarSync === "function") quotaBarSync();
           
 
 
@@ -88867,6 +93733,8 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
 
 
 
+         
+        if (csMode && trackNow >= trackOvAt && trackNow - trackOvAt < TRACK_OV_MS) csSyncWidthLive();
         if (!(cardMode || csMode) || trackNow < trackOvAt || trackNow - trackOvAt >= TRACK_OV_MS) {
           trackOvPending = false;
           trackOverflowPass(trackNow);
@@ -89079,8 +93947,10 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
        
       if (csRowMo) { try { csRowMo.disconnect(); } catch (eMoD) { } csRowMo = null; }
       if (csBox) { try { csBox.remove(); } catch (e) { } }
+      if (typeof csBoxOutOfFlow === "function") csBoxOutOfFlow(false);   
       csSynthRemove();   
       csBox = csGroup = csDivider = null; csMode = false; csRow = null;
+      csRoomMemo = null; csRoomSettle = 0; csRoomRounds = 0; csBoxOofKeep = null;
       try { if (typeof window !== "undefined" && window && window.__zuCsMascotTick === csMascotLift) window.__zuCsMascotTick = null; } catch (eHook) { }   
       if (typeof sysmonWantRecalc === "function") sysmonWantRecalc();   
       
@@ -89112,6 +93982,7 @@ if (!mobileMode && typeof zuAhSettingsEntrypoints !== "undefined") zuAhSettingsE
     var api = {
       pid: pid, slot: slot, dispose: dispose,
       csRelayout: function () { foldDirty = true; if (csMode) csSyncWidth(); csNativeHideApply(); },   
+      csFoldPending: function () { return csFoldPending; },   
       ownsComposer: function (el) { return !inactive() && composer === el; },
       openMascotSettings: function (host) {
         if (inactive() || !host || typeof zuMascotHostOf !== "function" || zuMascotHostOf(wantedEl || composer) !== host) return false;

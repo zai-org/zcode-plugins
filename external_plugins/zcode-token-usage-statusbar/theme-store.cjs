@@ -68,6 +68,55 @@ function createThemeStore({ root, contract, python = (process.platform === "win3
   if (!r.ok) r.revision = null;
   return r;
  }
+ 
+
+
+
+
+
+ function settingsPass(doc, schemas) {
+  let changed = false;
+  const failed = [], incompatible = [], settings = Object.assign({}, doc.settings);
+  for (const key of Object.keys(settings)) {
+   const schema = schemas[key];
+   if (!objArg(schema)) continue;
+   const r = contract.migrateSettings(schema, settings[key]);
+   if (!r.ok) { failed.push(key); continue; }
+   if (r.changed) { settings[key] = r.value; changed = true; }
+   else if (r.incompatible) incompatible.push(key);
+  }
+  return { changed, failed, incompatible, settings };
+ }
+ function get(schemas) {
+  const r = read();
+  if (r.corrupt !== undefined) { try { backup(r); } catch (e) {   } delete r.corrupt; }
+  if (!r.ok) { r.revision = null; return r; }
+  if (!objArg(schemas)) return r;
+  const pass = settingsPass(r.doc, schemas);
+  if (pass.failed.length) return err("corrupt_config");
+  if (pass.incompatible.length) r.incompatible = pass.incompatible;
+  if (!pass.changed) return r;
+  const next = Object.assign({}, r.doc, { settings: pass.settings });
+  if (next.revision >= MAXR) return err("invalid_config");
+  next.revision++;    
+  return contract.validate(next) ? { ok: true, doc: next, migrated: true } : err("corrupt_config");
+ }
+ 
+
+ function migrate(schemas) {
+  if (!objArg(schemas)) return Promise.resolve({ ok: true, changed: false });
+  return transaction("config", b => {
+   const cur = b === null ? { ok: true, doc: contract.defaults() } : parseDocument(b);
+   if (!cur.ok) return { ok: false, error: cur.error || "corrupt_config" };    
+   const pass = settingsPass(cur.doc, schemas);
+   if (pass.failed.length) return { ok: false, error: "corrupt_config" };
+   if (!pass.changed) return { ok: true, changed: false, doc: cur.doc };
+   const next = Object.assign({}, cur.doc, { settings: pass.settings });
+   if (next.revision >= MAXR) return { ok: false, error: "invalid_config" };
+   next.revision++;
+   return contract.validate(next) ? { ok: true, changed: true, doc: next } : { ok: false, error: "corrupt_config" };
+  });
+ }
  function roundTrip(request, vfn) {
   if (!vfn(request)) return null;
   try { request = parseThemeJson(JSON.stringify(request)); } catch (e) { return null; }
@@ -106,6 +155,17 @@ function createThemeStore({ root, contract, python = (process.platform === "win3
    cand.revision++;
    return okDoc(cand);
   }), request);
+ }
+ 
+
+ function prunePrevious(request) {
+ return configTx(q => contract.validatePrune(q), guarded((doc, request) => {
+ const cand = contract.prunePreviousDoc(doc, request.themeId);
+ if (!cand) return { ok: true, changed: false, doc };
+ if (cand.revision >= MAXR) return bad("invalid_config");
+ cand.revision++;
+ return okDoc(cand);
+ }), request);
  }
  function reset(request) {
   if (!request || typeof request !== "object" || Array.isArray(request) || Object.keys(request).length !== 1 || request.confirmed !== true) return err("invalid_request");
@@ -204,6 +264,6 @@ function createThemeStore({ root, contract, python = (process.platform === "win3
   const { day, today, total, generation } = result.doc;
   return { ok: true, changed: result.changed, day, today, total, generation: generation || 0 };
  }
- return { get, apply, commit, rollback, reset, stats };
+ return { get, migrate, apply, commit, rollback, prunePrevious, reset, stats };
 }
 module.exports = { createThemeStore };
