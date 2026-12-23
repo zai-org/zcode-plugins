@@ -2811,8 +2811,8 @@ class Hyper3DManifestTest(unittest.TestCase):
         self.assertIs(entry["requiresPaidPlan"], True)
         self.assertEqual(entry["displayName"], "Hyper3D")
         self.assertEqual(entry["displayName_i18n"], {"en": "Hyper3D", "zh-CN": "Hyper3D"})
-        self.assertEqual(entry["icon"], "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-3d/icon.png")
-        self.assertTrue((ROOT / "assets" / "hyper3d-3d" / "icon.png").is_file())
+        self.assertEqual(entry["icon"], "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-rodin/icon.png")
+        self.assertTrue((ROOT / "assets" / "hyper3d-rodin" / "icon.png").is_file())
         # Same entry shape as the other official ToolHub plugins (video-generation), plus example prompts.
         self.assertEqual(
             set(entry),

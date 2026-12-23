@@ -1514,7 +1514,7 @@
     {
       "name": "hyper3d-3d",
       "source": "./plugins/hyper3d-3d",
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-3d/icon.png",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-rodin/icon.png",
       "requiresPaidPlan": true,
       "displayName": "Hyper3D",
       "displayName_i18n": {
