@@ -1,0 +1,55 @@
+{
+  "name": "fenxiang-saving-assistant",
+  "version": "1.1.6",
+  "description": "Fenxiang shopping saving assistant: multi-platform price comparison across Taobao/Tmall, JD and Vipshop, historical prices, coupons, best-buy advice, budget-based recommendations, and A2A agent access (read-only).",
+  "description_i18n": {
+    "en": "Multi-platform price comparison, historical lows, coupons and buying advice for Taobao/Tmall, JD and Vipshop. Read-only.",
+    "zh-CN": "淘宝、天猫、京东、唯品会购物比价、历史最低价、优惠券与省钱买法查询，按预算挑好物并支持多款对比；只读查询，不下单。"
+  },
+  "author": {
+    "name": "粉象生活",
+    "email": "kt@fenxianglife.com",
+    "url": "https://ai.fenxianglife.com"
+  },
+  "homepage": "https://ai.fenxianglife.com",
+  "repository": "https://github.com/KT2024/kimi-plugin-fenxiang-saving-assistant",
+  "license": "MIT",
+  "keywords": [
+    "shopping",
+    "price-comparison",
+    "history-price",
+    "mcp",
+    "a2a",
+    "fenxiang"
+  ],
+  "category": "productivity",
+  "skills": "skills",
+  "mcpServers": {
+    "fenxiang-saving-assistant": {
+      "type": "http",
+      "url": "https://api.fenxianglife.com/njia/mcp"
+    },
+    "fenxiang-a2a": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/skills/fenxiang-saving-assistant/scripts/fenxiang_a2a.py",
+        "mcp"
+      ],
+      "env": {
+        "FENXIANG_A2A_API_KEY": "${user_config.a2a_api_key}"
+      },
+      "timeoutMs": 150000
+    }
+  },
+  "userConfig": {
+    "a2a_api_key": {
+      "type": "string",
+      "default": "",
+      "title": "A2A API Key（可选）",
+      "description": "可选。用于 A2A 智能体（fenxiang-a2a MCP），在 https://ai.fenxianglife.com 申请。留空不影响免 Key 的粉象购物省钱 MCP 比价工具，仅 A2A 工具会提示先配置 Key。",
+      "required": false,
+      "sensitive": true
+    }
+  }
+}
