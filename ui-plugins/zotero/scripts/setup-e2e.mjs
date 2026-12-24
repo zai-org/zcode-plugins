@@ -85,6 +85,29 @@ try {
   await inline.frame.locator(".inline-card").getByRole("button", { name: "Open Zotero" }).waitFor();
   await shot(outer, "04-closed");
   await shot(inline.outer, "05-inline-closed");
+  step("inline launch failure is visible and a retry clears it");
+  const launch = inline.frame.getByRole("button", { name: "Open Zotero" });
+  const failure = "Could not start Zotero: permission denied";
+  const rejectLaunch = (route) => {
+    const { method, args } = route.request().postDataJSON();
+    if (method !== "callTool" || args.name !== "panel_launch_zotero") return route.continue();
+    return route.fulfill({ json: { isError: true, content: [{ type: "text", text: failure }] } });
+  };
+  await inline.outer.route("**/rpc", rejectLaunch);
+  await launch.click();
+  const alert = inline.frame.getByRole("alert");
+  await alert.waitFor({ timeout: 5000 });
+  assert.equal(await alert.innerText(), failure);
+  assert.equal(await launch.isEnabled(), true);
+  await shot(inline.outer, "05a-inline-launch-error");
+  await inline.outer.unroute("**/rpc", rejectLaunch);
+  await launch.click();
+  await inline.frame.getByRole("button", { name: "Opening…" }).waitFor();
+  await inline.outer.waitForFunction(() => window.__calls.length >= 2);
+  assert.deepEqual(await inline.outer.evaluate(() => window.__calls), ["panel_launch_zotero", "panel_launch_zotero"]);
+  assert.equal(await alert.count(), 0);
+  await shot(inline.outer, "05b-inline-launch-retry");
+
   await frame.getByRole("button", { name: "Open Zotero" }).click();
   await frame.getByRole("button", { name: "Opening…" }).waitFor();
   await outer.waitForFunction(() => window.__calls.length > 0);
