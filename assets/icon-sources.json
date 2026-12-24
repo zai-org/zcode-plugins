@@ -2640,5 +2640,13 @@
     "mimeType": "image/png",
     "sha256": "dd98c1babed733a14d6262d7dc44d99dacd2ccb687db7d28f634b0c15ad3342e",
     "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
+  },
+  {
+    "name": "kling-ai",
+    "icon": "kling-ai/icon.png",
+    "source": "https://raw.githubusercontent.com/klingai-tech/claude-plugin-cn/main/.claude-plugin/icon.png",
+    "homepage": "https://kling.ai",
+    "mimeType": "image/png",
+    "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
   }
 ]
