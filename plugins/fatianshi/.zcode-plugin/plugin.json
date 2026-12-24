@@ -5,7 +5,7 @@
     "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
     "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

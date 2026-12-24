@@ -91,6 +91,7 @@ class FinancePluginsTest(unittest.TestCase):
                 for key, route in expected.items():
                     self.assertEqual(servers[key], {
                         "type": "http", "url": URL_PREFIX + route, "auth": ZCODE_AUTH,
+                        "isolation": "global",
                     })
 
     def test_domain_dependencies_and_local_source_boundary(self) -> None:

@@ -2,6 +2,7 @@
   "mcpServers": {
     "patent-dispute": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-dispute",
       "auth": {
         "type": "zcode_official",
@@ -10,6 +11,7 @@
     },
     "patent-value": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-value",
       "auth": {
         "type": "zcode_official",
@@ -18,6 +20,7 @@
     },
     "patent-analysis": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-analysis",
       "auth": {
         "type": "zcode_official",
@@ -26,6 +29,7 @@
     },
     "patent-mining": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-mining",
       "auth": {
         "type": "zcode_official",
@@ -34,6 +38,7 @@
     },
     "patent-briefing": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-briefing",
       "auth": {
         "type": "zcode_official",
@@ -42,6 +47,7 @@
     },
     "patent-landscape": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-landscape",
       "auth": {
         "type": "zcode_official",
@@ -50,6 +56,7 @@
     },
     "patent-visual": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patent-visual",
       "auth": {
         "type": "zcode_official",
@@ -58,6 +65,7 @@
     },
     "intangible-assets": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/intangible-assets",
       "auth": {
         "type": "zcode_official",
@@ -66,6 +74,7 @@
     },
     "document-processing": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/document-processing",
       "auth": {
         "type": "zcode_official",
@@ -74,6 +83,7 @@
     },
     "patsnap-analytics": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patsnap-analytics",
       "auth": {
         "type": "zcode_official",
@@ -82,6 +92,7 @@
     },
     "patsnap-web-search": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patsnap-web-search",
       "auth": {
         "type": "zcode_official",
@@ -90,6 +101,7 @@
     },
     "patsnap-workspace": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/patsnap-workspace",
       "auth": {
         "type": "zcode_official",
@@ -98,6 +110,7 @@
     },
     "landscape-projects": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/landscape-projects",
       "auth": {
         "type": "zcode_official",
@@ -106,6 +119,7 @@
     },
     "s-telecom-mcp-tools": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/zhihuiya_mcp/s-telecom-mcp-tools",
       "auth": {
         "type": "zcode_official",

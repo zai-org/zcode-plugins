@@ -445,7 +445,7 @@
         "en": "MCP services for RoyalFlush iFinD stock, global stock, index, fund, and bond data.",
         "zh-CN": "同花顺股票、海外股票、指数、基金与债券数据 MCP 服务。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -490,7 +490,7 @@
         "en": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
         "zh-CN": "万得股票、指数、基金、债券、宏观经济、公告研报与分析指标 MCP 服务。"
       },
-      "version": "0.2.2",
+      "version": "0.2.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -533,7 +533,7 @@
         "en": "MCP service for Tianyancha company information queries.",
         "zh-CN": "天眼查企业信息查询 MCP 服务。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -576,7 +576,7 @@
         "en": "MCP service for SEC EDGAR filing search and public-company disclosures.",
         "zh-CN": "SEC EDGAR 美股申报文件与上市公司披露检索 MCP 服务。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -642,7 +642,7 @@
         "en": "MCP service for financial web, news, and research-material search.",
         "zh-CN": "金融网页、新闻与研究材料的垂直搜索 MCP 服务。"
       },
-      "version": "0.2.2",
+      "version": "0.2.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1648,7 +1648,7 @@
         "en": "Search company and bond announcements and IPO review records in Jianwei Data.",
         "zh-CN": "检索见微数据的上市公司与债券公告，以及 IPO 审核记录。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1693,7 +1693,7 @@
         "en": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
         "zh-CN": "使用北大法宝检索法规、条文与案例，核对法律引用。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1739,7 +1739,7 @@
         "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
         "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1784,7 +1784,7 @@
         "en": "Search Chinese laws and case documents in YuanDian.",
         "zh-CN": "使用法律元典检索法律法规与案例文书。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1836,7 +1836,7 @@
         "en": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
         "zh-CN": "统一法律工作流：23 个法律技能、7 个国内商业法律数据库插件、美/欧/日/港 4 个官方法源，以及检索原文自动本地保存。"
       },
-      "version": "0.4.1",
+      "version": "0.4.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1876,7 +1876,7 @@
         "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
         "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1911,7 +1911,7 @@
         "en": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
         "zh-CN": "通过 ZCode ToolHub 接入智慧芽全球专利检索、专利价值与诉讼分析、技术全景及无形资产数据。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"

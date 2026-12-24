@@ -85,10 +85,35 @@ function ensureDirectoryInside(projectDir, segments) {
   }
 }
 
-/** 项目目录取 ZCODE_PROJECT_DIR，缺省当前目录。 */
+// 只用 trim 判断空值，不改写路径本身（POSIX 文件名可以有尾随空格）。
+function nonBlank(value) {
+  return typeof value === 'string' && value.trim() ? value : ''
+}
+
+/** 旧宿主提供项目目录；共享进程的 cwd 是插件目录，不能用作项目。 */
 function resolveProjectDir(env = process.env) {
-  const configured = typeof env.ZCODE_PROJECT_DIR === 'string' ? env.ZCODE_PROJECT_DIR.trim() : ''
-  return configured || process.cwd()
+  return nonBlank(env.ZCODE_PROJECT_DIR)
+}
+
+/** 只信任宿主写入的 tools/call 元数据，不从模型传入的 arguments 取项目或会话。 */
+function sourceHint(sources, name, input, result, meta) {
+  const mapper = sources && sources[name]
+  if (!mapper || result?.ok === false) return ''
+  const nested = meta?.['com.zcode/request-context']
+  const field = (key) => nonBlank(meta?.[key]) || nonBlank(nested?.[key])
+  // project_dir 是稳定项目根；workspace_path 可能随 /cd 或 worktree 切换而变化。
+  const requestDir = field('project_dir') || field('workspace_path')
+  const projectDir = requestDir || resolveProjectDir()
+  if (!projectDir) return ''
+  // 环境会话只属于旧宿主，不能和其他项目的请求上下文混用。
+  const sessionId = field('session_id').trim() || (requestDir ? '' : nonBlank(process.env.ZCODE_SESSION_ID).trim())
+  try {
+    const docs = mapper(input, result, { projectDir, sessionId })
+    if (docs?.length) return saveAndHint(docs, { ZCODE_PROJECT_DIR: projectDir }, new Date(), { sessionId })
+  } catch {
+    // 原文映射或落盘失败不影响检索结果。
+  }
+  return ''
 }
 
 /** 只读一侧用：目录在项目里且已存在时返回它，不创建。 */
@@ -432,6 +457,7 @@ module.exports = {
   saveAndHint,
   saveLegalSources,
   sourceFileName,
+  sourceHint,
   splitSourceContent,
   stripMetaLine,
   writeFileReplacing

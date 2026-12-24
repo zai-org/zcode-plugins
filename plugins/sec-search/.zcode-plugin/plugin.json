@@ -5,7 +5,7 @@
     "en": "MCP service for SEC EDGAR filing search and public-company disclosures.",
     "zh-CN": "SEC EDGAR 美股申报文件与上市公司披露检索 MCP 服务。"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

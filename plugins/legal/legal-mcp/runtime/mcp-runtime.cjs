@@ -4,13 +4,13 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const readline = require('node:readline')
-const { saveAndHint } = require('./legal-sources.cjs')
+const { sourceHint } = require('./legal-sources.cjs')
 
 // 计入每个 bundle 信任根的共享文件，按名字排序。
 const SHARED_RUNTIME_FILES = Object.freeze(['legal-sources.cjs', 'mcp-runtime.cjs'])
 const MAX_REQUEST_CHARS = 2 * 1024 * 1024
-// 同时处理的请求上限，避免一次并行发出过多调用压垮官方法源。
-const MAX_CONCURRENT_REQUESTS = 4
+// 同一法源进程服务多个工作区，仍限制在途请求总数。
+const MAX_CONCURRENT_REQUESTS = 16
 const MAX_MCP_RESULT_BYTES = 60 * 1024
 const ROOT_SCHEMA_KEYS = new Set(['type', 'additionalProperties', 'required', 'properties'])
 const PROPERTY_SCHEMA_KEYS = new Set([
@@ -186,21 +186,6 @@ function serializeToolResult(name, result) {
   return text
 }
 
-/**
- * 成功结果的原文落盘：`sources[工具名](input, result)` 回 0 到多篇 doc（../runtime/legal-sources.cjs），
- * 存下后把引用提示作为第二段文字交给模型。映射或写盘出任何错都只少这段提示。
- */
-function sourceHint(sources, name, input, result) {
-  const mapper = sources && sources[name]
-  if (!mapper || result?.ok === false) return ''
-  try {
-    const docs = mapper(input, result)
-    return docs && docs.length > 0 ? saveAndHint(docs) : ''
-  } catch {
-    return ''
-  }
-}
-
 async function handleRequest(message, contract, handlers, sources = null) {
   const id = message?.id
   if (message?.method === 'initialize') {
@@ -223,7 +208,7 @@ async function handleRequest(message, contract, handlers, sources = null) {
     if (errors.length > 0) return failure(id, -32602, `Invalid params for ${name}: ${errors.join('; ')}`)
     try {
       const result = await handler(input)
-      const hint = sourceHint(sources, name, input, result)
+      const hint = sourceHint(sources, name, input, result, message.params._meta)
       return success(id, {
         content: [
           { type: 'text', text: serializeToolResult(name, result) },

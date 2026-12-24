@@ -65,7 +65,7 @@ Example prompts:
 
 - `SessionStart` (`hooks/session-start.cjs`): reminds the agent to load legal skills on demand and points to `.zcode/legal-sources/`; makes no network calls and writes no files.
 - `PostToolUse` (`hooks/save-legal-sources.cjs`): matches tool responses from the 7 domestic database plugins and saves retrieved full texts and IP query results into `<workspace>/.zcode/legal-sources/` without modifying responses or triggering retries.
-- The 4 built-in overseas servers likewise save retrieved full texts into `<workspace>/.zcode/legal-sources/`.
+- The 4 overseas servers can share one process per source across projects. Each call saves full texts in the requesting project's `.zcode/legal-sources/` and records the session ID when provided. If the host supplies neither a project nor a workspace, retrieval still works but nothing is saved.
 
 ## Permissions, Privacy & Runtime Requirements
 
