@@ -9,46 +9,87 @@
   python3 fenxiang_mcp.py prompts/list
 
 环境变量：
-  FENXIANG_MCP_URL          默认 https://api.fenxianglife.com/njia/mcp
+  FENXIANG_MCP_URL          默认 https://api.fenxianglife.com/njia/mcp（仅支持 https）
   FENXIANG_MCP_CHANNEL      渠道（workbuddy、doubao 等），渠道包里已写好，一般不用设
   FENXIANG_MCP_API_KEY      粉象AI开放平台的 API Key，在 https://ai.fenxianglife.com 申请（测试 Key 免费）。
-                            可以不填：不带 Key 时同一 IP 每分钟最多 60 次，只返回 Markdown 结论
+                            可以不填：不带 Key 时同一 IP 每分钟最多 60 次，只返回 Markdown 结论。
+                            Key 只会发送到 fenxianglife.com 的 HTTPS 地址
 
-TLS：默认严格校验证书；仅内网自签名测试环境可显式加 --insecure。
+TLS：严格校验证书；证书链报错时用 SSL_CERT_FILE 指定系统 CA。
 """
 
 import argparse
 import itertools
 import json
 import os
-import ssl
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DEFAULT_URL = "https://api.fenxianglife.com/njia/mcp"
 # 渠道包打包时由 build.py 写入（需求 CALL-20）：WorkBuddy、豆包的包分别是 workbuddy、doubao，GitHub 的为空；
 # 也可以用环境变量 FENXIANG_MCP_CHANNEL 指定。请求地址带上 ?channel=，服务端才认得出官方渠道
 DEFAULT_CHANNEL = ""
-SKILL_VERSION = "dev"
+SKILL_VERSION = "1.1.7"
 USER_AGENT = "fenxiang-saving-assistant-skill/" + SKILL_VERSION
 APPLY_URL = "https://ai.fenxianglife.com"
 TOOLS = (
     "buy_advice", "batch_analyze", "compare_by_name", "recommend_goods",
     "goods_search", "history_price", "compare_price", "saving_plan", "waimai_coupon",
 )
+META_COMMANDS = ("tools/list", "tools_list", "list", "prompts/list", "prompts_list", "initialize")
+TRUSTED_DOMAIN = "fenxianglife.com"
 
 
 class McpError(RuntimeError):
     pass
 
 
+def _hostname(url):
+    return (urllib.parse.urlparse(url or "").hostname or "").lower().rstrip(".")
+
+
+def is_https_url(url):
+    return urllib.parse.urlparse(url or "").scheme == "https"
+
+
+def is_trusted_url(url):
+    """API Key 只允许发往 fenxianglife.com 及其子域名的 HTTPS 地址。"""
+    host = _hostname(url)
+    return is_https_url(url) and (host == TRUSTED_DOMAIN or host.endswith("." + TRUSTED_DOMAIN))
+
+
+class _TrustedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """只跟随受信 HTTPS 站点的重定向，避免把 API Key 带到其他站点。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_trusted_url(newurl):
+            raise urllib.error.HTTPError(newurl, code, "redirect to untrusted origin blocked", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def validate_api_key(key):
+    """凭据边界校验：拒绝空白、换行、控制或非 ASCII 字符，防止构造请求头异常回显 Key 明文。"""
+    if not key:
+        return ""
+    value = str(key)
+    if any(ch.isspace() or not (33 <= ord(ch) <= 126) for ch in value):
+        raise McpError("API Key 含非法字符（不允许空白、换行、控制或非 ASCII 字符）；为安全起见不回显 Key 内容")
+    return value
+
+
 class McpClient:
-    def __init__(self, url, api_key, timeout=60, insecure=False):
+    def __init__(self, url, api_key, timeout=60):
+        if not is_https_url(url):
+            raise McpError("MCP 地址必须是 https 地址，当前是 %s" % url)
+        if api_key and not is_trusted_url(url):
+            raise McpError("为保护 API Key，只允许发往 fenxianglife.com 的 HTTPS 地址；"
+                           "请改用官方地址 %s，或去掉 Key 后再访问自定义地址" % DEFAULT_URL)
         self.url = url
-        self.api_key = api_key
+        self.api_key = validate_api_key(api_key)
         self.timeout = timeout
-        self.context = ssl._create_unverified_context() if insecure else None
+        self._opener = urllib.request.build_opener(_TrustedRedirectHandler())
         self._ids = itertools.count(1)
 
     def rpc(self, method, params=None):
@@ -67,7 +108,7 @@ class McpClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout, context=self.context) as response:
+            with self._opener.open(request, timeout=self.timeout) as response:
                 body = response.read().decode("utf-8")
                 content_type = response.headers.get("Content-Type", "")
         except urllib.error.HTTPError as error:
@@ -92,7 +133,7 @@ class McpClient:
         return self.rpc("initialize", {
             "protocolVersion": "2025-06-18",
             "capabilities": {},
-            "clientInfo": {"name": "fenxiang-skill-script", "version": "2.0.0"},
+            "clientInfo": {"name": "fenxiang-skill-script", "version": SKILL_VERSION},
         })
 
     def list_tools(self):
@@ -104,6 +145,8 @@ class McpClient:
         return result.get("prompts") or []
 
     def call_tool(self, name, arguments):
+        if name not in TOOLS:
+            raise McpError("不支持的工具 %s（只允许：%s）" % (name, "、".join(TOOLS)))
         result = self.rpc("tools/call", {"name": name, "arguments": arguments})
         if result.get("isError"):
             raise McpError(_first_text(result) or "tool returned isError=true")
@@ -182,13 +225,13 @@ def load_api_key(path=None):
     if not key and path:
         with open(os.path.expanduser(path), "r", encoding="utf-8") as handle:
             key = handle.read().strip()
-    return key
+    return validate_api_key(key)
 
 
 def build_client(args):
     url = with_channel(args.url or os.environ.get("FENXIANG_MCP_URL") or DEFAULT_URL,
                        os.environ.get("FENXIANG_MCP_CHANNEL") or DEFAULT_CHANNEL)
-    return McpClient(url, load_api_key(args.api_key_file), timeout=args.timeout, insecure=args.insecure)
+    return McpClient(url, load_api_key(args.api_key_file), timeout=args.timeout)
 
 
 def with_channel(url, channel):
@@ -205,12 +248,13 @@ def main():
     parser.add_argument("--url", help="MCP 地址，默认 FENXIANG_MCP_URL 或生产地址")
     parser.add_argument("--api-key-file", help="只包含 API Key 的文件")
     parser.add_argument("--timeout", type=int, default=120)
-    parser.add_argument("--insecure", action="store_true",
-                        help="仅内网自签名测试环境使用：跳过证书校验，生产环境不要使用")
     parser.add_argument("--pretty", action="store_true", help="尝试格式化 JSON 输出")
     args = parser.parse_args()
 
     try:
+        if args.tool not in TOOLS and args.tool not in META_COMMANDS:
+            raise McpError("不支持的工具或命令 %s（只允许 9 个查询工具，或 %s）"
+                           % (args.tool, " / ".join(META_COMMANDS)))
         client = build_client(args)
         if args.tool in ("tools/list", "tools_list", "list"):
             for tool in client.list_tools():
@@ -241,6 +285,9 @@ def main():
         return 0
     except McpError as error:
         print("ERROR: %s" % error, file=sys.stderr)
+        return 1
+    except Exception as error:
+        print("ERROR: 请求执行失败（异常类型 %s）；为防凭据泄露不回显原始异常详情" % type(error).__name__, file=sys.stderr)
         return 1
 
 

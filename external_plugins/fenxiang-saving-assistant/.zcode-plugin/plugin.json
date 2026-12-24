@@ -1,6 +1,6 @@
 {
   "name": "fenxiang-saving-assistant",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Fenxiang shopping saving assistant: multi-platform price comparison across Taobao/Tmall, JD and Vipshop, historical prices, coupons, best-buy advice, budget-based recommendations, and A2A agent access (read-only).",
   "description_i18n": {
     "en": "Multi-platform price comparison, historical lows, coupons and buying advice for Taobao/Tmall, JD and Vipshop. Read-only.",

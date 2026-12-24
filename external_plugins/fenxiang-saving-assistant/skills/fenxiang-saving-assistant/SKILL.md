@@ -43,7 +43,7 @@ whenToUse: "淘宝/天猫、京东、唯品会跨平台购物比价、选品导�
 | 1 个商品链接、淘口令、整段分享文案，或从购物 App 复制的整段商品标题 | `buy_advice` | `goodsUrl` 传原文，不用自己抠链接；整段标题会按标题找到那件商品（与 App 标题转链一样）。结果已含历史价、同款比价和省钱方案，**不要再调** `history_price` / `compare_price` / `saving_plan`；解析失败按「有链接看好价」的有界降级链处理 |
 | 2–5 个商品链接，要对比（含固定候选清单） | `batch_analyze` | 一次传全，逗号或换行分隔；超过 5 个分批。固定候选链接只核验这些链接，整批无数据后不再补调 `compare_by_name` 或 `buy_advice` |
 | 只说了型号或简短品名（没有链接），问哪里便宜、多少钱 | `compare_by_name` | `productName` 传完整型号 / 品名；有 EXACT 才算同款，无同款时按「型号比价降级」处理，不把相关商品当同款 |
-| 只说型号/品名 + 限定平台（如「京东到手价」） | `compare_by_name` → `goods_search` 兜底 | 先看 EXACT 结果并只取用户指定平台；无 EXACT 或无该平台时，调一次 `goods_search(keyword=完整型号, platform=京东)`，结果只作近似参考，不冒充该型号报价 |
+| 只说型号/品名 + 限定平台（如「京东到手价」） | `compare_by_name` → `goods_search` 兜底 | 先看 EXACT 结果并只取用户指定平台；无 EXACT 或无该平台时，调一次 `goods_search(keyword=完整型号, platform=jd)`（京东接口标识 `jd`；淘宝 `taobao`、唯品会 `vip`），结果只作近似参考，不冒充该型号报价 |
 | 说需求让推荐（预算、用途、送礼对象、"哪款好"） | `recommend_goods` | `userQuery` 传用户原话（上一轮澄清回答用分号拼上）；不压成关键词串，不让用户重发需求；澄清按「什么时候先问」处理 |
 | 只想按关键词看看有哪些商品（可限价格区间、只看官方店） | `goods_search` | 默认全平台（淘宝/天猫、京东、唯品会）；用户限定平台/官方店时按用户范围传 `platform` / `officialShop=true`，不要写范围外渠道 |
 | 想领外卖红包、点外卖前想省一点 | `waimai_coupon` | 平台不传时三个平台都查（美团外卖、京东外卖、淘宝闪购）；链接原样给出，淘口令完整复制，红包金额以领取页为准 |
@@ -187,10 +187,11 @@ python3 scripts/fenxiang_mcp.py recommend_goods '{"userQuery":"500元以内送�
 python3 scripts/verify.py        # 全链路自检：先搜索拿到在售链接，再逐个工具验证
 ```
 
+- 解释器按环境选择：优先 `python3`；Windows 上若 `python3` 不在 PATH，把命令开头的 `python3` 换成 `py -3` 或 `python`（如 `py -3 scripts/fenxiang_mcp.py tools/list`）。Windows Python 默认用系统信任库、通常无需设 `SSL_CERT_FILE`。
 - 脚本和 MCP 用同一个公开端点，脚本返回的就是真实服务结果；脚本成功时不要再说数据服务未连通。
-- 默认地址 `https://api.fenxianglife.com/njia/mcp`，可用 `FENXIANG_MCP_URL` 或 `--url` 覆盖。
+- 默认地址 `https://api.fenxianglife.com/njia/mcp`，可用 `FENXIANG_MCP_URL` 或 `--url` 覆盖（仅支持 HTTPS；API Key 只会发送到 `fenxianglife.com` 域名的地址）。
 - 不带 API Key 也能调用，但同一 IP 每分钟最多 60 次（非官方渠道每天另有上限）；不带 Key 和测试 Key 都只返回 Markdown 结论（历史价只给 4 项结论，比价最多当前店加 3 家）；有 Key 时用 `FENXIANG_MCP_API_KEY` 或 `--api-key-file` 传入（Key 在 https://ai.fenxianglife.com 申请），不要写进 Skill 或对话。
-- 证书默认严格校验；本机 Python 报证书链错误（CERTIFICATE_VERIFY_FAILED）时，给上面的脚本命令前置 `SSL_CERT_FILE=/etc/ssl/cert.pem`（系统 CA）重试。`--insecure` 只用于内网自签名测试环境，生产环境不要用。
+- 证书默认严格校验（生产环境不要加 `--insecure`）；本机 Python 报证书链错误（CERTIFICATE_VERIFY_FAILED）时，先确认系统 CA 文件存在再设 `SSL_CERT_FILE` 重试：macOS 确认 `/etc/ssl/cert.pem` 存在后 bash 前置 `SSL_CERT_FILE=/etc/ssl/cert.pem`（Linux 先 `ls` 确认本机 CA bundle 路径如 `/etc/ssl/certs/ca-certificates.crt`）；Windows PowerShell 先 `Test-Path` 确认 CA 文件存在，再设 `$env:SSL_CERT_FILE="<已确认存在的 CA PEM 路径>"`（如 Python `certifi` 导出路径或系统根证书 PEM）后运行，用完执行 `Remove-Item Env:SSL_CERT_FILE` 清理。
 
 ## 资源
 
@@ -198,6 +199,9 @@ python3 scripts/verify.py        # 全链路自检：先搜索拿到在售链接
 - @references/examples.md：链接看好价、型号比价、需求澄清三个有数据场景的回答示例；组织回答拿不准格式时读它
 - `scripts/fenxiang_mcp.py`：MCP Streamable HTTP 客户端（仅标准库）
 - `scripts/verify.py`：全链路自检
+- `scripts/fenxiang_a2a.py`：A2A 客户端与 MCP stdio 桥脚本（可选，需用户自配 Key）
+- `scripts/test_fenxiang_a2a.py`：A2A 客户端离线回归自测（无网络依赖）
+- @references/a2a.md：A2A 端点、Agent Card、contextId 与鉴权说明
 ## A2A 智能体调用（可选增强）
 
 本插件同时提供粉象 A2A 智能体入口，适合需要 A2A 协议获取完整导购结论的场景。A2A 与 MCP 是两套独立接口：日常比价、查历史价、领券优先用上面的公开 MCP 工具；用户明确要求走 A2A、或需要 A2A 智能体完整回答时再用本节方式。
@@ -210,4 +214,5 @@ python3 scripts/verify.py        # 全链路自检：先搜索拿到在售链接
 1. 当前会话工具列表里已有 A2A 桥接 MCP 工具 `fenxiang_a2a_ask` / `fenxiang_a2a_agent_card` 时，直接调用这两个工具。
 2. 没有这两个 MCP 工具、但宿主支持执行命令时，在本技能目录下运行 `python3 scripts/fenxiang_a2a.py ask "<用户问题>"`（查看卡片用 `python3 scripts/fenxiang_a2a.py agent-card`）；找不到相对路径时先用文件查找定位 `scripts/fenxiang_a2a.py` 的绝对路径再执行。
 3. A2A 需要 API Key：从环境变量 `FENXIANG_A2A_API_KEY` 或宿主插件「配置」页已保存的 A2A Key 读取，不要向用户反复索要，也不要把 Key 写进文件或回复里。若返回未配置 Key 的提示，如实说明「A2A 需要先在 https://ai.fenxianglife.com 申请 Key 并配置到环境变量或插件配置」，然后继续用免 Key 的公开 MCP 工具完成本次比价/查价，不要直接拒答。
-4. A2A 单次请求超时最多 120 秒，失败最多重试 1 次；不要并发刷同一问题，不要编造 A2A 结果。
+4. 多轮追问时把上一次返回末尾的 `contextId`（MCP 也可用 `structuredContent.contextId`）作为 `--context-id` / `context_id` 显式传回。
+5. A2A 单次请求超时最多 120 秒，失败最多重试 1 次；不要并发刷同一问题，不要编造 A2A 结果。

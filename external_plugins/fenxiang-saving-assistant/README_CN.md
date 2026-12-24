@@ -1,6 +1,6 @@
 # 粉象购物省钱管家（Fenxiang Saving Assistant）
 
-版本 1.1.6，由粉象生活（杭州粉象家科技有限公司）维护。官网：https://ai.fenxianglife.com
+版本 1.1.7，由粉象生活（杭州粉象家科技有限公司）维护。官网：https://ai.fenxianglife.com
 
 ## 解决的问题
 

@@ -1,6 +1,6 @@
 # Fenxiang Saving Assistant (粉象购物省钱管家)
 
-Version 1.1.6, maintained by Fenxiang Life (https://ai.fenxianglife.com).
+Version 1.1.7, maintained by Fenxiang Life (https://ai.fenxianglife.com).
 
 ## What it does
 
