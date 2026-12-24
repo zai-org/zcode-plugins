@@ -4,7 +4,7 @@ description: Search live jobs and hiring data from Employed by Guaq AI, an index
 license: MIT
 metadata:
   author: Guaq AI
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Employed by Guaq AI: live job search
@@ -22,6 +22,7 @@ Every row comes from a real employer careers board that was verified live, so th
 | `list_companies` | Employers with live role counts, same filters as search. |
 | `company_profile` | One employer's role mix, seniority mix, locations, technologies and posting flow. |
 | `market_signal` | Aggregate hiring intelligence. Needs an organisation plan; say so plainly if refused. |
+| `hiring_intel` | Organisation accounts on the hosted connector: same-store trends, and persona analytics `lm_*` for universities, government, private-markets investors and public-markets analysts. Each audience sees only its own endpoints (403 `audience_forbidden` or `workspace_pending` otherwise). Use the `hiring-intelligence` skill for the vocabulary, per-audience workflows and fact-versus-deduction rules. |
 | `export_jobs` | Whole result set to a file. Needs a higher plan; only write to a path the user approved. |
 
 The person's own Employed account (never counted against the search quota):

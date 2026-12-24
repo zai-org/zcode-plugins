@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-在 ZCode 中搜索在招职位。Employed 直接读取约 5,000 家雇主自有的招聘系统（Greenhouse、Lever、Workday、Ashby、SmartRecruiters 等）中的职位。可按领域、职级、地点、办公方式、技术栈或签证信号查找职位，查看雇主的招聘概况，或生成简短的招聘市场简报。每条结果都链接到雇主自己的申请页面。
+在 ZCode 中搜索在招职位。Employed 直接读取雇主自有的招聘系统（Greenhouse、Lever、Workday、Ashby、SmartRecruiters 等）中的职位。可按领域、职级、地点、办公方式、技术栈或签证信号查找职位，查看雇主的招聘概况，或生成简短的招聘市场简报。每条结果都链接到雇主自己的申请页面。
 
 ## 包含内容
 

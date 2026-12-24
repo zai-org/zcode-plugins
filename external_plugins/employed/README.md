@@ -2,7 +2,7 @@
 
 [中文说明](./README_CN.md)
 
-Live job search inside ZCode. Employed indexes job postings read directly from about 5,000 employers' own applicant-tracking systems (Greenhouse, Lever, Workday, Ashby, SmartRecruiters and more). Ask for roles by domain, seniority, location, work mode, technology or visa signal; open an employer's hiring profile; or get a short hiring-market brief. Every result links to the employer's own application page.
+Live job search inside ZCode. Employed indexes job postings read directly from employers' own applicant-tracking systems (Greenhouse, Lever, Workday, Ashby, SmartRecruiters and more). Ask for roles by domain, seniority, location, work mode, technology or visa signal; open an employer's hiring profile; or get a short hiring-market brief. Every result links to the employer's own application page.
 
 ## What it adds
 
