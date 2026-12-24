@@ -1,0 +1,43 @@
+{
+  "name": "super-swarm",
+  "version": "2.2.1",
+  "description": "Coordinate ZCode agents on a local board, require independent review and reopen dependent tasks when upstream work changes.",
+  "author": {
+    "name": "Qiyuanqiii"
+  },
+  "license": "MIT",
+  "skills": "./skills",
+  "commands": "./commands",
+  "agents": "./agents",
+  "mcpServers": {
+    "team": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "ZCODE_PLUGIN_DATA": "${ZCODE_PLUGIN_DATA}"
+      }
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "board",
+        "title": {
+          "en": "SuperSwarm",
+          "zh-CN": "SuperSwarm"
+        },
+        "server": "team",
+        "resourceUri": "ui://super-swarm/board.html",
+        "availability": "session"
+      }
+    ]
+  },
+  "description_i18n": {
+    "en": "Coordinate ZCode agents on a local board, require independent review and reopen dependent tasks when upstream work changes.",
+    "zh-CN": "用 ZCode 子智能体并行分工，在本地看板独立复核交付。上游返工时，自动重开受影响的下游任务。"
+  }
+}
