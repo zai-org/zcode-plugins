@@ -45,7 +45,7 @@ See the [data and source contract](skills/finance-overview/references/data-acces
 
 ## Data, permissions, and limits
 
-- The Hooks run Node.js scripts; the local MCP runs a persistent Node.js process. None accesses the network, reads login credentials, or changes data-source authentication.
+- The Hooks run Node.js scripts; the local `sources` MCP declares `isolation: "global"` so one persistent Node.js process can be shared across sessions and workspaces, routing each call by the host-supplied `_meta` project directory and session ID (falling back to `ZCODE_PROJECT_DIR` on older hosts). None accesses the network, reads login credentials, or changes data-source authentication.
 - Immutable snapshots live under `${ZCODE_PLUGIN_DATA}/sources-v1/`, scoped to the working directory and session. They are not written into the replaceable install directory and are not automatically deleted.
 - Responses larger than 16 MiB produce a storage warning instead of a silently truncated snapshot. Listing reads small indexes; result bodies are paginated on demand.
 - Follow-ups and resume work in the same session/directory. New conversations, other directories and separate sub-agent sessions do not automatically share sources. Storage is not partitioned by account; users manage it like other local conversation material.

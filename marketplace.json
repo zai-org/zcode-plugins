@@ -612,7 +612,7 @@
         "en": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
         "zh-CN": "金融研究与建模：11 个 Skill、五类独立数据源，以及查询来源的本地保存与回读。"
       },
-      "version": "0.4.3",
+      "version": "0.4.4",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"

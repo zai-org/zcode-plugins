@@ -64,9 +64,13 @@ async function fixture(t) {
   const dataRoot = join(root, 'plugin data');
   const identity = { dataRoot, workspace, sessionId: 'session-one' };
   const env = { ...process.env, ZCODE_PLUGIN_DATA: dataRoot, ZCODE_PROJECT_DIR: workspace };
-  const hook = input => {
+  const hook = (input, extraEnv = {}) => {
+    const mergedEnv = { ...env, ...extraEnv };
+    for (const [key, value] of Object.entries(mergedEnv)) {
+      if (value === undefined) delete mergedEnv[key];
+    }
     const stdout = execFileSync(process.execPath, [join(plugin, 'hooks/capture-source.mjs')],
-      { env, input: JSON.stringify(input), encoding: 'utf8', maxBuffer: 128 * 1024 });
+      { env: mergedEnv, input: JSON.stringify(input), encoding: 'utf8', maxBuffer: 128 * 1024 });
     return stdout.trim() ? JSON.parse(stdout).hookSpecificOutput.additionalContext : '';
   };
   const event = (extra = {}) => ({ hook_event_name: 'PostToolUse', session_id: identity.sessionId,
@@ -238,4 +242,114 @@ test('camelCase Hook payloads work and oversized captures do not silently trunca
   const warning = f.hook(f.event({ tool_response: { text: 'x'.repeat(17 * 1024 * 1024) } }));
   assert.match(warning, /未能保存/);
   assert.equal((await f.store.list()).sources.length, 1);
+});
+
+test('global MCP server without ZCODE_PROJECT_DIR resolves workspace per call from _meta', async t => {
+  const f = await fixture(t);
+  const workspaceA = f.identity.workspace;
+  const workspaceB = join(f.root, 'workspace-b'); await mkdir(workspaceB);
+  const idA = f.hook(f.event({ tool_use_id: 'call-a', tool_input: { codes: '600519.SH' } }),
+    { ZCODE_PROJECT_DIR: workspaceA }).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const idB = f.hook(f.event({ cwd: workspaceB, tool_use_id: 'call-b', tool_input: { codes: '000001.SZ' } }),
+    { ZCODE_PROJECT_DIR: workspaceB }).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const globalEnv = { ...f.env };
+  delete globalEnv.ZCODE_PROJECT_DIR;
+  const { query } = await mcp(t, globalEnv);
+  assert.equal((await query({ action: 'list' }, { session_id: f.identity.sessionId })).code, 'missing_source_context');
+  assert.equal((await query({ action: 'list' },
+    { project_dir: 'relative/path', workspace_path: workspaceA, session_id: f.identity.sessionId })).code, 'missing_source_context');
+  const listA = await query({ action: 'list' }, { session_id: f.identity.sessionId, workspace_path: workspaceA });
+  assert.deepEqual(listA.sources.map(item => item.sourceId), [idA]);
+  const listB = await query({ action: 'list' }, {
+    'com.zcode/request-context': { session_id: f.identity.sessionId, workspace_path: workspaceB },
+  });
+  assert.deepEqual(listB.sources.map(item => item.sourceId), [idB]);
+  const listWhitespaceFallback = await query({ action: 'list' }, {
+    project_dir: '   ', workspace_path: workspaceA, session_id: f.identity.sessionId,
+  });
+  assert.deepEqual(listWhitespaceFallback.sources.map(item => item.sourceId), [idA]);
+  assert.equal((await query({ action: 'read', sourceId: idA },
+    { session_id: f.identity.sessionId, workspace_path: workspaceB })).code, 'source_unavailable');
+  assert.equal((await query({ action: 'read', sourceId: idB },
+    { session_id: f.identity.sessionId, workspace_path: workspaceB })).isError, false);
+});
+
+test('global MCP server prefers _meta.project_dir over _meta.workspace_path and aligns with Hook ZCODE_PROJECT_DIR', async t => {
+  const f = await fixture(t);
+  const projectRoot = f.identity.workspace;
+  const subDir = join(projectRoot, 'worktree-sub'); await mkdir(subDir);
+  const sourceId = f.hook(
+    f.event({ cwd: subDir, tool_use_id: 'call-worktree', tool_input: { codes: '600519.SH' } }),
+    { ZCODE_PROJECT_DIR: projectRoot },
+  ).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const globalEnv = { ...f.env };
+  delete globalEnv.ZCODE_PROJECT_DIR;
+  const { query } = await mcp(t, globalEnv);
+  for (const meta of [
+    { project_dir: projectRoot, workspace_path: subDir, session_id: f.identity.sessionId },
+    { 'com.zcode/request-context': { project_dir: projectRoot, workspace_path: subDir, session_id: f.identity.sessionId } },
+    { workspace_path: subDir, 'com.zcode/request-context': { project_dir: projectRoot, session_id: f.identity.sessionId } },
+  ]) {
+    const listed = await query({ action: 'list' }, meta);
+    assert.deepEqual(listed.sources.map(item => item.sourceId), [sourceId]);
+    const read = await query({ action: 'read', sourceId }, meta);
+    assert.equal(read.isError, false);
+    assert.deepEqual(JSON.parse(read.resultText), response);
+  }
+  // Request _meta overrides process-level ZCODE_PROJECT_DIR when both are present.
+  const otherProject = join(f.root, 'other-project'); await mkdir(otherProject);
+  const otherId = f.hook(
+    f.event({ cwd: otherProject, tool_use_id: 'call-other', tool_input: { codes: '000001.SZ' } }),
+    { ZCODE_PROJECT_DIR: otherProject },
+  ).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const { query: queryWithEnv } = await mcp(t, { ...f.env, ZCODE_PROJECT_DIR: projectRoot });
+  const overridden = await queryWithEnv({ action: 'list' }, { project_dir: otherProject, session_id: f.identity.sessionId });
+  assert.deepEqual(overridden.sources.map(item => item.sourceId), [otherId]);
+  // Legacy host without ZCODE_PROJECT_DIR on Hook falls back to input.cwd.
+  const legacyDir = join(f.root, 'legacy-cwd'); await mkdir(legacyDir);
+  const legacyId = f.hook(
+    f.event({ cwd: legacyDir, tool_use_id: 'call-legacy', tool_input: { codes: '600519.SH' } }),
+    { ZCODE_PROJECT_DIR: undefined },
+  ).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const legacyList = await query({ action: 'list' }, { workspace_path: legacyDir, session_id: f.identity.sessionId });
+  assert.deepEqual(legacyList.sources.map(item => item.sourceId), [legacyId]);
+});
+
+test('global MCP server preserves trailing spaces in POSIX project_dir for list and read', { skip: process.platform === 'win32' }, async t => {
+  const f = await fixture(t);
+  const dirPlain = join(f.root, 'case');
+  const dirSpace = join(f.root, 'case ');
+  await mkdir(dirPlain);
+  await mkdir(dirSpace);
+  const responsePlain = { content: [{ type: 'text', text: JSON.stringify({ rows: [{ code: '600519.SH', close: 1453 }] }) }], isError: false };
+  const responseSpace = { content: [{ type: 'text', text: JSON.stringify({ rows: [{ code: '000001.SZ', close: 11.2 }] }) }], isError: false };
+  const idPlain = f.hook(
+    f.event({ cwd: dirPlain, tool_use_id: 'call-plain', tool_input: { codes: '600519.SH' }, tool_response: responsePlain }),
+    { ZCODE_PROJECT_DIR: dirPlain },
+  ).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  const idSpace = f.hook(
+    f.event({ cwd: dirSpace, tool_use_id: 'call-space', tool_input: { codes: '000001.SZ' }, tool_response: responseSpace }),
+    { ZCODE_PROJECT_DIR: dirSpace },
+  ).match(/sourceId=(finance:[a-f0-9]{64})/)[1];
+  assert.notEqual(idPlain, idSpace);
+  const globalEnv = { ...f.env };
+  delete globalEnv.ZCODE_PROJECT_DIR;
+  const { query } = await mcp(t, globalEnv);
+  for (const [dir, ownId, otherId, expected] of [
+    [dirPlain, idPlain, idSpace, responsePlain],
+    [dirSpace, idSpace, idPlain, responseSpace],
+  ]) {
+    for (const meta of [
+      { project_dir: dir, session_id: f.identity.sessionId },
+      { 'com.zcode/request-context': { project_dir: dir, session_id: f.identity.sessionId } },
+    ]) {
+      const listed = await query({ action: 'list' }, meta);
+      assert.deepEqual(listed.sources.map(item => item.sourceId), [ownId]);
+      const readOwn = await query({ action: 'read', sourceId: ownId }, meta);
+      assert.equal(readOwn.isError, false);
+      assert.deepEqual(JSON.parse(readOwn.resultText), expected);
+      const readOther = await query({ action: 'read', sourceId: otherId }, meta);
+      assert.equal(readOther.code, 'source_unavailable');
+    }
+  }
 });
