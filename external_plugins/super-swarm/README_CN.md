@@ -1,39 +1,44 @@
 # SuperSwarm
 
-[English](README.md) · [源项目](https://github.com/Qiyuanqiii/super-swarm)
+简体中文 | [English](README.md) · [项目主页](https://github.com/Qiyuanqiii/super-swarm)
 
-让 ZCode 子智能体分工，在同一张看板上跟踪任务依赖和每次交付的复核结果。上游返工时，SuperSwarm 自动重开受影响的下游任务，保留其他任务的复核结果。
+在 ZCode 里用 `/swarm` 给几个 Agent 分工，再让另一个 Agent 复核。会话侧栏的 **SuperSwarm** 看板会列出每项任务的负责人、进度和历次复核意见。
 
-## 先试试看板
+## 使用
 
-在插件市场安装 **SuperSwarm**，启用 `team` MCP 服务。请确保 ZCode 能从 PATH 找到 Node.js 24 或更新版本。新建会话，在侧栏选择 **SuperSwarm**。这里的示例只在内存运行，不读取项目，也不调用模型。打开依赖图或回放事件，可以看到复核员退回初稿、验收修订版的过程。
+请使用 Node.js 24 或更高版本，以及支持插件面板的 ZCode 桌面版。在插件市场安装并启用 **SuperSwarm**，确认 `team` MCP 服务已连接，然后新建会话。
 
-在包含 README 和 package.json 的项目中输入以下指令，即可试一次只读协作。
+打开侧栏的 **SuperSwarm** 可以试用内置示例。第一版安装说明写了 `npm ci` 和 `npm start`，却漏了 `package.json` 里的 Node.js 版本要求。回放时可以看到复核员为什么退回第一版，第二版又补了什么。示例在内存里运行，不读项目文件，也不调用模型。
+
+如果项目里有 `README` 和 `package.json`，可以直接试试下面这条命令。
 
 ```text
-/swarm 请两位成员分别核对 README 和 package.json 中的安装步骤，再请独立复核员对照原文件验收。全程不要修改文件。
+/swarm 照着 README 能把项目跑起来吗？一个 Agent 看安装步骤，一个看 package.json，再请另一个核对两边的说法。只读文件，别执行命令或改代码。
 ```
 
 | 命令 | 用途 |
 | --- | --- |
-| `/swarm demo` | 通过对话工具打开隔离示例 |
-| `/swarm board` | 查看当前看板并获取本机私有链接 |
-| `/swarm status` 或 `/swarm tasks` | 查看进度或任务清单 |
+| `/swarm demo` | 在对话里打开示例看板 |
+| `/swarm board` | 打开当前看板，获取本机浏览器链接 |
+| `/swarm status` | 查看整体进度 |
+| `/swarm tasks` | 逐项查看任务状态 |
 | `/swarm list` | 列出当前工作区的协作记录 |
 
-主控把任务交给 `super-swarm:worker`。独立的 `super-swarm:verifier` 在新上下文里对照需求与原始产物复核。只有针对当前版本的结论才生效。要继续私有协作，请保留主控会话。仅能看到列表的会话无法据此取得看板权限。
+复核意见只对当时提交的版本有效。比如测试任务依赖接口定义，接口任务重新打开时，测试也要重做。其他无关的任务仍保留原来的复核结果。
 
-## 权限与数据
+## 权限和本地数据
 
-- 对话命令使用当前 ZCode 模型，可能消耗模型额度。并行分工需要 Agent 和本地 MCP 工具权限。宿主提供 SendMessage 时，可用它传递后续消息。文件范围用于协调分工，文件与终端操作受 ZCode 权限控制。
-- ZCode 通过标准输入输出启动 `node server.mjs`。插件没有 Hook、遥测、独立 API 密钥、云账号或对外 API 请求。成员可以使用你在 ZCode 中授权的工具和服务。浏览器看板在 MCP 进程运行期间使用 `127.0.0.1` 的随机端口。
-- 真实任务、消息、证据与复核记录写入 ZCode 分配的数据目录中的 `boards.sqlite`。请勿分享数据库、邀请、角色密钥或看板链接。浏览器在本机保存显示偏好。
-- 找不到面板时，检查 Node.js 和 MCP 连接，再新开会话。从本地版切换时只启用一份插件。市场版可能使用独立的数据目录，请保留旧数据直至确认切换成功。
+- 分工需要 ZCode 的 Agent 工具和本地 MCP 权限，使用当前模型会消耗相应额度。文件读写和命令执行仍由 ZCode 控制。Agent 可以使用你已授权的工具和服务。
+- ZCode 通过标准输入输出运行 `node server.mjs`。插件无需额外的账号或 API 密钥，不设 Hook，不收集遥测数据，也不调用外部 API。看板只监听 `127.0.0.1` 的随机端口，MCP 服务退出后链接失效。
+- 任务、消息、复核意见和依据保存在插件数据目录的 `boards.sqlite` 中。浏览器在本机保存显示偏好。请勿分享数据库、看板链接、邀请或角色密钥。
+- 继续之前的任务时，请回到发起任务的会话。`/swarm list` 只能列出记录。从本地版切换到市场版时，只启用一份插件。两版的数据目录可能不同，请先保留原数据。
 
-## 来源与许可
+如果侧栏没有显示看板，先检查 `node --version` 和 `team` 的连接状态，再新建会话。
 
-SuperSwarm 是独立社区项目。插件代码采用 [MIT 许可](LICENSE)。MCP Apps SDK 及所用依赖的版本和许可随安装包附在 `dist/THIRD_PARTY_NOTICES.txt`。
+## 署名与许可
 
-**头像与表情须署名，不可商用。** GLM 狐娘的原角色设计与立绘作者是 [ZipZipPipe](https://space.bilibili.com/4168597)。原图见 [B 站图集第 3 张](https://www.bilibili.com/opus/1233069202138464289) 和 [Pixiv《AI娘化》第 7 张及使用条件](https://www.pixiv.net/artworks/148186519)。
+GLM 狐娘的角色设计和原画由 [ZipZipPipe](https://space.bilibili.com/4168597) 创作。见 [B 站图集第 3 张](https://www.bilibili.com/opus/1233069202138464289) 和 [Pixiv《AI娘化》第 7 张及使用条件](https://www.pixiv.net/artworks/148186519)。**使用头像和表情须注明作者，不可商用。**
 
-本插件沿用 [SuperSwarm 的重绘头像与验收表情](https://github.com/Qiyuanqiii/super-swarm/tree/v2.2.0/zcode/zcode-swarm/ui)，制作时另参考了 [AI 萌化百科的 GLM 三视图](https://github.com/SelinLee/ai-moe-atlas/blob/a3b0e05ddfb54d91961ee7f3c8ad57578a5332e1/public/generated/super-chibi-v1/glm/turnaround-v1.png)。原图和三视图均未打包。[图鉴的许可说明](https://github.com/SelinLee/ai-moe-atlas/blob/a3b0e05ddfb54d91961ee7f3c8ad57578a5332e1/LICENSE)将角色美术排除在其代码许可之外。本插件的 [MIT 许可](LICENSE) 也不涵盖角色图。
+[头像和表情](https://github.com/Qiyuanqiii/super-swarm/tree/v2.2.0/zcode/zcode-swarm/ui)由 SuperSwarm 项目重绘，另参考了 [AI 萌化百科的 GLM 三视图](https://github.com/SelinLee/ai-moe-atlas/blob/a3b0e05ddfb54d91961ee7f3c8ad57578a5332e1/public/generated/super-chibi-v1/glm/turnaround-v1.png)。原画和三视图均未打包。
+
+插件的 [MIT 许可](LICENSE) 仅适用于代码。[图鉴的代码许可](https://github.com/SelinLee/ai-moe-atlas/blob/a3b0e05ddfb54d91961ee7f3c8ad57578a5332e1/LICENSE)同样不涵盖角色美术。随包的 `dist/THIRD_PARTY_NOTICES.txt` 列出了 MCP Apps SDK 和相关依赖的许可。
