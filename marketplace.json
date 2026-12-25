@@ -1938,6 +1938,38 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "mangaflow-cli",
+      "source": "./external_plugins/mangaflow-cli",
+      "description": "Operate MangaFlow canvases, episodes and the film center through the official CLI: model and point quotes, lowest-cost media generation, automatic editing, timeline and subtitle edits, voice changes and rereads, shot candidates, AI film review, review links and exports.",
+      "description_i18n": {
+        "en": "Operate MangaFlow canvases, episodes and the film center through the official CLI: model and point quotes, lowest-cost media generation, automatic editing, timeline and subtitle edits, voice changes and rereads, shot candidates, AI film review, review links and exports.",
+        "zh-CN": "通过官方 CLI 操作 MangaFlow 画布、剧集与成片中心：模型与积分报价、最低成本媒体生成、自动剪辑、时间轴与字幕编辑、配音改音与重读、镜头候选、AI 审片、审阅链接与导出。"
+      },
+      "version": "1.32.0",
+      "author": {
+        "name": "MangaFlow"
+      },
+      "license": "MIT",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/mangaflow-cli/icon.png",
+      "category": "productivity",
+      "keywords": [
+        "mangaflow",
+        "manga",
+        "comic",
+        "anime",
+        "film",
+        "video",
+        "canvas",
+        "cli",
+        "media-generation"
+      ],
+      "examplePrompts": [
+        "Quote the lowest-cost video model for this shot",
+        "Create a MangaFlow canvas and generate the first episode",
+        "Cut a film automatically and configure subtitles and voices at submission"
+      ]
     }
   ]
 }
