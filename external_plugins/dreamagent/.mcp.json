@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dreamagent": {
+      "type": "http",
+      "url": "https://mcp.dreamagent.cloud/mcp"
+    }
+  }
+}

@@ -18,6 +18,7 @@ Use this repository to browse available plugins, install the marketplace in comp
 | Plugin | Category | Description |
 | --- | --- | --- |
 | [**cloudbase-skills**](./plugins/cloudbase-skills) | `developer-tools` | CloudBase development skills and MCP integration for Web, Mini Program, database, cloud functions, CloudRun, storage, and AI projects. |
+| [**dreamagent**](./external_plugins/dreamagent) | `productivity` | Build, deploy and manage websites, Telegram/Discord bots and AI agents on DreamAgent from chat (remote MCP, OAuth sign-in). |
 | [**blender**](./plugins/blender) | `productivity` | Official Blender Lab MCP integration (MCP-only, no UI panel): inspect and edit Blender scenes, run bpy, search docs, capture screenshots, and render. |
 | [**mimosa**](./plugins/mimosa) | `developer-tools` | Local-first security guardrails with pre-write hooks, review and Git gates, security commands, and optional sealed deep scans. |
 | [**github**](./plugins/github) | `developer-tools` | GitHub CLI workflows for commits, pull requests, issues, releases, Actions, repositories, and Codespaces. |
