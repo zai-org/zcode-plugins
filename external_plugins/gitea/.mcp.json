@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "gitea": {
+      "type": "stdio",
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/run-node.sh", "${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs"],
+      "timeoutMs": 30000
+    }
+  }
+}
