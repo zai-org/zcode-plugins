@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build-plugins.mjs",
-    "test": "vitest run tests/mcp-app-client.test.ts tests/local-marketplace.test.ts && pnpm -r test",
+    "test": "node --test tests/finance-sources.test.mjs && vitest run tests/mcp-app-client.test.ts tests/local-marketplace.test.ts && pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint ui-plugins scripts/*.mjs",
     "test:artifacts": "node --test scripts/prepare-kicad-runtime.test.mjs plugins/unity/skills/unity-setup/scripts/check-environment.test.mjs && node scripts/test-mcp-app-artifacts.mjs",

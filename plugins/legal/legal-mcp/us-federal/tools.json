@@ -1,0 +1,265 @@
+[
+  {
+    "name": "federal_register_search",
+    "annotations": { "readOnlyHint": true },
+    "description": "Search Federal Register documents by keyword. Results are discovery metadata from the official Federal Register API; call federal_register_get_document before relying on a document's text.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Keywords or a natural-language query for Federal Register documents."
+        },
+        "per_page": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "default": 10,
+          "description": "Number of results to return."
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 1,
+          "description": "Result page number."
+        },
+        "order": {
+          "type": "string",
+          "enum": ["relevance", "newest", "oldest"],
+          "default": "relevance",
+          "description": "Result ordering."
+        }
+      }
+    }
+  },
+  {
+    "name": "federal_register_get_document",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve Federal Register document metadata and official raw text by document number from federalregister.gov. The raw text may retain HTML markup from the official source.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_number"],
+      "properties": {
+        "document_number": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9A-Za-z-]+$",
+          "description": "Federal Register document number, for example 2024-12345."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional continuation cursor. Copy next_cursor from the previous response exactly; omit for the first page."
+        }
+      }
+    }
+  },
+  {
+    "name": "federal_register_find_in_document",
+    "annotations": { "readOnlyHint": true },
+    "description": "Find an exact phrase inside one official Federal Register raw-text document and return bounded surrounding context. Use next_cursor to continue after the returned matches.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_number", "query"],
+      "properties": {
+        "document_number": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9A-Za-z-]+$",
+          "description": "Federal Register document number, for example 2024-00366."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500,
+          "description": "Exact case-insensitive phrase to locate in the official raw text."
+        },
+        "max_matches": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 5,
+          "description": "Maximum matching passages to return."
+        },
+        "context_chars": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1500,
+          "default": 800,
+          "description": "Requested surrounding characters before and after each match; the tool may reduce this to keep output valid."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional match continuation cursor. Copy next_cursor from the previous response exactly; omit for the first match page."
+        }
+      }
+    }
+  },
+  {
+    "name": "ecfr_get_structure",
+    "annotations": { "readOnlyHint": true },
+    "description": "Read a paginated, bounded view of the official eCFR title structure. Optionally focus on a chapter, part, or subpart; copy next_cursor to reach every later node in a large tree.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "CFR title number."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Optional eCFR issue date (YYYY-MM-DD). Defaults to the title's current official issue date."
+        },
+        "chapter": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional chapter identifier, for example I."
+        },
+        "part": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional part identifier, for example 240."
+        },
+        "subpart": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional subpart identifier, for example A. Requires part."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 2,
+          "description": "Maximum child depth in the returned structure summary."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional structure continuation cursor. Copy next_cursor from the previous response exactly; omit for the first node page."
+        }
+      }
+    }
+  },
+  {
+    "name": "ecfr_get_fragment",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve official eCFR XML for one subpart or appendix/table. Use the exact identifier returned by ecfr_get_structure; omit date for current text or provide an issue date for a historical version.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "part", "fragment_type", "identifier"],
+      "properties": {
+        "title": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "CFR title number."
+        },
+        "part": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Parent part identifier, for example 60."
+        },
+        "fragment_type": {
+          "type": "string",
+          "enum": ["subpart", "appendix"],
+          "description": "The eCFR fragment type."
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Exact subpart or appendix identifier returned by ecfr_get_structure."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Optional eCFR issue date (YYYY-MM-DD). Defaults to the title's current official issue date."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional continuation cursor. Copy next_cursor from the previous response exactly; omit for the first page."
+        }
+      }
+    }
+  },
+  {
+    "name": "ecfr_get_section",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve the current official eCFR XML for one section. The current issue date is resolved from the eCFR titles endpoint rather than guessed from the local clock.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "section"],
+      "properties": {
+        "title": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "CFR title number."
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Section identifier, for example 240.10b-5."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional continuation cursor. Copy next_cursor from the previous response exactly; omit for the first page."
+        }
+      }
+    }
+  },
+  {
+    "name": "ecfr_get_version",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve official historical eCFR XML for one section as of a specified issue date.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "section", "date"],
+      "properties": {
+        "title": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "CFR title number."
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Section identifier, for example 240.10b-5."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Historical eCFR issue date (YYYY-MM-DD)."
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2048,
+          "description": "Optional continuation cursor. Copy next_cursor from the previous response exactly; omit for the first page."
+        }
+      }
+    }
+  }
+]

@@ -29,3 +29,25 @@ Conventions:
 - Deleting a file here does **not** delete it from OSS; clean up manually if
   ever needed.
 - Dot-files and these READMEs are not uploaded.
+
+## Official icon metadata v1
+
+Optionally add [icon.json](zcode-site/icon.json) beside icon.png, including for built-ins without a marketplace entry. No package version change is required.
+
+- `bg` sets only the color icon frame, never a bare mention or monochrome glyph. Use "#RRGGBB" or both light and dark colors. The client controls size, rounding and padding.
+- `svg` accepts Lucide nodes (Sites uses a 24-unit grid, round strokes of width 2 and no fill) or SVG text. Provide at least one field. Missing fields use client defaults.
+
+```json
+{
+  "bg": "#173451",
+  "svg": "<svg viewBox=\"0 0 16 16\" fill=\"currentColor\"><circle cx=\"8\" cy=\"8\" r=\"6\"/></svg>"
+}
+```
+
+Use flat path, circle, ellipse, line, rect, polygon or polyline shapes with numeric coordinates. Only currentColor and none are accepted for paint. Stroke width, caps, joins and fill rule are supported. No styles, references, scripts, entities or nested shapes. Limit each file to 16 KiB and 64 shapes.
+
+Distribution and incremental publishing share one generator. Source icon.json files stay local. Images publish before `assets/icons.v1.json`. Example output:
+```json
+{"version":1,"icons":{"example":{"bg":"#173451","svg":{"viewBox":"0 0 16 16","nodes":[["circle",{"cx":"8","cy":"8","r":"6","fill":"currentColor"}]]}}}}
+```
+Match names only within the official marketplace. Nodes use React attribute names and SVG defaults for omitted paint. Replace the entire snapshot on update, including an empty map after deleting the last configuration. Run `python3 -m unittest discover -s tests -p 'test_icon*.py'`.

@@ -2,7 +2,8 @@
   "mcpServers": {
     "wind-stock": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_stock",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/stock",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -10,7 +11,8 @@
     },
     "wind-index": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_index",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/index",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -18,7 +20,8 @@
     },
     "wind-fund": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_fund",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/fund",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -26,7 +29,8 @@
     },
     "wind-bond": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_bond",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/bond",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -34,7 +38,8 @@
     },
     "wind-economic": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_economic",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/economic",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
@@ -42,15 +47,17 @@
     },
     "wind-docs": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_docs",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/financial-docs",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"
       }
     },
-    "wind-global-stock": {
+    "wind-analytics": {
       "type": "http",
-      "url": "${ZCODE_BASE_URL}/api/v1/mcp/server/finance_wind_global_stock",
+      "isolation": "global",
+      "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/wind_mcp/analytics",
       "auth": {
         "type": "zcode_official",
         "provider": "jwt_token"

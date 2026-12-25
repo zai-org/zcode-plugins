@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,7 +70,10 @@ async function setup(
     write: async (path, text) => {
       // 保证修改时间晚于上一次编译开始的时间（文件系统时间精度）。
       await new Promise((done) => setTimeout(done, 15));
-      await writeFile(join(workspace, path), text);
+      const target = join(workspace, path);
+      // 模拟一次完整保存，避免 watch 把截断后的空文件当作一次编辑。
+      await writeFile(`${target}.tmp`, text);
+      await rename(`${target}.tmp`, target);
     },
   };
   open.push(result);
@@ -146,12 +149,12 @@ describe.skipIf(process.platform === "win32")("tools", () => {
     expect(state.snapshot).toMatchObject({ seq: 1, parts: 1, pages: 1 });
     const part = await t.client.readResource({ uri: URIS.pdfPart(state.snapshot!.seq, 0) });
     expect(Buffer.from((part.contents[0] as { blob: string }).blob, "base64").subarray(0, 5).toString()).toBe("%PDF-");
-    t.updates.length = 0;
     for (let round = 1; round <= 4; round++) {
+      t.updates.length = 0;
       await t.write("main.typ", `${PAPER["main.typ"]}Round ${round}.\n`);
       await t.call("check");
+      await expect.poll(() => t.updates).toContain(STATE_URI);
     }
-    expect(t.updates.filter((uri) => uri === STATE_URI).length).toBeGreaterThanOrEqual(4);
     expect((await t.state()).snapshot!.seq).toBe(5);
     // 只保留最近的快照。
     await expect(t.client.readResource({ uri: URIS.pdfPart(1, 0) })).rejects.toThrow(/no longer available/);

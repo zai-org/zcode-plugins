@@ -1,5 +1,5 @@
 export const PLUGIN_NAME = "zotero";
-export const PLUGIN_VERSION = "0.2.1";
+export const PLUGIN_VERSION = "0.2.2";
 /** manifest `mcpServers` 键、`ui.surfaces[].id` 与资源命名空间保持一致。 */
 export const SERVER_NAME = "zotero";
 export const SURFACE_ID = "zotero";

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>FaTianShi</title>
+  <rect width="512" height="512" fill="#175E63"/>
+  <path d="M136 96 H300 L376 172 V416 H136 Z" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linejoin="round"/>
+  <polyline points="296,96 296,176 376,176" fill="none" stroke="#99E2DF" stroke-width="24" stroke-linejoin="round"/>
+  <line x1="184" y1="232" x2="320" y2="232" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <line x1="184" y1="286" x2="284" y2="286" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <polyline points="196,348 228,378 292,318" fill="none" stroke="#99E2DF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

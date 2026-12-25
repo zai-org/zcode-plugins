@@ -34,6 +34,7 @@ import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from icon_index import INDEX_PATH, write_index
 from validate import PLUGIN_ROOTS, plugin_manifest_path, resolve_plugin_dir, ui_surface_errors
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -221,7 +222,7 @@ def build_index_entry(entry: dict, artifact_path: Path, base_url: str) -> dict:
     return plugin_index
 
 
-def list_assets() -> list[tuple[Path, str]]:
+def list_assets(workdir: Path) -> list[tuple[Path, str]]:
     """(local_path, rel) for every publishable file under assets/, where rel
     is the path relative to the distribution root (\"assets/<...>\").
 
@@ -230,13 +231,24 @@ def list_assets() -> list[tuple[Path, str]]:
     if not ASSETS_DIR.is_dir():
         return []
     out: list[tuple[Path, str]] = []
+    configs = []
     for f in regular_files(ASSETS_DIR):
         rel = f.relative_to(ASSETS_DIR).as_posix()
         if any(part.startswith(".") for part in f.relative_to(ASSETS_DIR).parts):
             continue
         if rel in ("README.md", "README_CN.md"):
             continue
+        if f.name == "icon.json":
+            if f.parent.parent != ASSETS_DIR:
+                raise UnsafeTree(f"invalid icon config location: {rel}")
+            configs.append(f)
+            continue
+        if f"assets/{rel}" == INDEX_PATH:
+            raise UnsafeTree(f"{INDEX_PATH} is generated")
         out.append((f, f"assets/{rel}"))
+    index = workdir / INDEX_PATH
+    write_index(configs, index)
+    out.append((index, INDEX_PATH))
     return out
 
 
@@ -277,11 +289,12 @@ def main() -> int:
     (DIST / "marketplace.json").write_text(published_text, encoding="utf-8")
     (DIST / ".nojekyll").write_text("")
 
-    assets = list_assets()
+    assets = list_assets(DIST)
     for local, rel in assets:
         dest = DIST / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(local, dest)
+        if local != dest:
+            shutil.copyfile(local, dest)
 
     print(f"Built dist/ with {len(index_plugins)} plugin artifact(s) "
           f"and {len(assets)} asset file(s)")
