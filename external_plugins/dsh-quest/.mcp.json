@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "dsh-quest": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "dsh-quest-service@0.9.7"
+      ],
+      "enabled": true,
+      "timeoutMs": 30000
+    }
+  }
+}
