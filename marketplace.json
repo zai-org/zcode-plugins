@@ -1526,7 +1526,7 @@
         "en": "Generate 3D models from text or reference images, create Smart Low Poly models, retexture existing models, and add rigs and preset animations for characters, props, and 3D presentations.",
         "zh-CN": "根据文字或参考图片生成 3D 模型，支持低模（Smart Low Poly）、重新贴图、骨骼绑定和预设动画，适合制作角色、道具和 3D 展示素材。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1569,7 +1569,7 @@
         "en": "Generate 3D models from text or images, with texturing, mesh simplification, format conversion, humanoid rigging, and preset animations.",
         "zh-CN": "根据文字或图片生成 3D 模型，支持贴图、减面、格式转换、人形角色绑骨与预设动画，适合制作游戏资产和 3D 展示素材。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1614,7 +1614,7 @@
         "en": "Turn single or multi-view images into 3D models, add textures, and split models into parts for further editing and asset creation.",
         "zh-CN": "将单张或多视角图片转换为 3D 模型，支持贴图和模型拆件，便于继续编辑或制作 3D 资产。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"

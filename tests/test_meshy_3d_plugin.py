@@ -1,7 +1,7 @@
 """Behavioural contract for the meshy-3d plugin.
 
 Runs the real `mcp/server.mjs` over stdio against a fake ZCode API on loopback, the
-same way the ZCode host drives it: identity arrives in `params._meta`, never in env.
+same way the ZCode host drives it: identity and workspace arrive in `params._meta`.
 Product downloads are served by the same fake server under /cdn/ so the tests can
 check that no identity header ever reaches a product URL.
 """
@@ -222,6 +222,7 @@ class MeshyServerTest(unittest.TestCase):
         FakeZCode.script = {}
         FakeZCode.redirects = {}
         # 服务端按真实路径写文件（macOS 的 /var 是 /private/var 的符号链接），断言也用真实路径。
+        # Launch outside the workspace, as a global server has no project-specific cwd.
         self.sandbox = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.sandbox, ignore_errors=True)
         self.project = (self.sandbox / "project").resolve()
@@ -283,6 +284,7 @@ class MeshyServerTest(unittest.TestCase):
 
     def call(self, arguments, tool="submit_meshy_task", auth=None, base_url=None, wait_budget_ms=10_000, **extra_env):
         meta = {
+            "workspace_path": str(self.project),
             AUTH_KEY: auth
             if auth is not None
             else {"ok": True, "headers": {"Authorization": JWT, "Bigmodel-Organization": "org-1"}},
@@ -306,7 +308,7 @@ class MeshyServerTest(unittest.TestCase):
             capture_output=True,
             text=True,
             env=env,
-            cwd=self.project,
+            cwd=self.sandbox,
             timeout=60,
         )
         lines = list(map(json.loads, proc.stdout.splitlines()))
@@ -320,7 +322,6 @@ class MeshyServerTest(unittest.TestCase):
         return {
             **os.environ,
             "ZCODE_BASE_URL": base_url or self.origin,
-            "ZCODE_PROJECT_DIR": str(self.project),
             "ZCODE_PLUGIN_DATA": str(self.data_dir),
             "MESHY_3D_RETRY_DELAY_MS": "10",
             "MESHY_3D_POLL_INTERVAL_MS": "10",
@@ -331,12 +332,12 @@ class MeshyServerTest(unittest.TestCase):
     def raw(self, stdin, **extra_env):
         """Feed raw protocol lines to the server; returns (exit code, parsed replies, stderr)."""
         proc = subprocess.run(
-            ["node", str(SERVER)], input=stdin, capture_output=True, text=True, env=self.env(**extra_env), cwd=self.project, timeout=60
+            ["node", str(SERVER)], input=stdin, capture_output=True, text=True, env=self.env(**extra_env), cwd=self.sandbox, timeout=60
         )
         return proc.returncode, [json.loads(line) for line in proc.stdout.splitlines()], proc.stderr
 
     def tool_call(self, name, arguments, request_id=3):
-        meta = {AUTH_KEY: {"ok": True, "headers": {"Authorization": JWT}}}
+        meta = {"workspace_path": str(self.project), AUTH_KEY: {"ok": True, "headers": {"Authorization": JWT}}}
         message = {"jsonrpc": "2.0", "method": "tools/call", "params": {"name": name, "arguments": arguments, "_meta": meta}}
         if request_id is not None:
             message["id"] = request_id
@@ -839,6 +840,61 @@ class MeshyServerTest(unittest.TestCase):
                 self.assert_rejected_locally({"action": "remesh", "model_url": value}, expected)
         # A local model passed where an image is expected gets the same explanation.
         self.assert_rejected_locally({"action": "generate", "images": ["models/knight.glb"]}, "本地 3D 模型")
+
+    def test_global_server_isolates_concurrent_workspaces(self):
+        other = self.sandbox / ("other " if os.name == "posix" else "other")
+        other.mkdir()
+        (self.project / "front.png").write_bytes(PNG + b"first")
+        (other / "front.png").write_bytes(PNG + b"second")
+        FakeZCode.script[UPLOAD] = [ok({"url": "https://oss.example/front.png"})]
+        FakeZCode.script[SUBMIT] = [submitted()]
+        FakeZCode.script[QUERY] = [self.finished()]
+        args = {"action": "generate", "images": ["front.png"]}
+        first = self.tool_call("submit_meshy_task", args, 1)
+        second = self.tool_call("submit_meshy_task", {**args, "output_dir": "models"}, 2)
+        second["params"]["_meta"].update(workspace_path=str(other), project_dir=str(self.project))
+        second["params"]["_meta"][AUTH_KEY]["headers"]["Authorization"] = "Bearer second"
+        query = self.tool_call("get_meshy_task", {"task_id": PREVIEW, "output_dir": "fetched"}, 3)
+        meta = query["params"]["_meta"]
+        del meta["workspace_path"]
+        meta["com.zcode/request-context"] = {"workspace_path": str(other)}
+        code, replies, stderr = self.raw(
+            "".join(json.dumps(m) + "\n" for m in (first, second, query)),
+            ZCODE_PROJECT_DIR=str(self.project), CLAUDE_PROJECT_DIR=str(self.project),
+        )
+        self.assertEqual(code, 0, stderr)
+        results = {r["id"]: r["result"] for r in replies if "id" in r}
+        for i, folder in [(1, self.project / "generated-3d"), (2, other / "models"), (3, other / "fetched")]:
+            result = results[i]
+            self.assertNotIn("isError", result, self.text(result))
+            files = result["structuredContent"]["files"]
+            self.assertTrue(files)
+            for item in files:
+                path = Path(item["path"])
+                self.assertIn(folder.resolve(), path.parents)
+                self.assertTrue(path.is_file())
+        uploads = {r["headers"]["authorization"]: r["body"] for r in self.requests_to(UPLOAD)}
+        self.assertIn(PNG + b"first", uploads[JWT])
+        self.assertIn(PNG + b"second", uploads["Bearer second"])
+
+    def test_global_server_refuses_missing_or_invalid_workspace_before_spending(self):
+        messages = []
+        for i, value in enumerate([None, "", ".", 1, str(self.project / "missing"), str(SERVER)]):
+            msg = self.tool_call("submit_meshy_task", {"action": "generate", "images": ["https://a/1.png"]}, i)
+            meta = msg["params"]["_meta"]
+            if value is None:
+                del meta["workspace_path"]
+            else:
+                meta["workspace_path"] = value
+            messages.append(msg)
+        code, replies, stderr = self.raw("".join(json.dumps(m) + "\n" for m in messages),
+                                         ZCODE_PROJECT_DIR=str(self.project))
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(len(replies), len(messages))
+        for reply in replies:
+            self.assertTrue(reply["result"]["isError"])
+            self.assertIn("workspace_path", self.text(reply["result"]))
+        self.assertEqual(FakeZCode.requests, [])
 
     def test_paths_outside_the_workspace_are_refused_before_any_request(self):
         secret = self.sandbox / "secret.png"
@@ -2611,7 +2667,7 @@ dns.promises.lookup = async (host, options) => {
     def start_server(self, **extra_env):
         proc = subprocess.Popen(
             ["node", str(SERVER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, env=self.env(**extra_env), cwd=self.project,
+            text=True, env=self.env(**extra_env), cwd=self.sandbox,
         )
         self.addCleanup(proc.kill)
         return proc
@@ -2736,7 +2792,8 @@ class MeshyManifestTest(unittest.TestCase):
         self.assertEqual(server["type"], "stdio")
         self.assertEqual(server["command"], "node")
         self.assertEqual(server["args"], ["${ZCODE_PLUGIN_ROOT}/mcp/server.mjs"])
-        self.assertEqual(server["cwd"], "${ZCODE_PROJECT_DIR}")
+        self.assertNotIn("cwd", server)
+        self.assertEqual(server["isolation"], "global")
         self.assertEqual(server["timeoutMs"], 330000)
         self.assertEqual(server["auth"], {"type": "zcode_official", "provider": "jwt_token"})
         self.assertNotIn("env", server, "identity must come from _meta, never from static env")
@@ -2902,7 +2959,7 @@ class MeshyManifestTest(unittest.TestCase):
         self.assertIn("只在提交的那次调用", readme_cn)
         # The code builds the folder from the action (submit) or the task kind (get), and the slug from the prompt.
         source = SERVER.read_text(encoding="utf-8")
-        self.assertIn("outputTarget(outputDir, action ?? kind, slugSource)", source)
+        self.assertIn("outputTarget(call.workspace, outputDir, action ?? kind, slugSource)", source)
         self.assertIn("slugSource: body.prompt", source)
 
     def test_skill_stops_replaying_a_request_id_that_stays_unconfirmed(self):
