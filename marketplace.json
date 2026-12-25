@@ -1395,6 +1395,55 @@
       ]
     },
     {
+      "name": "data-studio",
+      "source": "./external_plugins/data-studio",
+      "description": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
+      "description_i18n": {
+        "en": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
+        "zh-CN": "使用 SqlKit 或 DocKit 已保存的连接查看表结构、执行 SQL 或 NoSQL 查询。需运行桌面应用，并开通 GEEKFUN Data Studio 旗舰版或 7 天试用。"
+      },
+      "version": "0.1.15",
+      "author": {
+        "name": "GeekFun",
+        "url": "https://github.com/geek-fun"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "database",
+        "sql",
+        "nosql",
+        "sqlkit",
+        "dockit",
+        "elasticsearch",
+        "opensearch",
+        "mongodb",
+        "dynamodb",
+        "mcp"
+      ],
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/data-studio/icon.png",
+      "license": "Apache-2.0",
+      "homepage": "https://www.geekfun.club/products/data-studio-agent/",
+      "displayName": "Data Studio",
+      "displayName_i18n": {
+        "en": "Data Studio",
+        "zh-CN": "Data Studio 数据库助手"
+      },
+      "privacyPolicy": "https://console.geekfun.club/legal/privacy",
+      "termsOfService": "https://console.geekfun.club/legal/terms",
+      "examplePrompts_i18n": {
+        "en": [
+          "Check the Data Studio bridge status. List available connection names and types without querying any tables.",
+          "Show me the tables in my SqlKit development database. Ask me to choose if more than one connection matches.",
+          "List the collections in my DocKit MongoDB database without reading any documents."
+        ],
+        "zh-CN": [
+          "检查 Data Studio 桥接状态，只列出可用连接的名称和类型，不查询表数据。",
+          "列出 SqlKit 开发数据库中的表。如果有多个匹配的连接，请先让我选择。",
+          "列出 DocKit 中 MongoDB 数据库的集合，不读取文档内容。"
+        ]
+      }
+    },
+    {
       "name": "image-generation",
       "source": "./plugins/image-generation",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/image-generation/icon.png",
