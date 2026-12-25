@@ -1938,6 +1938,40 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "super-swarm",
+      "source": "./external_plugins/super-swarm",
+      "version": "2.2.2",
+      "description": "Split a task among ZCode agents with /swarm. Follow their progress in the side panel and see what an independent reviewer flagged.",
+      "displayName": "SuperSwarm",
+      "displayName_i18n": {
+        "en": "SuperSwarm",
+        "zh-CN": "SuperSwarm"
+      },
+      "description_i18n": {
+        "en": "Split a task among ZCode agents with /swarm. Follow their progress in the side panel and see what an independent reviewer flagged.",
+        "zh-CN": "用 /swarm 给多个 Agent 分工，再由另一个 Agent 独立复核。在会话侧栏查看进度和退回原因。"
+      },
+      "category": "developer-tools",
+      "componentTypes": [
+        "agent",
+        "command",
+        "skill",
+        "mcp",
+        "ui"
+      ],
+      "author": {
+        "name": "Qiyuanqiii"
+      },
+      "license": "MIT",
+      "keywords": [
+        "multi-agent",
+        "swarm",
+        "review",
+        "协作",
+        "复核"
+      ]
     }
   ]
 }

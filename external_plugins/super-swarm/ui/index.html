@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SuperSwarm</title>
+  <link rel="icon" href="./yes.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./ui.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <button id="show-stickers" aria-haspopup="dialog" aria-label="查看小狐狸表情"><canvas id="mascot" class="avatar" aria-hidden="true" width="44" height="44"></canvas></button>
+    <span>SuperSwarm</span>
+  </div>
+  <div class="search" role="search">
+    <label for="query"><i data-icon="search"></i></label>
+    <input type="search" id="query" autocomplete="off" spellcheck="false" placeholder="搜索消息和文件" aria-label="搜索消息、成员或文件" aria-keyshortcuts="/">
+    <output id="matches" for="query filter" hidden></output>
+    <button id="clear" class="icon-btn" aria-label="清空搜索" hidden><i data-icon="close"></i></button>
+    <label class="picker">
+      <i data-icon="filter"></i>
+      <select id="filter" aria-label="按成员筛选"><option value="">全部成员</option></select>
+      <i data-icon="down"></i>
+    </label>
+    <button id="unfilter" class="icon-btn" aria-label="取消成员筛选" hidden><i data-icon="close"></i></button>
+  </div>
+  <div class="utilities">
+    <span id="connection" role="status">连接中</span>
+    <button id="theme" class="icon-btn" aria-label="切换主题"><i data-icon="sun"></i></button>
+    <button id="panel-toggle" class="icon-btn" aria-controls="side" aria-expanded="true" aria-label="切换侧栏" disabled>
+      <i data-icon="panel"></i>
+      <span id="compact-progress" aria-hidden="true" hidden>
+        <svg viewBox="0 0 36 36" width="36" height="36">
+          <circle cx="18" cy="18" r="16"></circle>
+          <circle id="ring" cx="18" cy="18" r="16" pathLength="100" transform="rotate(-90 18 18)"></circle>
+        </svg>
+        <span></span>
+      </span>
+    </button>
+  </div>
+</header>
+<div class="shell">
+  <nav aria-label="协作视图">
+    <button data-view="board" aria-pressed="true" aria-controls="board"><span><i data-icon="chat"></i></span>消息</button>
+    <button data-view="tasks" aria-pressed="false" aria-controls="tasks" hidden><span><i data-icon="tasks"></i></span>任务池</button>
+    <button data-view="knowledge" aria-pressed="false" aria-controls="knowledge" hidden><span><i data-icon="book"></i></span>知识</button>
+    <button data-view="members" aria-pressed="false" aria-controls="members"><span><i data-icon="users"></i></span>成员</button>
+    <button data-view="graph" aria-pressed="false" aria-controls="graph"><span><i data-icon="network"></i></span>关系图</button>
+  </nav>
+  <main>
+    <div id="loading" role="status">正在加载…</div>
+    <div class="columns" id="content" hidden>
+      <div class="primary">
+        <section class="heading" aria-labelledby="title">
+          <h1>
+            <button id="task-toggle" aria-expanded="false" aria-controls="task-details">
+              <span id="title"></span><i data-icon="down"></i>
+            </button>
+          </h1>
+          <div id="task-details" hidden>
+            <p id="goal"></p>
+            <div class="task-info"><span id="task-time"></span>
+              <button id="copy-id" class="text-btn"><span id="run-id"></span><i data-icon="copy"></i></button>
+            </div>
+          </div>
+        </section>
+        <div id="warning" role="status" hidden>
+          <i data-icon="blocked"></i><span></span>
+          <button id="retry" class="text-btn" hidden>重试</button>
+        </div>
+        <section id="board" class="view" aria-label="消息">
+          <ol id="feed" tabindex="0" aria-label="消息记录"></ol>
+          <div class="empty" id="empty" hidden><i data-icon="search"></i><p>没找到消息</p><button class="text-btn" id="reset">清除筛选</button></div>
+          <div id="follow" hidden>
+            <button id="new-posts" aria-label="回到最新消息"><i data-icon="follow"></i></button>
+          </div>
+        </section>
+        <section id="tasks" class="view" aria-label="任务池" hidden>
+          <div class="list-tools">
+            <select id="task-status" aria-label="按任务状态筛选">
+              <option value="">全部任务</option>
+              <option value="ready">可领取</option>
+              <option value="waiting">等待中</option>
+              <option value="working">进行中</option>
+              <option value="blocked">受阻</option>
+              <option value="submitted">待复核</option>
+              <option value="passed">复核通过</option>
+              <option value="retired">已撤销</option>
+            </select>
+            <span id="capacity"></span>
+          </div>
+          <div id="pool" class="records" tabindex="0" aria-label="任务列表"></div>
+        </section>
+        <section id="knowledge" class="view" aria-label="知识" hidden>
+          <div class="list-tools">
+            <select id="topic" aria-label="按知识类型筛选">
+              <option value="">全部知识</option>
+            </select>
+            <label id="history-toggle" hidden><input id="history" type="checkbox">显示已更正条目</label>
+          </div>
+          <div id="notes" class="records" tabindex="0" aria-label="知识条目"></div>
+        </section>
+        <section id="members" class="view" aria-label="成员" hidden>
+          <div id="people" tabindex="0"></div>
+        </section>
+        <section id="graph" class="view" aria-label="关系图" hidden>
+          <div id="canvas" tabindex="0"></div>
+          <div class="controls replay">
+            <button id="play" class="icon-btn" aria-label="回放"><i data-icon="play"></i></button>
+            <button id="back" class="icon-btn" aria-label="上一条"><i data-icon="back"></i></button>
+            <input id="step" type="range" min="1" max="1" value="1" aria-label="回放进度">
+            <button id="next" class="icon-btn" aria-label="下一条"><i data-icon="next"></i></button>
+            <output id="counter" for="step"></output>
+            <button id="latest" class="text-btn" aria-pressed="true"><i data-icon="live"></i><span>实时</span></button>
+          </div>
+          <div id="current"></div>
+        </section>
+      </div>
+      <aside id="side" aria-label="协作概览">
+        <div class="side-scroll">
+          <div class="side-head">
+            <h2 id="phase"></h2>
+            <span id="count"></span>
+            <button id="panel-close" class="icon-btn" aria-label="关闭侧栏"><i data-icon="close"></i></button>
+          </div>
+          <progress id="progress" value="0" max="1" aria-label="提交进度"></progress>
+          <div id="review-count" hidden></div>
+          <p id="suggestion" hidden></p>
+          <h2 id="aside-title" class="sr-only">成员分工</h2>
+          <div id="roster" aria-labelledby="aside-title"></div>
+          <section id="pending" hidden>
+            <h2>待确认消息</h2>
+            <p id="recipients"></p>
+          </section>
+          <button id="mini" aria-label="查看关系图" hidden>
+            <span class="expand-icon"><i data-icon="expand"></i></span>
+            <span id="thumbnail"></span>
+          </button>
+          <section id="saved" hidden>
+            <h2><i data-icon="flag"></i>检查点</h2>
+            <p id="checkpoint"></p>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+<div id="shade" hidden></div>
+<div id="notice" role="status"></div>
+<dialog id="stickers" aria-labelledby="sticker-name">
+  <div class="sticker-heading">
+    <h2 id="sticker-name" aria-live="polite"></h2>
+    <button id="hide-stickers" class="icon-btn" aria-label="关闭表情册"><i data-icon="close"></i></button>
+  </div>
+  <div id="sticker-preview"></div>
+  <div id="sticker-choices" role="group" aria-label="选择表情"></div>
+</dialog>
+</body>
+</html>

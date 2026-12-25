@@ -1,0 +1,43 @@
+{
+  "name": "super-swarm",
+  "version": "2.2.2",
+  "description": "Split a task among ZCode agents with /swarm. Follow their progress in the side panel and see what an independent reviewer flagged.",
+  "author": {
+    "name": "Qiyuanqiii"
+  },
+  "license": "MIT",
+  "skills": "./skills",
+  "commands": "./commands",
+  "agents": "./agents",
+  "mcpServers": {
+    "team": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "ZCODE_PLUGIN_DATA": "${ZCODE_PLUGIN_DATA}"
+      }
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "board",
+        "title": {
+          "en": "SuperSwarm",
+          "zh-CN": "SuperSwarm"
+        },
+        "server": "team",
+        "resourceUri": "ui://super-swarm/board.html",
+        "availability": "session"
+      }
+    ]
+  },
+  "description_i18n": {
+    "en": "Split a task among ZCode agents with /swarm. Follow their progress in the side panel and see what an independent reviewer flagged.",
+    "zh-CN": "用 /swarm 给多个 Agent 分工，再由另一个 Agent 独立复核。在会话侧栏查看进度和退回原因。"
+  }
+}

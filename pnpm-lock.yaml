@@ -226,6 +226,8 @@ importers:
 
   ui-plugins/soundcraft: {}
 
+  ui-plugins/super-swarm: {}
+
   ui-plugins/typst-workbench:
     dependencies:
       '@modelcontextprotocol/sdk':
