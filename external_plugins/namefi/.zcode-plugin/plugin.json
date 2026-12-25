@@ -1,0 +1,33 @@
+{
+  "name": "namefi",
+  "version": "1.0.1",
+  "description": "Search, register, and manage domains and DNS through Namefi, with guided dynamic DNS and HTTPS setup workflows.",
+  "author": {
+    "name": "Namefi by D3Serve Labs Inc.",
+    "url": "https://namefi.io"
+  },
+  "homepage": "https://namefi.io",
+  "repository": "https://github.com/d3servelabs/namefi-zcode-plugins",
+  "license": "MIT",
+  "keywords": [
+    "domains",
+    "dns",
+    "domain-registration",
+    "namefi",
+    "web3",
+    "mcp",
+    "dynamic-dns",
+    "dyndns",
+    "nat",
+    "port-forwarding",
+    "https",
+    "reverse-proxy",
+    "caddy",
+    "traefik"
+  ],
+  "skills": "skills",
+  "description_i18n": {
+    "en": "Search, register, and manage domains and DNS through Namefi, with guided dynamic DNS and HTTPS setup workflows.",
+    "zh-CN": "通过 Namefi 搜索、注册和管理域名及 DNS，并提供动态 DNS 与 HTTPS 配置工作流。"
+  }
+}
