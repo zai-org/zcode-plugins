@@ -1,0 +1,30 @@
+{
+  "name": "chartslibraryui",
+  "displayName": "ChartslibraryUI",
+  "description": "Charts for dashboards, reports and finance views in React, plain JavaScript and Python. Adds the ChartslibraryUI MCP server (search charts, read props, get source) and a skill that tells the agent how to install and use them. 41 of 74 chart types are free (MIT).",
+  "description_i18n": {
+    "en": "Charts for dashboards, reports and finance views in React, plain JavaScript and Python. Adds the ChartslibraryUI MCP server (search charts, read props, get source) and a skill that tells the agent how to install and use them. 41 of 74 chart types are free (MIT).",
+    "zh-CN": "用于仪表盘、报表和财务视图的图表，支持 React、原生 JavaScript 和 Python。插件提供 ChartslibraryUI MCP 服务器（搜索图表、查看属性、获取源码）和一个技能，告诉 Agent 如何安装和使用这些图表。74 种图表中有 41 种免费（MIT）。"
+  },
+  "version": "0.1.0",
+  "author": {
+    "name": "ChartslibraryUI",
+    "url": "https://chartslibraryui.com"
+  },
+  "homepage": "https://chartslibraryui.com",
+  "repository": "https://github.com/chartslibraryui/chartslibraryui",
+  "license": "MIT",
+  "keywords": ["charts", "dashboard", "react", "data-visualization", "finance", "mcp"],
+  "skills": "./skills",
+  "mcpServers": ".mcp.json",
+  "userConfig": {
+    "accessKey": {
+      "title": "Pro access key (optional)",
+      "description": "Leave empty for the 41 free charts. With a Pro plan, paste the access key from chartslibraryui.com/account to get all 74.",
+      "type": "string",
+      "required": false,
+      "sensitive": true,
+      "default": ""
+    }
+  }
+}

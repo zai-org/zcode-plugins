@@ -1938,6 +1938,40 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "chartslibraryui",
+      "displayName": "ChartslibraryUI",
+      "source": "./external_plugins/chartslibraryui",
+      "description": "Charts for dashboards, reports and finance views in React, plain JavaScript and Python. Adds the ChartslibraryUI MCP server (search charts, read props, get source) and a skill that tells the agent how to install and use them. 41 of 74 chart types are free (MIT).",
+      "description_i18n": {
+        "en": "Charts for dashboards, reports and finance views in React, plain JavaScript and Python. Adds the ChartslibraryUI MCP server (search charts, read props, get source) and a skill that tells the agent how to install and use them. 41 of 74 chart types are free (MIT).",
+        "zh-CN": "用于仪表盘、报表和财务视图的图表，支持 React、原生 JavaScript 和 Python。插件提供 ChartslibraryUI MCP 服务器（搜索图表、查看属性、获取源码）和一个技能，告诉 Agent 如何安装和使用这些图表。74 种图表中有 41 种免费（MIT）。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "ChartslibraryUI",
+        "url": "https://chartslibraryui.com"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "charts",
+        "dashboard",
+        "react",
+        "data-visualization",
+        "finance",
+        "mcp"
+      ],
+      "examplePrompts": [
+        "Build a revenue dashboard with MRR by month, churn and signups by channel",
+        "Add a budget vs actual chart to this page, with the variance by month"
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "做一个收入仪表盘，包含按月 MRR、流失率和按渠道的注册数",
+          "在这个页面加一个预算与实际对比图，并显示每月差异"
+        ]
+      }
     }
   ]
 }

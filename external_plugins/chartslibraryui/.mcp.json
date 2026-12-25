@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "chartslibraryui": {
+      "type": "http",
+      "url": "https://chartslibraryui.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.accessKey}"
+      },
+      "enabled": true,
+      "timeoutMs": 30000
+    }
+  }
+}
