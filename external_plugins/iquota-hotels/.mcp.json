@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "iquota": {
+      "type": "http",
+      "url": "https://iquota.io/mcp",
+      "enabled": true,
+      "timeoutMs": 60000
+    }
+  }
+}

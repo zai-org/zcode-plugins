@@ -1,0 +1,24 @@
+{
+  "name": "iquota-hotels",
+  "description": "Search, quote and book independent hotels, apartments and villas with live prices through the iQuota remote MCP server. Book direct with the owner, pay at the property, 0% commission. Coverage is small today: a few properties in Spain.",
+  "description_i18n": {
+    "en": "Search, quote and book independent hotels, apartments and villas with live prices through the iQuota remote MCP server. Book direct with the owner, pay at the property, 0% commission. Coverage is small today: a few properties in Spain.",
+    "zh-CN": "通过 iQuota 远程 MCP 服务查询并直接预订独立酒店、公寓和别墅的实时价格与空房。直接向业主预订，到店付款，0% 佣金。目前收录的住宿很少，均在西班牙。"
+  },
+  "version": "1.0.0",
+  "author": {
+    "name": "iQuota",
+    "url": "https://iquota.io"
+  },
+  "keywords": [
+    "hotels",
+    "travel",
+    "booking",
+    "holiday-rentals",
+    "spain",
+    "mcp",
+    "酒店",
+    "预订",
+    "旅游"
+  ]
+}
