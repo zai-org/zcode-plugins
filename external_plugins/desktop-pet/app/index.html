@@ -1,0 +1,834 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    background: transparent;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+  }
+  /* 宠物容器：固定在窗口左下，精灵图和角标都相对它定位。
+     --pet-shift 是面板展开时窗口被屏幕边挤得横移的距离（向左为负），狗往反方向挪同样的距离，屏幕上就原地不动 */
+  #pet-box {
+    position: absolute;
+    left: calc(27px - var(--pet-shift, 0px)); bottom: 12px;
+    width: 106px; height: 115px;
+  }
+  /* 精灵图播放器：一张雪碧图按行列步进播放 */
+  #pet {
+    position: absolute;
+    left: 0; top: 0;
+    width: 106px; height: 115px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated; /* 像素风放大不糊 */
+    display: none;
+  }
+  /* 素材未就绪时的占位形象 */
+  #pet-fallback {
+    position: absolute;
+    left: -2px; top: 3px;
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: #ffd76e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px;
+    animation: bob 2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  /* 角标：正在处理的会话数，压在宠物右上角；数量为 0 时隐藏 */
+  #badge {
+    position: absolute;
+    top: -2px; right: -8px;
+    min-width: 17px; height: 17px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: #ff3b30;
+    border: 1.5px solid #fff;
+    font: 600 11px/14px -apple-system, "PingFang SC", sans-serif;
+    color: #fff;
+    text-align: center;
+    display: none;
+    z-index: 8;
+  }
+  /* 平时透明度：狗平时半透明，免得挡住下面的内容（角标不跟着透明，数字始终看得清）。
+     鼠标放到它身上，或它正在提醒你（body.alert：等你确认、庆祝完成、出错）时变回不透明 */
+  #pet, #pet-fallback { opacity: var(--pet-opacity, 1); transition: opacity 0.18s; }
+  #pet-box:hover #pet, #pet-box.hover #pet, body.alert #pet { opacity: 1; }
+  /* 挂在屏幕右边缘时：狗原地转身朝向屏幕里，收起后露出来的就是头 */
+  body.dock-right #pet-box { transform: scaleX(-1); }
+  /* 角标跟着翻到了头的另一侧，文字再翻回来才不是反的 */
+  body.dock-right #badge { transform: scaleX(-1); }
+  /* 面板开着时窗口变宽，挂在右边缘的狗要待在窗口右侧才能一直贴着屏幕边 */
+  body.dock-right.panel-open #pet-box { left: auto; right: 27px; }
+  /* 气泡：事件提醒 */
+  #bubble {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    max-width: 210px;
+    padding: 5px 9px;
+    background: #fff;
+    border: 1.5px solid #333;
+    border-radius: 10px;
+    font: 12px/1.4 -apple-system, "PingFang SC", sans-serif;
+    color: #222;
+    white-space: nowrap;
+    display: none;
+    z-index: 9;
+  }
+  #bubble.show { display: block; }
+  /* 悬停的样式同时写给 :hover 和 .hover：这种窗口里的网页视图收不到鼠标移动事件，:hover 不会自己变，
+     .hover 由页面按外壳报上来的鼠标位置加（见脚本里「悬停」一段） */
+  /* 会话面板：单击宠物弹出，列出所有会话（在处理的在前，已结束的在后） */
+  #panel {
+    position: absolute;
+    top: 4px; left: 4px; right: 4px; bottom: 138px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1.5px solid #333;
+    border-radius: 10px;
+    font: 12px/1.5 -apple-system, "PingFang SC", sans-serif;
+    color: #222;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 5;
+  }
+  #panel.show { display: flex; }
+  #panel .head {
+    padding: 5px 9px;
+    font-weight: 600;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #panel .head .tools { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  #panel .head .clear { cursor: pointer; font-size: 11px; color: #555; }
+  #panel .head .clear:hover, #panel .head .clear.hover { color: #111; }
+  #panel .head .close { cursor: pointer; }
+  #panel .list { overflow-y: auto; flex: 1; }
+  /* 列表的滚动条：常显的细条，让人看得出下面还有（只在内容超出时出现） */
+  #panel .list::-webkit-scrollbar { width: 6px; }
+  #panel .list::-webkit-scrollbar-track { background: transparent; }
+  #panel .list::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 3px; }
+  /* 一行一个会话：第一行会话名（最多两行），第二行状态说明；已结束的行右侧带删除按钮 */
+  #panel .row {
+    padding: 6px 9px;
+    border-bottom: 1px dashed #eee;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  #panel .row:hover, #panel .row.hover { background: #f4f4f4; }
+  #panel .row .main { flex: 1; min-width: 0; }
+  /* 行首的序号：气泡里的「第 N 个任务」指的就是它 */
+  #panel .row .no {
+    flex: none;
+    margin-top: 2px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    color: #666;
+    background: #efefef;
+    border-radius: 9px;
+  }
+  #panel .row .del {
+    display: none;
+    padding: 0 2px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #bbb;
+    cursor: pointer;
+  }
+  #panel .row .del:hover, #panel .row .del.hover { color: #333; }
+  #panel .row.ended .del { display: block; }
+  #panel .row .title {
+    color: #111;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-all;
+  }
+  #panel .row .meta {
+    margin-top: 1px;
+    font-size: 11px;
+    color: #8a8a8a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #panel .empty { padding: 16px 9px; color: #999; text-align: center; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div id="bubble"></div>
+  <div id="panel">
+    <div class="head"><span>会话<span id="panel-count"></span></span><span class="tools"><span class="clear" id="panel-clear">清空已结束</span><span class="close" id="panel-close">✕</span></span></div>
+    <div class="list" id="session-list"></div>
+  </div>
+  <div id="pet-box">
+    <div id="pet-fallback">🐶</div>
+    <div id="pet"></div>
+    <div id="badge"></div>
+  </div>
+  <script>
+    // ===== 和外壳通信 =====
+    // 页面不关心外壳是什么（这里是 macOS 自带脚本引擎开出的窗口），两边只走两组消息：
+    //   页面 → 外壳  window.webkit.messageHandlers.pet.postMessage(JSON 字符串)
+    //   外壳 → 页面  调用页面的 window.petShellNotify(消息)
+    // 对外提供和原来 Electron 版同名、同用法的一组方法（window.petBridge），页面其它代码不用关心外壳是谁。
+    // 移植到别的系统时，照这两组消息另写一个外壳，或在这里把 petBridge 换成对应的实现
+    window.petBridge = (() => {
+      const handlers = {}; // 外壳 → 页面的订阅：消息类型 → 回调列表
+      const pending = new Map(); // 等外壳回答的查询：消息类型 + 编号 → 回调
+      let seq = 0; // 查询编号，回答里带同一个编号才知道是哪次查询的
+      const send = (msg) => window.webkit.messageHandlers.pet.postMessage(JSON.stringify(msg));
+      window.petShellNotify = (msg) => {
+        if (typeof msg === 'string') msg = JSON.parse(msg);
+        if (msg.type === 'names' || msg.type === 'turns') { // 查询的回答：找到等它的那次查询
+          const key = msg.type + ':' + msg.id;
+          const done = pending.get(key);
+          if (done) {
+            pending.delete(key);
+            done(msg.type === 'names' ? msg.map : msg.rows);
+          }
+          return;
+        }
+        for (const cb of handlers[msg.type] || []) cb(msg);
+      };
+      const on = (type, cb) => { (handlers[type] = handlers[type] || []).push(cb); };
+      // 向外壳发一个查询（带会话编号数组），等它回答
+      const ask = (type, ids) => new Promise((resolve) => { const id = ++seq; pending.set(type + ':' + id, resolve); send({ type, id, ids }); });
+      return {
+        onPetEvent: (cb) => on('event', (msg) => cb(msg.data)), // 订阅钩子事件
+        onDock: (cb) => on('dock', cb), // 订阅挂边状态：{side, peek}
+        onOpacity: (cb) => on('opacity', (msg) => cb(msg.value)), // 订阅平时的透明度
+        onMuted: (cb) => on('muted', (msg) => cb(msg.value)), // 订阅静音状态
+        onShift: (cb) => on('shift', (msg) => cb(msg.value)), // 订阅面板展开时窗口的横移距离
+        onPointer: (cb) => on('pointer', cb), // 订阅鼠标位置：{inside, x, y}，x、y 是页面坐标
+        onMenuClosed: (cb) => on('menuClosed', cb), // 订阅「右键菜单已经关掉」
+        drag: (dx, dy) => send({ type: 'drag', dx, dy }), // 拖动窗口
+        jump: () => send({ type: 'jump' }), // 把 ZCode 调到前台
+        menu: () => send({ type: 'menu' }), // 弹右键菜单
+        expand: () => send({ type: 'expand' }), // 面板展开：窗口放大
+        collapse: () => send({ type: 'collapse' }), // 面板收起：窗口还原
+        reveal: () => send({ type: 'reveal' }), // 点了收在屏幕边上的宠物：让它滑出来
+        cursor: (name) => send({ type: 'cursor', name }), // 换鼠标指针的形状：pointer / grab / arrow
+        sessionNames: (ids) => ask('names', ids), // 查会话名，返回 { 会话编号: 会话名 }
+        sessionTurns: (ids) => ask('turns', ids) // 对账用，返回 { 会话编号: 最近一轮的结果 }
+      };
+    })();
+
+    // ===== 悬停 =====
+    // 这种窗口里的网页视图收不到鼠标移动事件，:hover 不会自己变。外壳把鼠标位置报上来（onPointer），
+    // 页面按位置找出被指着的元素，给它加 .hover 类（样式和 :hover 写在一起），并让外壳换鼠标指针的形状
+    const HOVERABLE = '.row, .del, .clear, #pet-box'; // 会被悬停高亮的元素（嵌套的都算：指着行尾的 ✕ 时整行和 ✕ 都高亮）
+    const POINTER_LIKE = '.row, .del, .clear, .close, .empty'; // 指着它们时鼠标是手形
+    let lastPointer = null; // 最近一次外壳报上来的鼠标位置（列表重画后按它把高亮补回来）
+    let hoveredEls = new Set(); // 现在带着 .hover 的元素
+    let cursorName = null; // 现在让外壳显示的指针形状，变了才再告诉外壳
+    // 按外壳报上来的鼠标位置更新悬停高亮和指针形状
+    function applyPointer(msg) {
+      lastPointer = msg;
+      const next = new Set();
+      let want = 'arrow';
+      if (msg.inside) {
+        let el = document.elementFromPoint(msg.x, msg.y);
+        if (el && el.id === 'bubble') el = null; // 指着气泡：气泡下面的元素不算被指到
+        for (let n = el; n && n !== document.body; n = n.parentElement) if (n.matches(HOVERABLE)) next.add(n);
+        const list = [...next];
+        want = list.some((n) => n.matches(POINTER_LIKE)) ? 'pointer' : (list.length ? 'grab' : 'arrow');
+      }
+      for (const n of hoveredEls) if (!next.has(n)) n.classList.remove('hover');
+      for (const n of next) if (!hoveredEls.has(n)) n.classList.add('hover');
+      hoveredEls = next;
+      if (want !== cursorName) {
+        cursorName = want;
+        window.petBridge.cursor(want);
+      }
+    }
+    window.petBridge.onPointer(applyPointer);
+
+    // ===== 面板开着时，鼠标移出窗口就自动收面板 =====
+    // 用户 2026-12-25 要求。不是立刻收：先等一小会儿，鼠标只是擦着边滑出去又马上回来时不该关。
+    // 两种情况下的「移出」不算离开——拖着宠物（拖到屏幕边时鼠标会落到窗口外面）、右键菜单开着（是去点菜单项）。
+    // 这两种时候到点也先不收；之后外壳会再报一次鼠标确实在外面（菜单关掉时补报、拖完后这里自己补）
+    const PANEL_CLOSE_DELAY = 500; // 鼠标移出后等多久再收面板（毫秒）
+    const DRAG_QUIET = 600; // 多久没收到拖动就算拖完了（毫秒）：拖到屏幕边上松手时，松开那一下页面收不到，只能按时间判断
+    let panelCloseTimer = null; // 待执行的「自动收面板」，鼠标回来了就取消
+    let menuUp = false; // 右键菜单是否开着；关掉后外壳会通知（onMenuClosed）
+    window.petBridge.onPointer((msg) => {
+      if (msg.inside) clearTimeout(panelCloseTimer); // 鼠标回来了，不收
+      else if (panelOpen) schedulePanelClose();
+    });
+    window.petBridge.onMenuClosed(() => { menuUp = false; });
+    // 安排一次「到点后收面板」。到点时菜单还开着就不收（菜单关掉后外壳会补报鼠标位置，那时再收）；
+    // 还在拖动就晚点再看一次——拖到屏幕边上、在窗口外面松手时页面收不到「松开」，只能按「拖动停下来」判断
+    function schedulePanelClose() {
+      clearTimeout(panelCloseTimer);
+      const check = () => {
+        if (!panelOpen || menuUp) return;
+        if (dragging && Date.now() - lastDragAt < DRAG_QUIET) panelCloseTimer = setTimeout(check, PANEL_CLOSE_DELAY);
+        else closePanel();
+      };
+      panelCloseTimer = setTimeout(check, PANEL_CLOSE_DELAY);
+    }
+
+    // ===== 精灵图配置（自研格式：5 行状态 x 8 列帧，单元格 192x208）=====
+    const SPRITE_PATH = 'assets/spritesheet.webp';
+    const CELL_W = 192, CELL_H = 208, COLS = 8, ROW_TOTAL = 5, SCALE = 0.55;
+    const STATE_ROWS = { idle: 0, running: 1, jumping: 2, waiting: 3, failed: 4 };
+    const FRAME_MS = 130; // 每帧时长
+
+    const petEl = document.getElementById('pet');
+    const fallbackEl = document.getElementById('pet-fallback');
+    const bubbleEl = document.getElementById('bubble');
+    const panelEl = document.getElementById('panel');
+    const listEl = document.getElementById('session-list');
+    const countEl = document.getElementById('panel-count');
+    const clearEl = document.getElementById('panel-clear');
+    const badgeEl = document.getElementById('badge');
+    let spriteReady = false; // 雪碧图是否加载成功
+    let frame = 0; // 当前帧号
+    let state = 'idle'; // 当前状态
+
+    // 尝试加载雪碧图；失败则保持占位形象
+    const probe = new Image();
+    probe.onload = () => {
+      spriteReady = true;
+      fallbackEl.style.display = 'none';
+      petEl.style.display = 'block';
+      petEl.style.backgroundImage = `url(${SPRITE_PATH})`;
+      petEl.style.backgroundSize = `${CELL_W * COLS * SCALE}px ${CELL_H * ROW_TOTAL * SCALE}px`;
+    };
+    probe.onerror = () => { /* 没素材就继续用占位 */ };
+    probe.src = SPRITE_PATH;
+
+    // ===== 平时透明度 =====
+    // 启动时主进程把透明度放在地址的查询串里带来，之后在菜单里改了会通过 onOpacity 推过来
+    function applyOpacity(value) {
+      const n = Number(value);
+      document.documentElement.style.setProperty('--pet-opacity', String(n >= 0.2 && n <= 1 ? n : 1));
+    }
+    applyOpacity(new URLSearchParams(location.search).get('opacity'));
+    if (window.petBridge && window.petBridge.onOpacity) window.petBridge.onOpacity(applyOpacity);
+    // 面板展开时窗口被屏幕边挤得横移了多少，狗往反方向挪多少，屏幕上看起来没动
+    if (window.petBridge && window.petBridge.onShift) window.petBridge.onShift((value) => document.documentElement.style.setProperty('--pet-shift', value + 'px'));
+
+    // 播放循环：按当前状态步进帧。每次都先重算状态——庆祝和失败表情是限时 3 秒的，
+    // 时间到了哪怕没有新事件进来，也要自己回到空闲或在跑，不能一直演下去
+    setInterval(() => {
+      if (!spriteReady) return;
+      const next = computeState();
+      if (next !== state) {
+        state = next;
+        frame = 0; // 换了动作，从它的第一帧开始
+      } else {
+        frame = (frame + 1) % COLS;
+      }
+      // 等你确认、庆祝完成、出错这三种是在提醒你，这段时间狗不透明（平时半透明，见样式）
+      document.body.classList.toggle('alert', state === 'waiting' || state === 'jumping' || state === 'failed');
+      const row = STATE_ROWS[state] ?? 0;
+      petEl.style.backgroundPosition =
+        `-${frame * CELL_W * SCALE}px -${row * CELL_H * SCALE}px`;
+    }, FRAME_MS);
+
+    // ===== 会话状态 =====
+    // 每个会话一条记录，结束的不删，留在面板里直到你手动删：
+    //   status   当前状态（见 STATUS 表）
+    //   no       序号：面板行首显示，气泡里的「第 N 个任务」指它；进了面板就不变
+    //   since    这一轮开始的时间（用来算跑了多久）
+    //   turnAt   这一轮在面板里的开始时间、turnExact 它是不是来自「你发消息」的事件（时间准），两项用来和 ZCode 的记录对账
+    //   byRecord 这一轮是不是按 ZCode 的记录（对账）记下结束的：之后迟到的结束事件不重复记、不重复弹气泡
+    //   statusAt 当前状态开始的时间（用来算等了你多久）
+    //   at       最近一次收到事件的时间（太久没动静时提示）
+    //   endedAt  这一轮结束的时间（0 = 还没结束）
+    //   detail   状态补充说明（等你批准什么、出错原因）
+    const sessions = new Map(); // session_id -> 会话记录
+    // 状态表：图标、名称、算不算已结束
+    const STATUS = {
+      waiting: { icon: '✋', name: '请求输入', ended: false },
+      running: { icon: '🏃', name: '进行中', ended: false },
+      error: { icon: '❌', name: '出错', ended: false },
+      done: { icon: '✔', name: '已完成', ended: true },
+      interrupted: { icon: '⏹', name: '已中断', ended: true },
+      error_end: { icon: '❌', name: '出错结束', ended: true }
+    };
+    const STATUS_ORDER = ['waiting', 'running', 'error', 'done', 'interrupted', 'error_end']; // 面板里的排序，越靠前越该先看
+    const DONE_KEEP = 200; // 已结束的会话最多留这么多条，超出的先删最旧的
+    const STALE_MS = 10 * 60 * 1000; // 进行中的会话超过这么久没任何动静，在行里提示一句
+    let jumpUntil = 0;   // 完成庆祝的截止时间
+    let failedUntil = 0; // 失败表情的截止时间
+
+    // 这条会话记录是不是已经结束
+    function isEnded(s) {
+      return STATUS[s.status].ended;
+    }
+
+    // 依优先级算当前该演哪个状态：等你 > 出错 > 庆祝 > 在忙 > 待机
+    function computeState() {
+      const now = Date.now();
+      const has = (status) => {
+        for (const s of sessions.values()) if (s.status === status) return true;
+        return false;
+      };
+      if (has('waiting')) return 'waiting';
+      if (has('error') || now < failedUntil) return 'failed';
+      if (now < jumpUntil) return 'jumping';
+      if (has('running')) return 'running';
+      return 'idle';
+    }
+
+    let hideTimer = null;
+    let muted = new URLSearchParams(location.search).get('muted') === '1'; // 静音：菜单里改了主进程会立刻推过来（见 onMuted）
+    // 气泡规则：静音开、或会话面板开着（面板里已有同样信息，气泡会盖住面板标题）时不弹。
+    // 不再看 ZCode 是不是在最前面：你开着多个会话时人就在 ZCode 里，别的会话结束正是要靠气泡提醒（用户 2026-12-18 要求）
+    const BUBBLE_MS = 4000; // 一条气泡停多久
+    const BUBBLE_MIN_MS = 1500; // 一条气泡至少停多久，才允许被新来的顶替
+    const BUBBLE_QUEUE_MAX = 4; // 排队等显示的气泡最多留这么多条，再多只留最新的
+    let bubbleShownAt = 0; // 当前这条气泡是什么时候显示的
+    const bubbleQueue = []; // 等着显示的气泡：几个会话前后脚结束时一条一条来，不至于只看到最后一个
+    function showBubble(text) {
+      if (muted || panelOpen) return;
+      const now = Date.now();
+      if (bubbleEl.classList.contains('show') && now - bubbleShownAt < BUBBLE_MIN_MS) {
+        if (bubbleQueue.length >= BUBBLE_QUEUE_MAX) bubbleQueue.shift();
+        bubbleQueue.push(text);
+        return;
+      }
+      displayBubble(text);
+    }
+
+    // 显示一条气泡，到点后接着显示排队的下一条；都显示完就收起
+    function displayBubble(text) {
+      bubbleEl.textContent = text;
+      bubbleEl.classList.add('show');
+      bubbleShownAt = Date.now();
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (bubbleQueue.length > 0) displayBubble(bubbleQueue.shift());
+        else bubbleEl.classList.remove('show');
+      }, BUBBLE_MS);
+    }
+
+    // 秒数 → 人话时长（xx秒 / x分xx秒 / x小时x分）
+    function fmtDur(ms) {
+      const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+      if (s < 60) return s + '秒';
+      if (s < 3600) return Math.floor(s / 60) + '分' + (s % 60) + '秒';
+      return Math.floor(s / 3600) + '小时' + Math.floor((s % 3600) / 60) + '分';
+    }
+
+    // 过去某个时间 → 人话的"多久以前"（刚刚 / N秒前 / N分钟前 / N小时前 / N天前）
+    function fmtRel(ms) {
+      const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+      if (s < 10) return '刚刚';
+      if (s < 60) return s + '秒前';
+      if (s < 3600) return Math.floor(s / 60) + '分钟前';
+      if (s < 86400) return Math.floor(s / 3600) + '小时前';
+      return Math.floor(s / 86400) + '天前';
+    }
+
+    // ===== 会话记录的增改 =====
+
+    // 给新会话挑序号：取当前没人用的最小正整数。行删掉后它的序号让出来给后来的会话用，已有行的序号始终不变
+    function freeNumber() {
+      const used = new Set([...sessions.values()].map((s) => s.no));
+      let n = 1;
+      while (used.has(n)) n += 1;
+      return n;
+    }
+
+    // 取会话记录，没有就新建一条（从现在开始计时）；事件里带了项目名就顺手更新
+    function getSession(id, data) {
+      let s = sessions.get(id);
+      if (!s) {
+        const now = Date.now();
+        s = { no: freeNumber(), project: '', since: now, turnAt: now, turnExact: false, byRecord: false, at: now, status: 'running', statusAt: now, endedAt: 0, detail: '' };
+        sessions.set(id, s);
+      }
+      if (data.project) s.project = data.project;
+      return s;
+    }
+
+    // 新的一轮开始：重新计时。exact = 这次开始时间是来自「你发消息」的事件（准），可以拿来和 ZCode 的记录对账
+    function startTurn(s, now, exact) {
+      s.since = now;
+      s.turnAt = now;
+      s.turnExact = exact;
+      s.byRecord = false;
+    }
+
+    // 改状态：记下状态开始的时间和补充说明；改回未结束的状态时清掉旧的结束时间
+    function setStatus(s, status, detail) {
+      s.status = status;
+      s.statusAt = Date.now();
+      s.detail = detail || '';
+      if (!STATUS[status].ended) s.endedAt = 0;
+    }
+
+    // 一轮结束：记下结束时间（对账得知的用 ZCode 记下的真实时间），并把超出上限的旧记录删掉
+    function endTurn(s, status, endedAt) {
+      setStatus(s, status);
+      s.endedAt = endedAt || Date.now();
+      trimEnded();
+    }
+
+    // 已结束的会话超过上限时，从最旧的开始删
+    function trimEnded() {
+      const ended = [...sessions].filter(([, s]) => isEnded(s)).sort((a, b) => a[1].endedAt - b[1].endedAt);
+      for (const [id] of ended.slice(0, Math.max(0, ended.length - DONE_KEEP))) sessions.delete(id);
+    }
+
+    // ===== 会话名 =====
+    const NAME_TTL = 10000; // 会话名缓存有效期（毫秒）；刚建的会话可能还没起名，没查到的到期后重查
+    const names = new Map(); // session_id -> {name, at}
+    let nameQuery = false; // 是否有查询在进行，避免重复查库
+
+    // 给还没名字的会话查会话名（带缓存），查完重新渲染面板
+    function ensureNames(ids) {
+      const now = Date.now();
+      const need = ids.filter((id) => {
+        const c = names.get(id);
+        return !c || (!c.name && now - c.at > NAME_TTL);
+      });
+      if (need.length === 0 || nameQuery) return;
+      nameQuery = true;
+      window.petBridge.sessionNames(need)
+        .then((got) => {
+          const at = Date.now();
+          for (const id of need) names.set(id, { name: (got && got[id]) || '', at });
+        })
+        .catch(() => { /* 查询失败：下次渲染再试 */ })
+        .then(() => { nameQuery = false; renderPanel(); });
+    }
+
+    // 面板要显示的会话，排好序：没结束的按 请求输入 → 进行中 → 出错（开始得早的在前），已结束的排最后（最近结束的在前）
+    function panelRows() {
+      const rank = (s) => (isEnded(s) ? STATUS_ORDER.length : STATUS_ORDER.indexOf(s.status));
+      return [...sessions]
+        .map(([id, s]) => ({ id, s }))
+        .sort((a, b) => rank(a.s) - rank(b.s) || (isEnded(a.s) ? b.s.endedAt - a.s.endedAt : a.s.since - b.s.since));
+    }
+
+    // 一行的状态说明：图标 + 状态名 + 这个状态自己的补充（等了你多久 / 出错原因 / 什么时候结束）+ 项目名
+    // （这一行显示的名字就是项目名时，项目名不重复写）
+    function metaText(s, name) {
+      const st = STATUS[s.status];
+      let text = `${st.icon} ${st.name}`;
+      if (s.status === 'waiting') text += ` · ${s.detail} · 已等 ${fmtDur(s.statusAt)}`;
+      else if (s.status === 'running') {
+        text += ` · ${fmtDur(s.since)}`;
+        if (Date.now() - s.at > STALE_MS) text += `（已 ${fmtDur(s.at)}没动静）`;
+      } else if (s.status === 'error') text += ` · ${s.detail} · ${fmtDur(s.since)}`;
+      else if (s.status === 'error_end') text += ` · ${s.detail} · ${fmtRel(s.endedAt)}`;
+      else text += ` · ${fmtRel(s.endedAt)}`;
+      if (s.project && s.project !== name) text += ' · ' + s.project;
+      return text;
+    }
+
+    // 更新角标：正在处理的会话数（进行中 + 出错还没结束的；等你确认的不算），为 0 时隐藏
+    function updateBadge() {
+      let n = 0;
+      for (const s of sessions.values()) if (s.status === 'running' || s.status === 'error') n += 1;
+      badgeEl.textContent = n > 99 ? '99+' : String(n);
+      badgeEl.style.display = n > 0 ? 'block' : 'none';
+    }
+
+    // ===== 会话面板 =====
+    let panelOpen = false;
+
+    // 渲染面板：标题带还在处理的数量，有已结束的会话时显示「清空已结束」；
+    // 每行第一行会话名（没有就退回项目名），第二行状态说明；已结束的行带删除按钮；点行＝把 ZCode 调到前台
+    function renderPanel() {
+      const rows = panelRows();
+      const active = rows.filter((r) => !isEnded(r.s)).length;
+      countEl.textContent = active > 0 ? `（${active} 个在处理）` : '';
+      clearEl.style.display = rows.length > active ? '' : 'none';
+      if (rows.length === 0) {
+        listEl.innerHTML = '<div class="empty" id="empty-row">还没有会话记录 💤<br/>点这里打开 ZCode</div>';
+        document.getElementById('empty-row').onclick = () => { window.petBridge.jump(); closePanel(); };
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const r of rows) {
+        const name = (names.get(r.id) || {}).name || r.s.project || r.id.slice(0, 8);
+        const row = document.createElement('div');
+        row.className = 'row' + (isEnded(r.s) ? ' ended' : '');
+        const no = document.createElement('span'); // 行首序号
+        no.className = 'no';
+        no.textContent = String(r.s.no);
+        const main = document.createElement('div');
+        main.className = 'main';
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = name;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = metaText(r.s, name);
+        main.append(title, meta);
+        row.append(no, main);
+        // 删除按钮：只删面板里的这条记录，不影响 ZCode 里的会话
+        if (isEnded(r.s)) {
+          const del = document.createElement('span');
+          del.className = 'del';
+          del.title = '删除这条';
+          del.textContent = '✕';
+          del.onclick = (e) => { e.stopPropagation(); sessions.delete(r.id); renderPanel(); };
+          row.append(del);
+        }
+        row.onclick = () => { window.petBridge.jump(); closePanel(); };
+        listEl.appendChild(row);
+      }
+      ensureNames(rows.map((r) => r.id));
+      if (lastPointer) applyPointer(lastPointer); // 列表是整个重画的，悬停高亮会跟着丢，按最近的鼠标位置补回来
+    }
+
+    // 清空已结束的会话（在处理的不动）
+    function clearEnded() {
+      for (const [id, s] of sessions) if (isEnded(s)) sessions.delete(id);
+      renderPanel();
+    }
+
+    // 开面板：显示并让主进程把窗口放大；已经弹出的气泡收起，免得盖住面板标题
+    function openPanel() {
+      panelOpen = true;
+      document.body.classList.add('panel-open');
+      panelEl.classList.add('show');
+      clearTimeout(hideTimer);
+      bubbleQueue.length = 0; // 排队等显示的气泡也不要了
+      bubbleEl.classList.remove('show');
+      renderPanel();
+      window.petBridge.expand();
+    }
+
+    // 收面板：还原小窗口
+    function closePanel() {
+      panelOpen = false;
+      document.body.classList.remove('panel-open');
+      panelEl.classList.remove('show');
+      window.petBridge.collapse();
+    }
+
+    document.getElementById('panel-close').onclick = (e) => {
+      e.stopPropagation();
+      closePanel();
+    };
+    // 「清空已结束」：只清面板里的记录，在处理的会话不动
+    document.getElementById('panel-clear').onclick = (e) => {
+      e.stopPropagation();
+      clearEnded();
+    };
+    // 面板开着时每秒刷新一次时长
+    setInterval(() => { if (panelOpen) renderPanel(); }, 1000);
+
+    // 事件 → 会话状态、气泡、角标
+    if (window.petBridge) {
+      window.petBridge.onPetEvent((data) => {
+        const id = data.session_id || 'unknown';
+        const now = Date.now();
+        const s = getSession(id, data);
+        s.at = now;
+        if (typeof data.muted === 'boolean') muted = data.muted;
+        // 这一轮已经按 ZCode 的记录记下结束、之后也没发过新消息：结束相关的钩子事件只是迟到了，不重复记、不重复弹气泡
+        if (s.byRecord && (data.event === 'stop' || data.event === 'tool_failure')) return;
+        if (data.event === 'busy') {
+          // 你发了新消息 = 新的一轮开始了，重新计时（上一轮就算没等到结束事件，也从这里算新一轮）；
+          // 已结束的会话又来了动静同样按新一轮算
+          if (data.prompt || isEnded(s)) startTurn(s, now, !!data.prompt);
+          setStatus(s, 'running'); // 批准了权限 / 回答了问题 / 上一个工具成功了，回到进行中
+        } else if (data.event === 'permission_request' || data.event === 'awaiting_input') {
+          if (isEnded(s)) startTurn(s, now, false);
+          setStatus(s, 'waiting', data.event === 'permission_request'
+            ? `等你批准${data.tool ? ' ' + data.tool : ''}`
+            : '等你回答问题');
+          showBubble(`第${s.no}个任务${data.event === 'permission_request' ? '等你确认' : '等你回答'} ✋`);
+        } else if (data.event === 'tool_failure') {
+          if (data.is_interrupt) {
+            endTurn(s, 'interrupted'); // 是你手动停掉的，这一轮到此为止
+            showBubble(`第${s.no}个任务中断了 ⏹`);
+          } else {
+            // 工具失败了但这一轮还没结束：先记"出错"，下一个工具成功会回到进行中
+            setStatus(s, 'error', (data.tool ? data.tool + '：' : '') + (data.error || '工具执行失败'));
+            failedUntil = now + 3000; // 只换动画，不弹气泡
+          }
+        } else if (data.event === 'stop') {
+          if (s.status === 'interrupted') {
+            // 已经按"已中断"记下，保持不变
+          } else if (!data.has_text) {
+            // 一轮结束了却一个字的回复都没有：按出错结束处理，原因照实写
+            const reason = s.status === 'error' ? s.detail : '';
+            endTurn(s, 'error_end');
+            s.detail = reason || '结束时没有收到回复';
+            failedUntil = now + 3000; // 换失败动画
+            showBubble(`第${s.no}个任务出错了 ❌`);
+          } else {
+            endTurn(s, 'done');
+            jumpUntil = now + 3000;
+            showBubble(`第${s.no}个任务结束了 ✔`);
+          }
+        }
+        state = computeState();
+        frame = 0;
+        updateBadge();
+        if (panelOpen) renderPanel();
+      });
+      // 菜单里改了静音：主进程立刻推过来，对账触发的气泡也按最新状态来
+      window.petBridge.onMuted((value) => { muted = value; });
+    }
+
+    // ===== 和 ZCode 的记录对账 =====
+    // 你中途手动停掉一轮时，ZCode 一个钩子事件都不发（2026-12-17 实测），光靠钩子面板会一直显示「进行中」。
+    // ZCode 自己在本机库里给每一轮记了结果（turn_usage 表，一轮结束才写一行：completed 完成 / cancelled 取消 /
+    // error 出错）。所以面板里还没结束的会话，隔几秒去查一次：这个会话多出一条「结束时间不早于这一轮在面板里的
+    // 开始时间」的记录，这一轮就是结束了，状态按记录来。
+    // 上一轮结束后最快 4 毫秒就能开始下一轮，所以比较不能留时间容差；上一轮的记录结束时间一定早于新一轮的开始
+    const RECONCILE_MS = 5000; // 多久对一次账
+    const RECONCILE_SETTLE_MS = 2000; // 刚收到事件的会话先等一会儿再对，让钩子把状态送到位
+    const RECONCILE_SLOW_MS = 30000; // 所有在处理的会话都很久没动静时，降到多久对一次
+    const TURN_START_TOL_MS = 10000; // 开始时间来自「你发消息」事件时，记录的开始时间应当在它之前这么多毫秒以内
+    let lastReconcileAsk = 0; // 上一次发起查询的时间
+    let reconcileBusy = false; // 是否有查询在进行，避免重复查库
+
+    // 把还没结束的会话拿去和 ZCode 的记录对一遍
+    function reconcileTurns() {
+      if (reconcileBusy || !window.petBridge.sessionTurns) return;
+      const now = Date.now();
+      const active = [...sessions].filter(([, s]) => !isEnded(s));
+      if (active.length === 0) return;
+      // 都很久没动静了就降频；只要有一个会话最近有动静，就按正常频率对
+      if (!active.some(([, s]) => now - s.at < STALE_MS) && now - lastReconcileAsk < RECONCILE_SLOW_MS) return;
+      const targets = active.filter(([, s]) => now - s.at > RECONCILE_SETTLE_MS);
+      if (targets.length === 0) return;
+      lastReconcileAsk = now;
+      reconcileBusy = true;
+      const seenAt = new Map(targets.map(([id, s]) => [id, s.at])); // 发起查询时各会话最后一次事件的时间，查的期间来了新事件就等下一次
+      window.petBridge.sessionTurns(targets.map(([id]) => id))
+        .then((rows) => applyTurnRows(rows || {}, seenAt))
+        .catch(() => { /* 查不了（库被占、表结构变了）：面板退回只靠钩子判断，下次再对 */ })
+        .then(() => { reconcileBusy = false; });
+    }
+
+    // 按查回来的记录改状态。一条记录算「面板里这一轮」的：结束时间不早于这一轮在面板里的开始时间；
+    // 开始时间来自「你发消息」事件时，还要求记录的开始时间在那前后 TURN_START_TOL_MS 以内，排除上一轮的记录
+    function applyTurnRows(rows, seenAt) {
+      let changed = false;
+      for (const id of Object.keys(rows)) {
+        const s = sessions.get(id);
+        const row = rows[id];
+        if (!s || isEnded(s) || s.at !== seenAt.get(id)) continue; // 查的期间又来了事件，等下一次
+        if (!row || row.status === 'running' || !(row.completed_at >= s.turnAt)) continue;
+        if (s.turnExact && row.started_at < s.turnAt - TURN_START_TOL_MS) continue;
+        s.byRecord = true; // 接下来迟到的结束事件不再重复处理
+        if (row.status === 'completed') {
+          endTurn(s, 'done', row.completed_at);
+          jumpUntil = Date.now() + 3000;
+          showBubble(`第${s.no}个任务结束了 ✔`);
+        } else if (row.status === 'error') {
+          endTurn(s, 'error_end', row.completed_at);
+          s.detail = row.error_type && row.error_type !== 'unknown_error' ? '出错：' + row.error_type : '出错结束，原因未知';
+          failedUntil = Date.now() + 3000;
+          showBubble(`第${s.no}个任务出错了 ❌`);
+        } else { // cancelled：你手动停的（by_user 为 1）或被取消的
+          endTurn(s, 'interrupted', row.completed_at);
+          showBubble(`第${s.no}个任务中断了 ⏹`);
+        }
+        changed = true;
+      }
+      if (!changed) return;
+      state = computeState();
+      frame = 0;
+      updateBadge();
+      if (panelOpen) renderPanel();
+    }
+    setInterval(reconcileTurns, RECONCILE_MS);
+
+    // ===== 挂到屏幕边上 =====
+    const dock = { side: 'none', peek: false }; // 主进程告知的挂边状态：挂在哪条边、是否已收起
+    // 挂边状态变了：给页面打标记（挂在右边缘时狗要转身），并记下是否处于收起状态
+    function applyDock(data) {
+      dock.side = data.side;
+      dock.peek = data.peek;
+      document.body.classList.toggle('dock-left', data.side === 'left');
+      document.body.classList.toggle('dock-right', data.side === 'right');
+    }
+    if (window.petBridge && window.petBridge.onDock) window.petBridge.onDock(applyDock);
+
+    // ===== 交互：拖动 / 单击弹面板 / 右键菜单 =====
+    let downX = 0, downY = 0, lastX = 0, lastY = 0, moved = false, dragging = false;
+    let lastDragAt = 0; // 最近一次告诉外壳「窗口跟着鼠标挪」的时间（自动收面板靠它判断是不是还在拖，见 schedulePanelClose）
+    document.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('#panel')) return; // 面板内点击不算拖动/单击宠物
+      downX = lastX = e.screenX; downY = lastY = e.screenY;
+      moved = false; dragging = true;
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.screenX - lastX, dy = e.screenY - lastY;
+      if (Math.abs(e.screenX - downX) + Math.abs(e.screenY - downY) > 5) moved = true;
+      if (moved && (dx || dy)) {
+        lastDragAt = Date.now();
+        window.petBridge.drag(dx, dy);
+      }
+      lastX = e.screenX; lastY = e.screenY;
+    });
+    document.addEventListener('mouseup', () => {
+      let openedNow = false; // 这次点击是不是刚把面板点开
+      // 没怎么动＝单击宠物 → 开/收会话面板；收在屏幕边上时先让它滑出来，再点一下才开面板
+      if (dragging && !moved) {
+        if (dock.peek) window.petBridge.reveal();
+        else if (panelOpen) closePanel();
+        else {
+          openPanel();
+          openedNow = true;
+        }
+      }
+      dragging = false;
+      // 拖到屏幕边上时鼠标会落在窗口外面：拖完了按「鼠标移出」处理。刚点开的面板除外——
+      // 那一下点击可能发生在外壳还没把鼠标位置报上来的时候，等鼠标真的移出再收
+      if (!openedNow && lastPointer && !lastPointer.inside && panelOpen) schedulePanelClose();
+    });
+    document.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      menuUp = true; // 菜单关掉后外壳会通知（onMenuClosed），在那之前鼠标移出不算离开
+      window.petBridge.menu();
+    });
+
+    updateBadge();
+
+    // 冒烟测试：URL 带 testpanel=1 时自动开面板，供截图验证（查询串由主进程的环境变量 PET_TEST_QUERY 传入）
+    if (new URLSearchParams(location.search).get('testpanel') === '1') {
+      setTimeout(openPanel, 1200);
+    }
+    // 再带 testclick=1 时，稍后自动点面板第一行，验证「点会话行 → 把 ZCode 调到前台」整条链路
+    if (new URLSearchParams(location.search).get('testclick') === '1') {
+      setTimeout(() => {
+        const row = document.querySelector('#session-list .row');
+        if (row) row.click();
+      }, 6000);
+    }
+    // 带 testdel=1 时，稍后自动点第一个删除按钮；带 testclear=1 时，再晚一点自动点「清空已结束」，供截图验证
+    const testQuery = new URLSearchParams(location.search);
+    if (testQuery.get('testdel') === '1') {
+      setTimeout(() => {
+        const del = document.querySelector('#session-list .del');
+        if (del) del.click();
+      }, 6000);
+    }
+    if (testQuery.get('testclear') === '1') {
+      setTimeout(() => { document.getElementById('panel-clear').click(); }, 8000);
+    }
+  </script>
+</body>
+</html>
