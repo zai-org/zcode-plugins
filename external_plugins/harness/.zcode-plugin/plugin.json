@@ -1,0 +1,20 @@
+{
+  "name": "harness",
+  "version": "0.2.2",
+  "description": "Use the Harness CLI to set a Definition of Done, record verification evidence, escalate blockers and resume work across agents.",
+  "description_i18n": {
+    "en": "Use the Harness CLI to set a Definition of Done, record verification evidence, escalate blockers and resume work across agents.",
+    "zh-CN": "通过 Harness CLI 定义验收标准、记录验证证据、升级阻塞问题，并在不同 Agent 间接续工作。"
+  },
+  "author": {
+    "name": "Danceiny",
+    "url": "https://github.com/Danceiny/harness"
+  },
+  "keywords": [
+    "harness",
+    "handoff",
+    "verification"
+  ],
+  "homepage": "https://github.com/Danceiny/harness",
+  "license": "MIT"
+}
