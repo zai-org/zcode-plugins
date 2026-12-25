@@ -367,6 +367,16 @@ class ImageGenerationServerTest(unittest.TestCase):
                 self.assertTrue(any(r["path"] == "/api/v1/toolhub/files" for r in FakeZCode.requests))
                 self.assertEqual(self.invoke_requests(), [])
 
+    def test_daily_limit_shows_reset_time_without_retry(self):
+        message = "该工具今日调用次数已达上限，请在北京时间次日 00:00 重置后重新提交。"
+        FakeZCode.script["/api/v1/toolhub/tool/image_generate/invoke"] = [(200, {
+            "code": 3711, "msg": message, "data": {"deny_code": "DAILY_TOOL_LIMIT_EXCEEDED"},
+        })]
+        result = self.call({"prompt": "cat"})
+        self.assertTrue(result["isError"])
+        self.assertIn(message, self.text(result))
+        self.assertEqual(len(self.invoke_requests()), 1)
+
     def test_error_text_carries_server_message_and_http_status(self):
         cases = (
             ((400, {"code": 3001, "msg": "parameter error", "logid": "log-7"}), ("请求参数不合法", "parameter error", "HTTP 400", "log-7")),

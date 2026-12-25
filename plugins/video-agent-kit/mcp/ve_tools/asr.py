@@ -263,7 +263,8 @@ class ASRError(RuntimeError):
 
 def _error_detail(exc: Any) -> dict[str, Any]:
     detail = dict(getattr(exc, "detail", {}) or {})
-    return {key: detail[key] for key in ("code", "logid", "http_status", "msg", "hint", "idempotency_key")
+    return {key: detail[key] for key in ("code", "deny_code", "invocation_id", "logid", "http_status",
+                                        "msg", "hint", "idempotency_key")
             if detail.get(key) not in (None, "")}
 
 
@@ -290,7 +291,8 @@ def _submit(audio_url: str, audio_format: str, meta: dict[str, Any]) -> str:
                 last = str(exc)
                 continue
             # 3703: the audio URL or format was refused; a fixed request needs a new key.
-            raise ASRError(f"submit failed: {exc}", {"recoverable": exc.code not in (3001, 3703, 3706),
+            recoverable = not exc.is_daily_limit and exc.code not in (3001, 3703, 3706)
+            raise ASRError(f"submit failed: {exc}", {"recoverable": recoverable,
                                                     "status_code": exc.code, **_error_detail(exc)}) from exc
         meta["submit_logid"] = call_meta.get("logid")
         output = data.get("output") if isinstance(data.get("output"), dict) else {}

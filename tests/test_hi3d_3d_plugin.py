@@ -1305,6 +1305,17 @@ class Hi3dServerTest(unittest.TestCase):
         self.assertEqual(result["structuredContent"]["task_id"], GEN)
         self.assertEqual(len(self.requests_to(QUERY)), 1)
 
+    def test_daily_limit_shows_reset_time_without_retry(self):
+        message = "该工具今日调用次数已达上限，请在北京时间次日 00:00 重置后重新提交。"
+        FakeZCode.script[SUBMIT] = [(200, {
+            "code": 3711, "msg": message, "data": {"deny_code": "DAILY_TOOL_LIMIT_EXCEEDED"},
+        })]
+        result = self.call({"action": "generate", "images": ["https://cdn.example.com/front.png"]})
+        self.assertTrue(result["isError"])
+        self.assertIn(message, self.text(result))
+        self.assertEqual(len(self.requests_to(SUBMIT)), 1)
+        self.assertEqual(self.requests_to(QUERY), [])
+
     def test_rejected_submit_is_not_retried(self):
         FakeZCode.script[SUBMIT] = [(200, {"code": 3703, "msg": "HI3D_TASK_NOT_READY", "logid": "log-3"})]
         result = self.call({"action": "split", "task_id": GEN})

@@ -58,6 +58,9 @@ UPLOAD_TIMEOUT_SECONDS = 180.0
 DOWNLOAD_TIMEOUT_SECONDS = 300.0
 
 RETRY_SAME_KEY_CODES = {3002, 2007, 2005, 3702}
+DAILY_LIMIT = "DAILY_TOOL_LIMIT_EXCEEDED"
+DAILY_LIMIT_HINT = ("该工具今日调用次数已达上限，请在北京时间次日 00:00 重置后重新提交。"
+                    "本次被拒绝的调用不扣费，其他工具可继续使用。")
 CODE_HINTS = {
     3001: "invalid request (body, prompt, reference media, Idempotency-Key or Coding Plan scope); fix and retry",
     3002: "too many requests or upstream busy; back off and retry",
@@ -79,6 +82,10 @@ class ToolHubError(RuntimeError):
     def __init__(self, message: str, detail: dict[str, Any] | None = None) -> None:
         super().__init__(message)
         self.detail = detail or {}
+
+    @property
+    def is_daily_limit(self) -> bool:
+        return self.detail.get("deny_code") == DAILY_LIMIT
 
     @property
     def retry_same_key(self) -> bool:
@@ -209,13 +216,21 @@ def invoke(path: str, *, json_body: dict[str, Any] | None = None, file_path: Pat
         meta["logid"] = envelope["logid"]
     code = envelope.get("code") if isinstance(envelope.get("code"), int) else -1
     meta["code"] = code
+    data = envelope.get("data")
     if code != 0:
+        # Older gateways use the plan-exhausted code for multiple denial reasons.
+        if isinstance(data, dict):
+            for key in ("deny_code", "invocation_id"):
+                if isinstance(data.get(key), (str, int)) and data[key] != "":
+                    meta[key] = data[key]
+        if meta.get("deny_code") == DAILY_LIMIT:
+            raise ToolHubError(DAILY_LIMIT_HINT, {"recoverable": False, "retry_same_key": False,
+                                                 "msg": DAILY_LIMIT_HINT, "hint": DAILY_LIMIT_HINT, **meta})
         message = str(envelope.get("msg") or "").strip()
         hint = CODE_HINTS.get(code, "unknown error code")
         transient = code in RETRY_SAME_KEY_CODES
         raise ToolHubError(f"ToolHub returned code {code}: {message or hint}",
                            {"recoverable": transient, "retry_same_key": transient, "msg": message, "hint": hint, **meta})
-    data = envelope.get("data")
     if not isinstance(data, dict):
         raise ToolHubError("ToolHub accepted the call but returned no data object",
                            {"recoverable": True, "retry_same_key": True, **meta})
