@@ -16,7 +16,7 @@
     {
       "name": "360tianyu",
       "source": "./external_plugins/360tianyu",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "description": "360TianYu OpenAPI skills for application hardening, security scans, task tracking, reports, risk findings, and AI interpretation.",
       "description_i18n": {
         "en": "360TianYu OpenAPI skills for application hardening, security scans, task tracking, reports, risk findings, and AI interpretation.",
