@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-在 ZCode 中使用三六零天御完成应用加固、安全检测、任务查询、产物和报告获取、风险项查询及 AI 解读。插件版本为 `0.1.17`，分类为 `developer-tools`。
+在 ZCode 中使用三六零天御完成应用加固、安全检测、任务查询、产物和报告获取、风险项查询及 AI 解读。插件版本为 `0.1.19`，分类为 `developer-tools`。
 
 ## 目录
 
@@ -78,7 +78,7 @@ API_ID、API_KEY 的实际值都不发送到聊天中。本插件使用 ZCode �
 
 ## 依赖、权限与副作用
 
-技能和命令由 ZCode 当前会话中的 Agent 执行；业务文件及 HTTP 请求通过会话已有的工具处理。实际运行需要相应的文件读取／写入、命令或 HTTP 权限，以及有效的三六零天御产品资源和按分类配置的 APIId／APIKey。凭证配置见 [ZCode 接入说明](ZCODE.md)，不要将 ID 或 KEY 的实际值提交到项目或对话中。
+技能和命令由 ZCode 当前会话中的 Agent 执行；业务文件及 HTTP 请求通过会话已有的工具处理。实际运行需要相应的文件读取／写入、命令或 HTTP 权限，以及有效的三六零天御产品资源和本次业务配置的 APIId／APIKey。产品调用权限以对应 API 的实际响应为准。凭证配置见 [ZCode 接入说明](ZCODE.md)，不要将 ID 或 KEY 的实际值提交到项目或对话中。
 
 执行前先确认专用工作目录；用户没有专用目录且同意后，使用当前项目的 `.tianyu`。辅助脚本集中存放在本次任务的临时目录中并复用；目录边界、Windows 的 PowerShell 探测与 cmd 切换、普通权限默认值及两类权限例外见 [执行环境约定](skills/360tianyu/references/execution-environment.md)。
 
