@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wildcrane": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${ZCODE_PLUGIN_ROOT}/server/dist/start.mjs"],
+      "env": {
+        "NODE_USE_ENV_PROXY": "1"
+      }
+    }
+  }
+}
