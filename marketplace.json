@@ -2209,6 +2209,34 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "desktop-pet",
+      "source": "./external_plugins/desktop-pet",
+      "version": "0.1.7",
+      "description": "macOS only. A pixel dog on your desktop that reminds you when a ZCode session finishes, is interrupted, or needs your input.",
+      "description_i18n": {
+        "en": "macOS only. A pixel dog on your desktop that reminds you when a ZCode session finishes, is interrupted, or needs your input.",
+        "zh-CN": "仅支持 macOS（苹果电脑）。会话结束、中断、需要你输入时，桌面上的像素小狗用动画和气泡提醒。"
+      },
+      "displayName": "Task Reminder Pet",
+      "displayName_i18n": {
+        "en": "Task Reminder Pet",
+        "zh-CN": "任务提醒桌宠"
+      },
+      "author": {
+        "name": "yangwen"
+      },
+      "license": "MIT",
+      "keywords": [
+        "desktop-pet",
+        "task-reminder",
+        "notification",
+        "hooks",
+        "macos"
+      ],
+      "category": "productivity",
+      "icon": "assets/desktop-pet/icon.png"
     }
   ]
 }
