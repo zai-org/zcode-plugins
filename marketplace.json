@@ -1306,8 +1306,7 @@
         "a2a",
         "agent-to-agent",
         "mcp",
-        "x402",
-        "multi-agent"
+        "x402"
       ]
     },
     {
@@ -2110,6 +2109,31 @@
         "cn"
       ],
       "requiresPaidPlan": true
+    },
+    {
+      "name": "adaptorch",
+      "displayName": "AdaptOrch",
+      "source": "./external_plugins/adaptorch",
+      "description": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
+      "description_i18n": {
+        "en": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
+        "zh-CN": "通过 AdaptOrch MCP 服务为 AI 编码代理的变更提供托管审查记录和运行证据。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "ClassicMate",
+        "url": "https://adaptorch.com"
+      },
+      "homepage": "https://adaptorch.com",
+      "privacyPolicy": "https://adaptorch.com/privacy",
+      "termsOfService": "https://adaptorch.com/terms",
+      "repository": "https://github.com/dmae97/Adaptorch-MCP",
+      "license": "LicenseRef-Proprietary",
+      "category": "developer-tools",
+      "keywords": [
+        "adaptorch",
+        "mcp"
+        ],
     },
     {
       "name": "kling-ai-cn",
