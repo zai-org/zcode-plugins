@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agenteca": {
+      "type": "http",
+      "url": "https://agenteca.org/mcp"
+    }
+  }
+}
