@@ -2,6 +2,7 @@
   "mcpServers": {
     "law": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/yuandian_mcp/law",
       "auth": {
         "type": "zcode_official",
@@ -10,6 +11,7 @@
     },
     "case": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/yuandian_mcp/case",
       "auth": {
         "type": "zcode_official",

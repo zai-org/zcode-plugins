@@ -10,9 +10,33 @@
     "url": "https://z.ai"
   },
   "unlistedPlugins": [
-    { "name": "openpencil", "source": "./external_plugins/openpencil" }
+    {
+      "name": "openpencil",
+      "source": "./external_plugins/openpencil"
+    }
   ],
   "plugins": [
+    {
+      "name": "apify",
+      "source": "./external_plugins/apify",
+      "description": "Run ready-made Actors from Apify, the largest marketplace of tools for AI, or build and publish your own.",
+      "description_i18n": {
+        "en": "Run ready-made Actors from Apify, the largest marketplace of tools for AI, or build and publish your own.",
+        "zh-CN": "运行 Apify（最大的 AI 工具市场）上的现成 Actor，或构建并发布你自己的 Actor。"
+      },
+      "version": "1.0.2",
+      "author": {
+        "name": "Apify",
+        "url": "https://apify.com"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "web-scraping",
+        "data-extraction",
+        "browser-automation",
+        "apify-actors"
+      ]
+    },
     {
       "name": "360tianyu",
       "source": "./external_plugins/360tianyu",
@@ -119,7 +143,7 @@
         "en": "Unified video plugin: understanding and research, editing, subtitles, talking-head condensing, narrated movie and soccer/basketball/LoL match recaps, standalone and serial video creation, person replacement, and replicating websites/games/full-stack apps from screen recordings; speech recognition, voiceover and generation run through ZCode ToolHub on the signed-in ZCode account, and every capability shares one set of media tools and evidence.",
         "zh-CN": "一体化视频插件：视频理解与检索研究、剪辑、字幕、口播精简、电影解说与足球/篮球/英雄联盟赛事解说、单集与连续剧视频创作、人物替换，以及从录屏复刻网站/游戏/全栈应用；语音识别、配音与生成服务均通过已登录的 ZCode 账号调用 ZCode ToolHub，全部能力共享一套媒体工具与证据。"
       },
-      "version": "0.5.1",
+      "version": "0.5.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -445,7 +469,7 @@
         "en": "MCP services for RoyalFlush iFinD stock, global stock, index, fund, and bond data.",
         "zh-CN": "同花顺股票、海外股票、指数、基金与债券数据 MCP 服务。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -461,7 +485,9 @@
         "zh-CN": "同花顺"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/hexin",
       "category": "finance",
       "homepage": "https://www.51ifind.com/",
@@ -490,7 +516,7 @@
         "en": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
         "zh-CN": "万得股票、指数、基金、债券、宏观经济、公告研报与分析指标 MCP 服务。"
       },
-      "version": "0.2.2",
+      "version": "0.2.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -506,7 +532,9 @@
         "zh-CN": "Wind 万得"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/wind",
       "category": "finance",
       "homepage": "https://market.windalice.com/",
@@ -533,7 +561,7 @@
         "en": "MCP service for Tianyancha company information queries.",
         "zh-CN": "天眼查企业信息查询 MCP 服务。"
       },
-      "version": "0.1.2",
+      "version": "0.1.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -549,7 +577,9 @@
         "zh-CN": "天眼查"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/tianyancha",
       "category": "finance",
       "homepage": "https://www.tianyancha.com/",
@@ -576,7 +606,7 @@
         "en": "MCP service for SEC EDGAR filing search and public-company disclosures.",
         "zh-CN": "SEC EDGAR 美股申报文件与上市公司披露检索 MCP 服务。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -594,7 +624,9 @@
         "zh-CN": "SEC"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/sec-search",
       "category": "finance",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/sec-search/icon.png"
@@ -612,7 +644,7 @@
         "en": "Financial research and modeling with 11 Skills, five independent data sources, and local source capture/readback.",
         "zh-CN": "金融研究与建模：11 个 Skill、五类独立数据源，以及查询来源的本地保存与回读。"
       },
-      "version": "0.4.3",
+      "version": "0.4.4",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -642,7 +674,7 @@
         "en": "MCP service for financial web, news, and research-material search.",
         "zh-CN": "金融网页、新闻与研究材料的垂直搜索 MCP 服务。"
       },
-      "version": "0.2.2",
+      "version": "0.2.3",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -659,7 +691,9 @@
         "zh-CN": "金融垂搜"
       },
       "requiresPaidPlan": true,
-      "regions": ["cn"],
+      "regions": [
+        "cn"
+      ],
       "source": "./plugins/finance-search",
       "category": "finance",
       "homepage": "https://zchat.z.ai/",
@@ -760,8 +794,46 @@
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/zcode-mcp-app-dev/icon.png"
     },
     {
+      "name": "namefi",
+      "version": "1.0.1",
+      "description": "Search, register, and manage domains and DNS through Namefi, with guided dynamic DNS and HTTPS setup workflows.",
+      "description_i18n": {
+        "en": "Search, register, and manage domains and DNS through Namefi, with guided dynamic DNS and HTTPS setup workflows.",
+        "zh-CN": "通过 Namefi 搜索、注册和管理域名及 DNS，并提供动态 DNS 与 HTTPS 配置工作流。"
+      },
+      "author": {
+        "name": "Namefi by D3Serve Labs Inc.",
+        "url": "https://namefi.io"
+      },
+      "source": "./external_plugins/namefi",
+      "displayName": "Namefi",
+      "category": "productivity",
+      "homepage": "https://namefi.io",
+      "icon": "https://namefi.io/apple-icon.png",
+      "privacyPolicy": "https://namefi.io/privacy",
+      "termsOfService": "https://namefi.io/tos",
+      "keywords": [
+        "domains",
+        "dns",
+        "domain-registration",
+        "namefi",
+        "web3",
+        "mcp",
+        "dynamic-dns",
+        "dyndns",
+        "nat",
+        "port-forwarding",
+        "https",
+        "reverse-proxy",
+        "caddy",
+        "traefik"
+      ]
+    },
+    {
       "name": "excalidraw",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "Excalidraw",
       "displayName_i18n": {
         "en": "Excalidraw",
@@ -784,7 +856,9 @@
       "name": "photocraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/photocraft/icon.png",
       "source": "./external_plugins/photocraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PhotoCraft",
       "displayName_i18n": {
         "en": "PhotoCraft",
@@ -811,7 +885,9 @@
       "name": "vectorcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/vectorcraft/icon.png",
       "source": "./external_plugins/vectorcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "VectorCraft",
       "displayName_i18n": {
         "en": "VectorCraft",
@@ -838,7 +914,9 @@
       "name": "pdfcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/pdfcraft/icon.png",
       "source": "./external_plugins/pdfcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "PdfCraft",
       "displayName_i18n": {
         "en": "PdfCraft",
@@ -865,7 +943,9 @@
       "name": "designcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/designcraft/icon.png",
       "source": "./external_plugins/designcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DesignCraft",
       "displayName_i18n": {
         "en": "DesignCraft",
@@ -892,7 +972,9 @@
       "name": "wordcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wordcraft/icon.png",
       "source": "./external_plugins/wordcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "WordCraft",
       "displayName_i18n": {
         "en": "WordCraft",
@@ -919,7 +1001,9 @@
       "name": "gridcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/gridcraft/icon.png",
       "source": "./external_plugins/gridcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "GridCraft",
       "displayName_i18n": {
         "en": "GridCraft",
@@ -946,7 +1030,9 @@
       "name": "deckcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/deckcraft/icon.png",
       "source": "./external_plugins/deckcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "DeckCraft",
       "displayName_i18n": {
         "en": "DeckCraft",
@@ -973,7 +1059,9 @@
       "name": "cadcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/cadcraft/icon.png",
       "source": "./external_plugins/cadcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "CADCraft",
       "displayName_i18n": {
         "en": "CADCraft",
@@ -1000,7 +1088,9 @@
       "name": "soundcraft",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/soundcraft/icon.png",
       "source": "./external_plugins/soundcraft",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "SoundCraft",
       "displayName_i18n": {
         "en": "SoundCraft",
@@ -1083,7 +1173,9 @@
       },
       "category": "developer-tools",
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kicad/icon.png",
-      "componentTypes": ["ui"],
+      "componentTypes": [
+        "ui"
+      ],
       "displayName": "KiCad",
       "displayName_i18n": {
         "en": "KiCad",
@@ -1154,7 +1246,7 @@
         "en": "Zotero",
         "zh-CN": "Zotero"
       },
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "./plugins/zotero",
       "description": "在对话侧栏使用你的 Zotero 文库：搜索与阅读论文和你的高亮，Agent 在 PDF 中标出依据、生成引用与 .bib 文件，并可导入论文、写笔记、整理分类。",
       "description_i18n": {
@@ -1371,6 +1463,54 @@
       ]
     },
     {
+      "name": "matchsystems-aml",
+      "displayName": "MatchSystems AML",
+      "displayName_i18n": {
+        "en": "MatchSystems AML",
+        "zh-CN": "MatchSystems AML"
+      },
+      "source": "./external_plugins/matchsystems-aml",
+      "description": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+      "description_i18n": {
+        "en": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+        "zh-CN": "MatchSystems AML 检查加密钱包地址或交易，并以 0 到 100 的评分、风险等级和发现的类别报告反洗钱风险。地址和交易检查支持比特币、以太坊和波场。使用 Match Systems 账号登录，并说明是哪条区块链。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "Match Systems",
+        "url": "https://matchsystems.com"
+      },
+      "homepage": "https://matchsystems.com",
+      "keywords": [
+        "aml",
+        "blockchain",
+        "risk",
+        "compliance",
+        "crypto"
+      ],
+      "category": "finance",
+      "privacyPolicy": "https://matchsystems.com/privacy-policy",
+      "termsOfService": "https://matchsystems.com/terms",
+      "examplePrompts": [
+        "Check this Ethereum address for AML risk: 0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+        "Score this Bitcoin transaction for AML risk: e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+        "How many AML checks do I have left?"
+      ],
+      "examplePrompts_i18n": {
+        "en": [
+          "Check this Ethereum address for AML risk: 0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+          "Score this Bitcoin transaction for AML risk: e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+          "How many AML checks do I have left?"
+        ],
+        "zh-CN": [
+          "检查这个以太坊地址的反洗钱风险：0x3711570B68fb01d51713Fc45347d2F1390cb2364",
+          "给这笔比特币交易做反洗钱风险评估：e6bb2ff9d08ff9cef0e6528660c1ef324bb71f146071b434924dfdfabba1b44a",
+          "我还剩多少次反洗钱检查？"
+        ]
+      },
+      "icon": "assets/matchsystems-aml/icon.png"
+    },
+    {
       "name": "jev-decisions",
       "source": "./external_plugins/jev-decisions",
       "description": "Calibrated judgment tools for ZCode agents via the community jev-mcp server: verify claims against evidence, screen untrusted text, classify, decide, and gate task completion. Ships a skill that teaches when to reach for a judgment tool instead of answering directly.",
@@ -1479,6 +1619,38 @@
       ]
     },
     {
+      "name": "carbonstop-ccdb",
+      "source": "./external_plugins/carbonstop-ccdb",
+      "displayName": "Carbonstop CCDB",
+      "displayName_i18n": {
+        "en": "Carbonstop CCDB",
+        "zh-CN": "碳阻迹 CCDB 排放因子查询"
+      },
+      "description": "Find and compare CCDB emission factors for electricity, fuels, materials and transport by region, year, unit and system boundary. Check sources for carbon inventories and product footprints.",
+      "description_i18n": {
+        "en": "Find and compare CCDB emission factors for electricity, fuels, materials and transport by region, year, unit and system boundary. Check sources for carbon inventories and product footprints.",
+        "zh-CN": "查询碳阻迹 CCDB 碳排放因子，按地区、年份、单位和系统边界比对电力、燃料、原材料及运输因子，为企业碳盘查和产品碳足迹核算核对数据来源。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Carbonstop",
+        "url": "https://www.carbonstop.com"
+      },
+      "license": "Apache-2.0",
+      "keywords": [
+        "ccdb",
+        "carbonstop",
+        "emission factors",
+        "carbon footprint",
+        "LCA",
+        "碳阻迹",
+        "碳排放因子",
+        "碳足迹",
+        "碳盘查"
+      ],
+      "category": "productivity"
+    },
+    {
       "name": "rfauto",
       "source": "./external_plugins/rfauto",
       "displayName": "RFAuto",
@@ -1513,7 +1685,7 @@
     {
       "name": "hyper3d-3d",
       "source": "./plugins/hyper3d-3d",
-      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-3d/icon.png",
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-rodin/icon.png",
       "requiresPaidPlan": true,
       "displayName": "Hyper3D",
       "displayName_i18n": {
@@ -1525,7 +1697,7 @@
         "en": "Generate 3D models from text or reference images, create Smart Low Poly models, retexture existing models, and add rigs and preset animations for characters, props, and 3D presentations.",
         "zh-CN": "根据文字或参考图片生成 3D 模型，支持低模（Smart Low Poly）、重新贴图、骨骼绑定和预设动画，适合制作角色、道具和 3D 展示素材。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1568,7 +1740,7 @@
         "en": "Generate 3D models from text or images, with texturing, mesh simplification, format conversion, humanoid rigging, and preset animations.",
         "zh-CN": "根据文字或图片生成 3D 模型，支持贴图、减面、格式转换、人形角色绑骨与预设动画，适合制作游戏资产和 3D 展示素材。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1613,7 +1785,7 @@
         "en": "Turn single or multi-view images into 3D models, add textures, and split models into parts for further editing and asset creation.",
         "zh-CN": "将单张或多视角图片转换为 3D 模型，支持贴图和模型拆件，便于继续编辑或制作 3D 资产。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1647,7 +1819,7 @@
         "en": "Search company and bond announcements and IPO review records in Jianwei Data.",
         "zh-CN": "检索见微数据的上市公司与债券公告，以及 IPO 审核记录。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1692,7 +1864,7 @@
         "en": "Search Chinese laws, articles and cases in PKULaw and check legal citations.",
         "zh-CN": "使用北大法宝检索法规、条文与案例，核对法律引用。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1738,7 +1910,7 @@
         "en": "Find Chinese contract templates in FaTianShi and prepare documents from a selected template.",
         "zh-CN": "检索法天使合同模板，按所选模板准备合同文件。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1783,7 +1955,7 @@
         "en": "Search Chinese laws and case documents in YuanDian.",
         "zh-CN": "使用法律元典检索法律法规与案例文书。"
       },
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1835,7 +2007,7 @@
         "en": "Unified legal workflow with 23 skills, seven domestic legal database plugins via ZCode ToolHub, four official overseas legal sources (US federal, EU, Japan, Hong Kong), and automatic local source capture.",
         "zh-CN": "统一法律工作流：23 个法律技能、7 个国内商业法律数据库插件、美/欧/日/港 4 个官方法源，以及检索原文自动本地保存。"
       },
-      "version": "0.4.1",
+      "version": "0.4.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1875,7 +2047,7 @@
         "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
         "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1910,7 +2082,7 @@
         "en": "Search global patents, patent valuation, dispute risk, landscape analytics, and intangible assets in PatSnap (Zhihuiya) via ZCode ToolHub.",
         "zh-CN": "通过 ZCode ToolHub 接入智慧芽全球专利检索、专利价值与诉讼分析、技术全景及无形资产数据。"
       },
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1960,7 +2132,105 @@
       "category": "developer-tools",
       "keywords": [
         "adaptorch",
-        "mcp",
+        "mcp"
+        ],
+    },
+    {
+      "name": "kling-ai-cn",
+      "source": "./external_plugins/kling-ai-cn",
+      "description": "可灵 AI 官方国内站（klingai.com）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、全能参考、动作控制及图像音频生成。",
+      "description_i18n": {
+        "en": "Official Kling AI China (klingai.com) remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+        "zh-CN": "可灵 AI 官方国内站（klingai.com）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、全能参考、动作控制及图像音频生成。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Kling AI",
+        "url": "https://klingai.com"
+      },
+      "license": "MIT",
+      "keywords": [
+        "kling",
+        "klingai",
+        "可灵",
+        "可灵4.5",
+        "kling-4.5-preview",
+        "video",
+        "image",
+        "audio",
+        "motion-control",
+        "omni-ref",
+        "mcp"
+      ],
+      "category": "productivity",
+      "displayName": "可灵 AI（国内站）",
+      "displayName_i18n": {
+        "en": "Kling AI (China)",
+        "zh-CN": "可灵 AI（国内站）"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kling-ai-cn/icon.png",
+      "regions": [
+        "cn"
+      ]
+    },
+    {
+      "name": "kling-ai",
+      "source": "./external_plugins/kling-ai",
+      "description": "Official Kling AI Global remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+      "description_i18n": {
+        "en": "Official Kling AI Global remote MCP server (OAuth 2.1) with Kling 4.5 Preview support (up to 45s video, 16K-token prompts, 480p draft-to-1080p upgrade), Omni-Ref, motion control, image, and audio tools.",
+        "zh-CN": "可灵 AI 官方海外版（kling.ai）远程 MCP（OAuth 2.1），支持可灵 4.5 Preview（45 秒长视频、16K Token 提示词、480p 样片升 1080p）、Omni-Ref 全能参考、动作控制与图像音频生成。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Kling AI",
+        "url": "https://kling.ai"
+      },
+      "license": "MIT",
+      "keywords": [
+        "kling",
+        "kling-ai",
+        "kling-4.5-preview",
+        "video",
+        "image",
+        "audio",
+        "motion-control",
+        "omni-ref",
+        "mcp"
+      ],
+      "category": "productivity",
+      "displayName": "Kling AI",
+      "displayName_i18n": {
+        "en": "Kling AI",
+        "zh-CN": "Kling AI (Global)"
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/kling-ai/icon.png"
+    },
+    {
+      "name": "cloudflare-clef",
+      "source": "./external_plugins/cloudflare-clef",
+      "displayName": "Cloudflare CLEF Decisions",
+      "displayName_i18n": {
+        "en": "Cloudflare CLEF Decisions",
+        "zh-CN": "Cloudflare CLEF 决策评测"
+      },
+      "description": "Decision evaluation on Cloudflare Workers AI CLEF / CLEF Flash, exposed as the MCP tool clef_evaluate. Credentials are DPAPI-encrypted at rest. Images attach by absolute local file path or embedded data URL. Protocol layer ported verbatim from the MIT-licensed OpenClaw plugin openclaw-cloudflare-clef 0.1.3.",
+      "description_i18n": {
+        "en": "Decision evaluation on Cloudflare Workers AI CLEF / CLEF Flash, exposed as the MCP tool clef_evaluate. Credentials are DPAPI-encrypted at rest. Images attach by absolute local file path or embedded data URL. Protocol layer ported verbatim from the MIT-licensed OpenClaw plugin openclaw-cloudflare-clef 0.1.3.",
+        "zh-CN": "基于 Cloudflare Workers AI CLEF / CLEF Flash 的结构化决策评测 MCP 工具 clef_evaluate，凭据经 DPAPI 加密落盘。图片支持绝对路径本地文件或内嵌 data URL 两种挂载方式。协议层逐字节移植自 MIT 许可的 OpenClaw 插件 openclaw-cloudflare-clef 0.1.3。"
+      },
+      "version": "0.3.0",
+      "author": {
+        "name": "TriDefender",
+        "url": "https://github.com/TriDefender"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "cloudflare",
+        "workers-ai",
+        "clef",
+        "decision",
+        "triage",
         "mcp"
       ]
     }

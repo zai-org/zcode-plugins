@@ -15,7 +15,7 @@ This official ZCode plugin lets the Agent create 3D models with Hi3D from one re
 
 - A signed-in ZCode session with a connected Coding Plan (individual or team). Connections that use only an API key or a Start Plan cannot use this plugin.
 - A Z.ai account with a phone number (an email address for overseas accounts).
-- Nothing to configure: ZCode passes the signed-in identity to the server on every call.
+- ZCode shares one MCP server process across workspaces. Each call supplies its own signed-in identity and workspace directory (`_meta.workspace_path`). Local images and generated files stay in that workspace.
 - Start a new ZCode session after installing or updating the plugin.
 
 ## Usage

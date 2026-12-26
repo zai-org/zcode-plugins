@@ -66,12 +66,15 @@ function InlineCard({ state, s }: { state: SessionState | null; s: Strings }) {
 
 /** 对话卡片上的“打开 Zotero”。 */
 function OpenZotero({ state, s }: { state: SessionState; s: Strings }) {
-  const { opening, launch } = useLaunch(state);
+  const { opening, error, launch } = useLaunch(state);
   return (
-    <button type="button" className="btn primary sm" disabled={opening} onClick={launch}>
-      <Icon name="power" size={13} />
-      {opening ? s.opening : s.openZotero}
-    </button>
+    <>
+      <button type="button" className="btn primary sm" disabled={opening} onClick={launch}>
+        <Icon name="power" size={13} />
+        {opening ? s.opening : s.openZotero}
+      </button>
+      {error && <div role="alert" className="error-text small">{error}</div>}
+    </>
   );
 }
 

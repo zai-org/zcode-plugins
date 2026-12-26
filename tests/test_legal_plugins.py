@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -107,7 +108,10 @@ class LegalPluginsTest(unittest.TestCase):
                 for key, route in expected.items():
                     self.assertEqual(
                         servers[key],
-                        {"type": "http", "url": URL_PREFIX + route, "auth": ZCODE_AUTH},
+                        {
+                            "type": "http", "url": URL_PREFIX + route, "auth": ZCODE_AUTH,
+                            "isolation": "global",
+                        },
                     )
 
     def test_legal_domain_package_is_standard_plugin_with_domestic_dependencies(self) -> None:
@@ -128,8 +132,85 @@ class LegalPluginsTest(unittest.TestCase):
         for key in OVERSEAS_SERVERS:
             self.assertEqual(servers[key]["type"], "stdio")
             self.assertEqual(servers[key]["command"], "node")
+            self.assertEqual(servers[key].get("isolation"), "global", key)
         skills = list((root / "skills").glob("*/SKILL.md"))
         self.assertEqual(len(skills), 23)
+
+    def test_overseas_servers_validate_bundles_and_list_tools(self) -> None:
+        root = PLUGINS / "legal"
+        for key, server in load_json(root / ".mcp.json")["mcpServers"].items():
+            with self.subTest(server=key):
+                entry = root / server["args"][0].removeprefix("${ZCODE_PLUGIN_ROOT}/")
+                requests = [{"jsonrpc": "2.0", "id": i, "method": method, "params": {}}
+                            for i, method in enumerate(("initialize", "tools/list"), 1)]
+                run = subprocess.run(
+                    ["node", str(entry)], text=True, capture_output=True, check=True, timeout=15,
+                    input="".join(json.dumps(request) + "\n" for request in requests),
+                )
+                replies = {msg["id"]: msg["result"] for msg in map(json.loads, run.stdout.splitlines()) if "id" in msg}
+                self.assertEqual(replies[1]["serverInfo"]["name"], key)
+                self.assertTrue(replies[2]["tools"])
+
+    def test_shared_servers_route_each_call_to_its_own_project_and_session(self) -> None:
+        # Exercise both server implementations over stdio, replacing only the network fetch.
+        root = PLUGINS / "legal/legal-mcp"
+        for provider in ("eu-official", "us-federal"):
+            with self.subTest(provider=provider), tempfile.TemporaryDirectory() as tmp:
+                cwd = Path(tmp)
+                project = cwd / ("first " if os.name != "nt" else "first")
+                workspace = cwd / "second"
+                project.mkdir()
+                workspace.mkdir()
+                contexts = [
+                    {
+                        "workspace_path": str(workspace),
+                        "com.zcode/request-context": {"project_dir": str(project), "session_id": "one"},
+                    },
+                    {"com.zcode/request-context": {"workspace_path": str(workspace)}, "session_id": "two"},
+                    {"project_dir": str(project), "session_id": "three"},
+                    {},
+                    {"project_dir": "relative", "workspace_path": str(workspace), "session_id": "invalid"},
+                ]
+                if provider == "us-federal":
+                    name = "federal_register_get_document"
+                    arguments = {"document_number": "2024-12345"}
+                else:
+                    name = "cellar_get_document"
+                    arguments = {"cellar_id": "11111111-1111-1111-1111-111111111111"}
+
+                def call_batch(batch, **env):
+                    requests = [{"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {
+                        "name": name, "arguments": arguments, "_meta": meta,
+                    }} for i, meta in enumerate(batch)]
+                    run = subprocess.run(
+                        ["node", str(ROOT / "tests/legal-source-fixture.cjs"), str(root / provider)],
+                        cwd=cwd, env={"PATH": os.environ["PATH"], **env}, text=True, capture_output=True,
+                        input="".join(json.dumps(request) + "\n" for request in requests), check=True, timeout=15,
+                    )
+                    replies = [msg["result"] for msg in map(json.loads, run.stdout.splitlines()) if "id" in msg]
+                    self.assertEqual(len(replies), len(requests))
+                    self.assertTrue(all(not reply["isError"] for reply in replies))
+                    self.assertFalse((cwd / ".zcode").exists())
+
+                def sessions(directory):
+                    files = list((directory / ".zcode/legal-sources").glob("*.md"))
+                    self.assertEqual(len(files), 1)
+                    header = files[0].read_text(encoding="utf-8").splitlines()[0]
+                    meta = json.loads(header.removeprefix("<!-- zcode-legal-source ").removesuffix(" -->"))
+                    return set(meta["sessionIds"])
+
+                call_batch(contexts)
+                self.assertEqual(sessions(project), {"one", "three"})
+                self.assertEqual(sessions(workspace), {"two"})
+
+                # Older hosts supply only process-level context. A later request with its own
+                # project must not inherit the process-level session ID.
+                legacy = cwd / "legacy"
+                legacy.mkdir()
+                call_batch([{"workspace_path": str(workspace)}, {}],
+                           ZCODE_PROJECT_DIR=str(legacy), ZCODE_SESSION_ID="legacy-session")
+                self.assertEqual(sessions(workspace), {"two"})
+                self.assertEqual(sessions(legacy), {"legacy-session"})
 
     def test_hooks_capture_standalone_data_source_tool_results(self) -> None:
         root = PLUGINS / "legal"

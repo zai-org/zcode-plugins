@@ -33,7 +33,7 @@
 | `save_highlights`、`add_item`、`attach_pdf`、`update_item`、`add_note`、`create_collection`、`authorize_writes` | model, app | 写入 Zotero（需要授权） |
 | `export_bib` | model, app | 只写工作区 `.bib` |
 | `panel_refresh` | app | 面板“重新检查”按钮 |
-| `panel_launch_zotero` | app | 设置页与对话卡片的“打开 Zotero”（会运行程序，所以是工具调用） |
+| `panel_launch_zotero` | app | 设置页与对话卡片的“打开 Zotero”（会运行程序，所以是工具调用）。启动失败时在原入口显示错误，重试时清除旧错误。 |
 
 所有工具带 `_meta.ui = { resourceUri: PANEL_URI, surface: "zotero" }`。页面读取一律走资源（不触发审批），只在用户操作时调用 `save_highlights`、`clear_highlights` 与 `panel_refresh`。
 

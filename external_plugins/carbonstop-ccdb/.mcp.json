@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "carbonstop-ccdb": {
+      "type": "http",
+      "url": "https://gateway.carbonstop.com/mcp/ccdb"
+    }
+  }
+}

@@ -24,7 +24,7 @@ import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
 const SERVER_NAME = "meshy-3d";
-const SERVER_VERSION = "0.1.0";
+const SERVER_VERSION = "0.1.1";
 const BRAND = "Meshy";
 const AUTH_META_KEY = "com.zcode/official-mcp-auth";
 // 计费场景：zcode-server 把这个头透传给 ToolHub，用来按插件归类用量、在 MaaS 账单里按插件展示。
@@ -390,7 +390,7 @@ function actionIdsArg(value) {
 }
 
 /** 本地校验全部参数并读好本地参考图，返回请求体草稿和待上传的图片；任何问题都在发请求之前抛出。 */
-async function validateSubmit(args) {
+async function validateSubmit(args, workspace) {
   if (typeof args.action === "string" && args.action.trim().toLowerCase() === "animation_library") {
     throw new ToolError(`查询预设动画库请用 ${ANIMATIONS_TOOL}（免费），${SUBMIT_TOOL} 不接受 action=animation_library。`);
   }
@@ -469,7 +469,7 @@ async function validateSubmit(args) {
   }
   if (formats && SUBMITTED_FORMATS.has(action)) draft.formats = formats;
   // 所有参考图先在本地检查、读好（任何一张不合格都不会白传前面几张），提交前再上传。
-  for (const image of images) image.prepared = await prepareImage(image.value, image.label);
+  for (const image of images) image.prepared = await prepareImage(workspace, image.value, image.label);
   return { draft, images, formats };
 }
 
@@ -896,21 +896,29 @@ async function dropPending(key) {
 
 // ── 工作区路径 ──
 
-function projectDir() {
-  return process.env.ZCODE_PROJECT_DIR || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+// 全局进程同时服务不同工作区。每次调用单独解析根目录，不能回退到启动目录或上一次调用。
+async function workspaceRoot(meta) {
+  const path = meta?.workspace_path ?? meta?.["com.zcode/request-context"]?.workspace_path;
+  if (typeof path !== "string" || !isAbsolute(path)) {
+    throw new ToolError("请通过 ZCode 在工作区中调用此工具，缺少有效的 _meta.workspace_path。");
+  }
+  try {
+    const root = await realpath(path);
+    if ((await stat(root)).isDirectory()) return root;
+  } catch {
+    // 宿主提供的路径不可用时，在上传或提交前终止。
+  }
+  throw new ToolError("无法访问 _meta.workspace_path 指定的工作区目录。");
 }
 
 /**
  * 按真实路径判断（符号链接不能带出工作区），目标不存在时取最近的已存在祖先。
  * allowRoot：目录参数可以就是工作区根目录；文件参数不行。
  */
-async function resolveInWorkspace(value, label, { allowRoot = false } = {}) {
-  const base = projectDir();
-  const absolute = isAbsolute(value) ? value : resolve(base, value);
-  let root;
+async function resolveInWorkspace(root, value, label, { allowRoot = false } = {}) {
+  const absolute = isAbsolute(value) ? value : resolve(root, value);
   let real;
   try {
-    root = await realpath(base);
     real = await realpathOfNearest(absolute);
   } catch {
     throw new ToolError(`${label} 无法访问：${value}`);
@@ -935,12 +943,12 @@ async function realpathOfNearest(path) {
 }
 
 /** 用户给的保存目录：必须在工作区内；已存在时必须是目录。提交前就检查，免得任务成功扣了费却存不下来。 */
-async function resolveOutputDir(value) {
+async function resolveOutputDir(workspace, value) {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string") throw new ToolError("output_dir 必须是字符串。");
   const requested = value.trim();
   if (!requested) return undefined;
-  const target = await resolveInWorkspace(requested, "output_dir", { allowRoot: true });
+  const target = await resolveInWorkspace(workspace, requested, "output_dir", { allowRoot: true });
   const info = await stat(target).catch(() => undefined);
   if (info && !info.isDirectory()) throw new ToolError(`output_dir 已存在且不是目录：${requested}`);
   return target;
@@ -1003,8 +1011,9 @@ function readAuthHeaders(meta) {
  * 一次工具调用的上下文：所有预算都从 startedAt 算起；进度序号在整个调用内单调递增；
  * signal 在宿主取消这次调用时中止（等待、请求、下载都跟着停）。
  */
-function newCall(meta, signal) {
+function newCall(meta, signal, workspace) {
   return {
+    workspace,
     origin: resolveApiOrigin(),
     authHeaders: readAuthHeaders(meta),
     startedAt: Date.now(),
@@ -1278,7 +1287,7 @@ function modelUrlArg(value, action, allowed) {
 // ── 参考图：https 原样透传，本地文件和 data: 先上传换成预签名 https 地址 ──
 
 /** 校验一张参考图并在本地读好内容（不发请求）：返回 `{ href }`，或待上传的 `{ bytes, mime, name }`。 */
-async function prepareImage(value, label) {
+async function prepareImage(workspace, value, label) {
   if (typeof value !== "string" || !value.trim()) {
     throw new ToolError(`${label} 不能为空：需要 https 地址、工作区内的本地图片或 data:image/...;base64。`);
   }
@@ -1294,7 +1303,7 @@ async function prepareImage(value, label) {
   if (SCHEME.test(item)) {
     throw new ToolError(`${label} 只支持 https 地址、工作区内的本地图片或 data:image/...;base64：${preview(item)}`);
   }
-  const absolute = await resolveInWorkspace(item, label);
+  const absolute = await resolveInWorkspace(workspace, item, label);
   const extension = extname(absolute).toLowerCase();
   if (MODEL_FILE_EXT.has(extension)) throw new ToolError(LOCAL_MODEL_TEXT);
   const mime = IMAGE_MIME[extension];
@@ -1546,20 +1555,20 @@ function slugOf(text) {
 }
 
 /** 默认目录的父目录 <工作区>/generated-3d：按真实路径检查（可能是指向工作区外的符号链接），create 时建好再复查。 */
-async function defaultParent(create) {
-  const requested = join(projectDir(), "generated-3d");
-  const checked = await resolveInWorkspace(requested, "generated-3d");
+async function defaultParent(workspace, create) {
+  const requested = join(workspace, "generated-3d");
+  const checked = await resolveInWorkspace(workspace, requested, "generated-3d");
   if (!create) return checked;
   await mkdir(checked, { recursive: true });
-  return resolveInWorkspace(requested, "generated-3d");
+  return resolveInWorkspace(workspace, requested, "generated-3d");
 }
 
 /**
  * 默认目录：<工作区>/generated-3d/<时间>-<action 或任务种类>-<描述>，已存在时追加 -1、-2。名字绝不取自 task_id。
  * 用不带 recursive 的 mkdir 原子地占下目录：同一进程并行的调用即使在同一秒完成，也各自拿到不同的目录。
  */
-async function claimDefaultOutputDir(label, slugSource) {
-  const parent = await defaultParent(true);
+async function claimDefaultOutputDir(workspace, label, slugSource) {
+  const parent = await defaultParent(workspace, true);
   const kind = String(label ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 16) || "task";
   const base = join(parent, `${timestamp()}-${kind}-${slugOf(slugSource)}`);
   for (let index = 0; index < 1000; index += 1) {
@@ -1578,15 +1587,16 @@ async function claimDefaultOutputDir(label, slugSource) {
  * 产物的保存位置。默认目录在第一次真正要写文件时才占用；一个文件都没存下时 release() 删掉这个空目录。
  * 用户给的 output_dir 原样使用，不删。
  */
-function outputTarget(outputDir, label, slugSource) {
+function outputTarget(workspace, outputDir, label, slugSource) {
   let claimed;
   let used = outputDir;
   return {
+    workspace,
     /** 下载前的检查，不建目录：目录不可用时直接报原因，不白下载。 */
-    check: () => (outputDir ? Promise.resolve() : defaultParent(false).then(() => undefined)),
+    check: () => (outputDir ? Promise.resolve() : defaultParent(workspace, false).then(() => undefined)),
     async dir() {
       if (outputDir) return outputDir;
-      claimed ??= claimDefaultOutputDir(label, slugSource);
+      claimed ??= claimDefaultOutputDir(workspace, label, slugSource);
       return (used = await claimed);
     },
     get used() {
@@ -1825,10 +1835,10 @@ function tooLargeText() {
 
 /** 路径检查之后才建目录；边下边写，写文件用 wx，同名时加 -1、-2，绝不覆盖。超过上限时删掉半截文件。 */
 async function writeProduct(target, name, response) {
-  const safeDir = await resolveInWorkspace(await target.dir(), "保存目录", { allowRoot: true });
+  const safeDir = await resolveInWorkspace(target.workspace, await target.dir(), "保存目录", { allowRoot: true });
   await mkdir(safeDir, { recursive: true });
   // 建完再按真实路径复查一次，防止中途被换成指向工作区外的符号链接。
-  const realDir = await resolveInWorkspace(safeDir, "保存目录", { allowRoot: true });
+  const realDir = await resolveInWorkspace(target.workspace, safeDir, "保存目录", { allowRoot: true });
   const extension = extname(name);
   const stem = name.slice(0, name.length - extension.length) || "file";
   for (let index = 0; index < 1000; index += 1) {
@@ -2020,7 +2030,7 @@ async function finish(call, taskId, options) {
       structuredContent: { status: outcome.status, ...base, files: [], links: {} },
     };
   }
-  const target = outputTarget(outputDir, action ?? kind, slugSource);
+  const target = outputTarget(call.workspace, outputDir, action ?? kind, slugSource);
   let result;
   try {
     result = await deliverProducts(call, taskId, outcome, target, base, options);
@@ -2061,9 +2071,10 @@ async function submitTaskTool(args, meta, signal) {
   args = toolArguments(args, SUBMIT);
   const requestId = stringArg(args.request_id, "request_id") ?? "";
   // 先做纯本地的检查（含读取本地参考图）：参数不合法时不需要登录身份、也不发任何请求。
-  const plan = requestId ? undefined : await validateSubmit(args);
-  const call = newCall(meta, signal);
-  const outputDir = await resolveOutputDir(args.output_dir);
+  const workspace = await workspaceRoot(meta);
+  const plan = requestId ? undefined : await validateSubmit(args, workspace);
+  const call = newCall(meta, signal, workspace);
+  const outputDir = await resolveOutputDir(workspace, args.output_dir);
   const pending = requestId ? await loadPending(requestId) : undefined;
   // 没有首次的请求体就重放不了：重建可能换参考图地址，服务端只会一直回 3702。
   if (requestId && !pending) {
@@ -2102,8 +2113,9 @@ async function getTaskTool(args, meta, signal) {
   const taskId = opaqueTaskId(args.task_id);
   if (!taskId) throw new ToolError("task_id 不能为空。");
   const options = resultFinishOptions(args);
-  const call = newCall(meta, signal);
-  return finish(call, taskId, { outputDir: await resolveOutputDir(args.output_dir), ...options });
+  const workspace = await workspaceRoot(meta);
+  const call = newCall(meta, signal, workspace);
+  return finish(call, taskId, { outputDir: await resolveOutputDir(workspace, args.output_dir), ...options });
 }
 
 // ════════ 共享核心结束 ════════
@@ -2143,7 +2155,7 @@ function animationsOf(data) {
 async function listAnimationsTool(args, meta, signal) {
   args = toolArguments(args, ANIMATIONS);
   const { body, category, search, localFilter } = animationRequest(args);
-  const call = newCall(meta, signal);
+  const call = newCall(meta, signal, await workspaceRoot(meta));
   const headers = { "Content-Type": "application/json", "Idempotency-Key": randomUUID() };
   let animations;
   let lastIssue = "服务端未返回结果";

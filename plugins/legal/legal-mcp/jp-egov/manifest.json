@@ -6,7 +6,7 @@
   "toolContractHash": "87bb66c11dccaa893333b513b0be8fe40a92459da73ec5f8b3f9bf5aa9897673",
   "bundleHashAlgorithm": "sha256-path-content-v1",
   "runtimeFile": "../runtime/mcp-runtime.cjs",
-  "bundleHash": "910f962680b7195f3b387c8e254ad9e28959086c4029d3afb4d00871ed4b0e0e",
+  "bundleHash": "0c8aa17bc12057ae76cb86a50387e0b5d71508690ab3904cc1180dd41a12c060",
   "toolsFile": "tools.json",
   "entryFile": "server.cjs"
 }

@@ -76,6 +76,8 @@ class Model3DError(RuntimeError):
 def _from_toolhub(exc) -> Model3DError:
     """Map a ToolHubError: transient failures leave a submission's outcome unknown."""
     code, text = exc.code, str(exc)[:500]
+    if exc.is_daily_limit:
+        return Model3DError(text, 'daily_tool_limit_exceeded', **exc.detail)
     if exc.detail.get('auth_error') or code is None and 'identity' in text:
         return Model3DError(f'the ZCode identity is unavailable for the 3D generator: {text}', 'auth')
     if code == 3706:
@@ -559,7 +561,7 @@ def model3d_generate(args: dict, ctx: RunContext) -> ToolResult:
         status = previous.get('status')
         if status == 'success' and _intact(ctx, previous):
             return _result(ctx, previous, reused=True)
-        if status in ('submitting', 'submit_unknown'):
+        if status in ('submitting', 'submit_unknown') and not previous.get('task_id'):
             if previous.get('idempotency_key') and previous.get('request_body'):
                 # Replay the SAME key and body: the generator answers with the original task id
                 # (or creates it once if it never arrived), so no second task is created.
@@ -567,6 +569,10 @@ def model3d_generate(args: dict, ctx: RunContext) -> ToolResult:
                 try:
                     task_id = api.create(previous['request_body'], previous['idempotency_key'])
                 except Model3DError as exc:
+                    if exc.kind == 'daily_tool_limit_exceeded':
+                        # The replay definitively resolved this key without creating a task.
+                        _save_record(ctx, name, None)
+                        raise
                     raise Model3DError(f'the earlier submission is still unresolved ({exc}); repeat the call later. '
                                        'It is not resent with a new key', 'submit_unknown') from exc
                 record = {**previous, 'task_id': task_id, 'status': 'submitted'}

@@ -13,6 +13,8 @@ python3 skills/setup-guide/scripts/env_doctor.py --fix    # check and install th
 
 Speech recognition, voiceover, image, video and 3D generation are provided through the signed-in ZCode account (ZCode ToolHub); users do not need their own accounts or keys.
 
+If ToolHub reports a daily limit, automatic retries stop for that request. Other tools remain available. Submit the same request again after the next midnight in Beijing (00:00 UTC+8). The denied call is free, but earlier voiceover chunks may already have been billed. Keep the same text, voice and settings to resume from the saved audio.
+
 ## MCP tools
 
 - `transcribe`: transcribes a local video/audio file and outputs timed text.
