@@ -1214,8 +1214,7 @@
         "a2a",
         "agent-to-agent",
         "mcp",
-        "x402",
-        "multi-agent"
+        "x402"
       ]
     },
     {
@@ -1943,10 +1942,10 @@
       "name": "adaptorch",
       "displayName": "AdaptOrch",
       "source": "./external_plugins/adaptorch",
-      "description": "Hand multi-step coding tasks to the hosted AdaptOrch service from ZCode, then check status, artifacts and the run record by ID. Needs an AdaptOrch account and API key. Model-backed runs also use your own provider key.",
+      "description": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
       "description_i18n": {
-        "en": "Hand multi-step coding tasks to the hosted AdaptOrch service from ZCode, then check status, artifacts and the run record by ID. Needs an AdaptOrch account and API key. Model-backed runs also use your own provider key.",
-        "zh-CN": "在 ZCode 中把多步骤编码任务交给 AdaptOrch 托管服务执行，再按运行 ID 查看状态、产物和运行记录。需要 AdaptOrch 账号和 API key；调用模型的运行还会用到你自己的模型服务商 key。"
+        "en": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
+        "zh-CN": "通过 AdaptOrch MCP 服务为 AI 编码代理的变更提供托管审查记录和运行证据。"
       },
       "version": "0.1.0",
       "author": {
@@ -1962,8 +1961,7 @@
       "keywords": [
         "adaptorch",
         "mcp",
-        "orchestration",
-        "multi-agent"
+        "mcp"
       ]
     }
   ]
