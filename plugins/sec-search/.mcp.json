@@ -2,6 +2,7 @@
   "mcpServers": {
     "sec-search": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/sec_search_mcp/default",
       "auth": {
         "type": "zcode_official",

@@ -1,0 +1,18 @@
+{
+  "name": "matchsystems-aml",
+  "description": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+  "description_i18n": {
+    "en": "MatchSystems AML checks a crypto wallet address or transaction and reports the AML risk as a score from 0 to 100, with a risk level and the categories found. Address and transaction checks cover Bitcoin, Ethereum, and Tron. Sign in with your Match Systems account and name the blockchain.",
+    "zh-CN": "MatchSystems AML 检查加密钱包地址或交易，并以 0 到 100 的评分、风险等级和发现的类别报告反洗钱风险。地址和交易检查支持比特币、以太坊和波场。使用 Match Systems 账号登录，并说明是哪条区块链。"
+  },
+  "version": "0.1.0",
+  "author": {
+    "name": "Match Systems",
+    "email": "info@matchsystems.com",
+    "url": "https://matchsystems.com"
+  },
+  "homepage": "https://matchsystems.com",
+  "keywords": ["aml", "blockchain", "risk", "compliance", "crypto"],
+  "skills": "skills",
+  "mcpServers": ".mcp.json"
+}

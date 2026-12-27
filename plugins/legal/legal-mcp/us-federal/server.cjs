@@ -20,15 +20,15 @@ const {
   truncateUtf8
 } = require('./lib/contract.cjs')
 const { SOURCES } = require('./lib/sources.cjs')
-const { saveAndHint } = require('../runtime/legal-sources.cjs')
+const { sourceHint } = require('../runtime/legal-sources.cjs')
 
 const SHARED_SOURCES_FILE = path.join(__dirname, '..', 'runtime', 'legal-sources.cjs')
 const SHARED_SOURCES_VIRTUAL_PATH = '../runtime/legal-sources.cjs'
 
 const SERVER_ROOT = __dirname
 const MAX_REQUEST_CHARS = 2 * 1024 * 1024
-// 同时处理的请求上限，避免一次并行发出过多调用压垮官方法源。
-const MAX_CONCURRENT_REQUESTS = 4
+// 同一法源进程服务多个工作区，仍限制在途请求总数。
+const MAX_CONCURRENT_REQUESTS = 16
 
 const HANDLERS = Object.freeze({
   federal_register_search: searchFederalRegister,
@@ -262,18 +262,6 @@ function serializeToolResult(name, result) {
   return text
 }
 
-/** 取全文成功后把原文存进工作区，回引用提示；映射或写盘出任何错都只少这段提示。 */
-function sourceHint(name, input, result) {
-  const mapper = SOURCES[name]
-  if (!mapper) return ''
-  try {
-    const docs = mapper(input, result)
-    return docs.length > 0 ? saveAndHint(docs) : ''
-  } catch {
-    return ''
-  }
-}
-
 async function handleRequest(message, contract) {
   const id = message?.id
   switch (message?.method) {
@@ -304,7 +292,7 @@ async function handleRequest(message, contract) {
       try {
         const result = await handler(input)
         const text = serializeToolResult(name, result)
-        const hint = sourceHint(name, input, result)
+        const hint = sourceHint(SOURCES, name, input, result, message.params._meta)
         return success(id, {
           content: [{ type: 'text', text }, ...(hint ? [{ type: 'text', text: hint.trimStart() }] : [])],
           isError: false

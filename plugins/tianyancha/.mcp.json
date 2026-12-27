@@ -2,6 +2,7 @@
   "mcpServers": {
     "tianyancha": {
       "type": "http",
+      "isolation": "global",
       "url": "${ZCODE_BASE_URL}/api/v1/toolhub/mcp/tianyancha_mcp/mcp",
       "auth": {
         "type": "zcode_official",

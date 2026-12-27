@@ -21,6 +21,7 @@ const TOOL = {
     },
   },
 };
+const nonBlank = value => (typeof value === 'string' && value.trim().length > 0 ? value : undefined);
 const send = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n');
 const error = (id, code, message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }) + '\n');
 
@@ -37,9 +38,13 @@ async function handle(message) {
       if (params?.name !== TOOL.name) return error(id, -32602, 'Unknown tool');
       try {
         const query = validateQuery(params.arguments);
-        // Session identity is supplied by ZCode on the protocol envelope, never by tool arguments.
-        const store = await sourceStore({ dataRoot: process.env.ZCODE_PLUGIN_DATA,
-          workspace: process.env.ZCODE_PROJECT_DIR, sessionId: params._meta?.session_id });
+        // Session and workspace identity are supplied by ZCode on the protocol envelope, never by tool arguments.
+        const meta = params._meta;
+        const nested = meta?.['com.zcode/request-context'];
+        const field = key => nonBlank(meta?.[key]) ?? nonBlank(nested?.[key]);
+        const workspace = field('project_dir') ?? field('workspace_path') ?? process.env.ZCODE_PROJECT_DIR;
+        const sessionId = field('session_id');
+        const store = await sourceStore({ dataRoot: process.env.ZCODE_PLUGIN_DATA, workspace, sessionId });
         const result = await store[query.action](query);
         return send(id, { content: [{ type: 'text', text: JSON.stringify(result) }], isError: false });
       } catch (failure) {

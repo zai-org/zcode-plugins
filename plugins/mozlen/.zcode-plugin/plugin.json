@@ -10,7 +10,7 @@
     "en": "Query China trademark filings, similarity, status, and IP portfolio data in Mozlen via ZCode ToolHub.",
     "zh-CN": "通过 ZCode ToolHub 检索摩知轮商标信息、近似商标、权利状态与知识产权数据。"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

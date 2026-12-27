@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "namefi-mcp": {
+      "type": "http",
+      "url": "https://api.namefi.io/mcp"
+    }
+  }
+}

@@ -5,7 +5,7 @@
     "en": "Search company and bond announcements and IPO review records in Jianwei Data.",
     "zh-CN": "检索见微数据的上市公司与债券公告，以及 IPO 审核记录。"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

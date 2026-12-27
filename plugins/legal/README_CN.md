@@ -65,7 +65,7 @@
 
 - `SessionStart`（`hooks/session-start.cjs`）：仅提示按需读取法律 Skill 与已保存原文目录，不联网、不写文件。
 - `PostToolUse`（`hooks/save-legal-sources.cjs`）：匹配 7 个国内数据源插件的检索结果，把命中的法条、案例、公告、企业底稿、模板与知识产权检索结果自动保存到项目目录 `.zcode/legal-sources/`，不改写原始结果，也不发起第二次查询。
-- 4 个海外官方法源在取到全文后同样会把原文写入项目目录 `.zcode/legal-sources/`。
+- 4 个海外官方法源各自可跨项目共用一个进程。每次检索只把原文写入发起请求的项目的 `.zcode/legal-sources/`，并记录宿主提供的会话 ID。宿主没有提供项目或工作区时，仍返回检索结果，但不保存原文。
 
 ## 权限、隐私与依赖
 

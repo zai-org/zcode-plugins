@@ -26,6 +26,7 @@ You can also open the panel from the side pane "+" menu.
 ### Panel
 
 - **Setup** when Zotero is not ready: a checklist of the Zotero app, whether it is open and whether its local API is on. If Zotero is missing or too old, **Send to agent** posts a ready-made message (your system, where the panel looked, your package managers) so the agent installs it, and *Install it yourself* shows the command for your system. If it is installed but closed, **Open Zotero** starts it. If the local API is off, the panel shows exactly which box to tick in Zotero's settings. The panel connects by itself as soon as Zotero answers.
+  If **Open Zotero** fails, the conversation card or setup page shows the reason where you clicked. Click the button again to clear the previous error and retry.
 - **Library**: pick My Library, a group library, a collection or a saved search; search titles, authors and years, or full text and notes too; sort; load more. Each row shows the type, authors, year and venue, and a **PDF** chip that opens the reader.
 - **Selecting items**: tick items (Shift-click for a range), then **Add to chat** puts them into the agent's context for your next message, or **Ask** sends your question together with the items.
 - **Item details**: authors, venue, abstract, your annotations and the agent's highlights, notes, fields, collections, tags and attachments; **Show in Zotero** jumps to the item in the Zotero app.
