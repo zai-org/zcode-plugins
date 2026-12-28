@@ -1,4 +1,4 @@
-import type { HostFacts, Toolchain } from "#t/contract.ts";
+import type { HostFacts, InstallMethod, Toolchain } from "#t/contract.ts";
 import { KIT_EN, KIT_ZH, toolLabel, type AgentMessage } from "#ui/setup-kit.tsx";
 
 /** 交给 Agent 的消息所需的信息。 */
@@ -118,23 +118,55 @@ const en = {
   setupMessage: messageEn,
   setupTitle: "Set up Typst",
   updateTitle: "Update Typst",
-  workingTitle: "Setting up Typst",
+  workingTitle: "Waiting for agent",
+  installingTitle: "Installing Typst",
   setupLead: "The preview runs the Typst installed on this computer, so your own fonts, packages and version apply.",
   updateLead: (min: string, version: string) => `The preview needs Typst ${min} or later; this computer has ${version}.`,
   errorLead: "Typst was found, but it does not run.",
-  workingLead: "The agent is installing Typst in the chat. This page updates on its own as each requirement is met.",
+  workingLead: "A setup request was sent to the chat. This page updates automatically once Typst runs, or you can cancel waiting and install directly below.",
+  installingLead: "Installing Typst directly on this computer — no AI chat required.",
   reqCli: "Typst CLI",
   reqVersion: (min: string) => `Version ${min} or later`,
   notFoundIn: (dirs: string[]) => `Not on PATH${dirs.length ? `, ${dirs.slice(0, 2).join(" or ")}` : ""}`,
   checkedOnceFound: "Checked once Typst is found",
   tooOld: "Too old",
   failed: "Failed",
+  // 一键自装（不依赖大模型）
+  directInstallTitle: "Install Typst directly",
+  directUpdateTitle: "Update Typst directly",
+  directInstallSub: "Installs Typst locally without relying on an AI model (prefers your package manager, or downloads the official GitHub release binary).",
+  directInstallButton: "Install Typst",
+  directUpdateButton: "Update Typst",
+  retryInstallButton: "Retry install",
+  cancelInstallButton: "Cancel install",
+  officialReleasesButton: "Official releases",
+  installCancelledHint: "Installation cancelled. You can retry, or install manually with the commands below.",
+  installPhaseChecking: "Choosing the best installation method…",
+  installPhasePm: (label: string) => `Installing Typst via ${label}…`,
+  installPhaseDownloading: "Downloading official Typst release…",
+  installPhaseExtracting: "Extracting and installing Typst binary…",
+  installPhaseVerifying: "Verifying typst --version…",
+  installFallbackNote: (reason: string) => `Switched method: ${reason}`,
+  methodLabel: (method: InstallMethod): string =>
+    method === "brew" ? "Homebrew" : method === "winget" ? "winget" : method === "scoop" ? "Scoop" : "official release",
+  // 次级：让 AI 帮我安装（不锁死）
+  handoffSectionLabel: "Ask AI agent to install (requires chat model)",
+  handoffSubNote: "Only use this if chat is connected. You can cancel waiting or switch to direct install anytime.",
   handoffInstall: "Let the agent install it",
   handoffUpdate: "Let the agent update it",
   handoffFix: "Let the agent fix it",
-  installYourself: "Install it yourself",
+  cancelWait: "Cancel wait",
+  // 可折叠命令行手动安装
+  installYourself: "Command line install",
   manualHint: (os: "macos" | "windows" | "linux") =>
-    [os === "macos" ? "No Homebrew? Download a release from " : os === "windows" ? "Or download a release from " : "Or use your distribution’s package, or download a release from ", " and put typst on your PATH. This page notices on its own once Typst runs."] as [string, string],
+    [
+      os === "macos"
+        ? "No Homebrew? Use cargo install --locked typst-cli, or download from "
+        : os === "windows"
+          ? "Or use scoop install typst, or download from "
+          : "Prefer a prebuilt binary? Download from ",
+      " and put typst on your PATH. This page detects Typst automatically.",
+    ] as [string, string],
   settingHint: ["Installed somewhere else? Set ", "Typst path", " in the plugin settings."] as [string, string, string],
   readyTitle: "Typst is ready",
   readyLead: (version: string) => `Found Typst ${version} at `,
@@ -142,6 +174,7 @@ const en = {
   continuesSoon: "Continues on its own in a moment.",
   setUp: "Set up",
   agentSettingUp: "Agent is setting up Typst",
+  directSettingUp: "Installing Typst…",
   // 主文件
   noFilesTitle: "No Typst files yet",
   noFilesBody: "Ask the agent to start a document, or create a .typ file in the workspace.",
@@ -206,28 +239,59 @@ const zh: Strings = {
   tooOldTitle: (version) => `Typst ${version} 版本过旧`,
   tooOldBody: (min, path) => `预览需要 Typst ${min} 或更高版本。请更新 ${path}。`,
   errorTitle: "无法运行 Typst",
-  checkAgain: "重新检查",
+  checkAgain: "重新检测",
   kit: KIT_ZH,
   setupMessage: messageZh,
   setupTitle: "安装 Typst",
   updateTitle: "更新 Typst",
-  workingTitle: "正在安装 Typst",
+  workingTitle: "等待 Agent 安装 Typst",
+  installingTitle: "正在安装 Typst",
   setupLead: "预览使用本机安装的 Typst，因此沿用你自己的字体、包和版本。",
   updateLead: (min, version) => `预览需要 Typst ${min} 或更高版本；这台电脑上是 ${version}。`,
   errorLead: "找到了 Typst，但它无法运行。",
-  workingLead: "Agent 正在对话中安装 Typst。每满足一项要求，这里会自动更新。",
+  workingLead: "已向对话发送安装请求。Typst 就绪后这里会自动更新；如果模型未响应，可随时取消等待或改用下方一键安装。",
+  installingLead: "正在本机直接安装 Typst，不依赖 AI 对话。",
   reqCli: "Typst 命令行",
   reqVersion: (min) => `${min} 或更高版本`,
   notFoundIn: (dirs) => `PATH${dirs.length ? `、${dirs.slice(0, 2).join("、")}` : ""} 中都没有`,
   checkedOnceFound: "找到 Typst 后检查",
   tooOld: "版本过旧",
   failed: "失败",
-  handoffInstall: "让 Agent 安装",
-  handoffUpdate: "让 Agent 更新",
-  handoffFix: "让 Agent 修复",
-  installYourself: "自己安装",
+  // 一键自装（不依赖大模型）
+  directInstallTitle: "一键安装 Typst（无需大模型）",
+  directUpdateTitle: "一键更新 Typst（无需大模型）",
+  directInstallSub: "由插件直接在本机安装 Typst，不经过 AI 对话（优先使用本机包管理器，失败或不可用时自动下载官方预编译版）。",
+  directInstallButton: "一键安装 Typst",
+  directUpdateButton: "一键更新 Typst",
+  retryInstallButton: "重试安装",
+  cancelInstallButton: "取消安装",
+  officialReleasesButton: "官方下载页",
+  installCancelledHint: "已取消安装。你可以重新点击安装，或展开下方命令行手动安装。",
+  installPhaseChecking: "正在检测最佳安装方式…",
+  installPhasePm: (label) => `正在通过 ${label} 安装 Typst…`,
+  installPhaseDownloading: "正在下载官方预编译包…",
+  installPhaseExtracting: "正在解压并安装 Typst 可执行文件…",
+  installPhaseVerifying: "正在验证 Typst 版本并启动预览…",
+  installFallbackNote: (reason) => `已自动切换方式：${reason}`,
+  methodLabel: (method) => (method === "brew" ? "Homebrew" : method === "winget" ? "winget" : method === "scoop" ? "Scoop" : "官方预编译版"),
+  // 次级：让 AI 帮我安装（不锁死）
+  handoffSectionLabel: "让 AI 帮我安装（需对话模型可用）",
+  handoffSubNote: "会向当前对话发消息，依赖模型在线响应；断网或模型不可用时请直接用上方一键安装。",
+  handoffInstall: "发给 Agent 安装",
+  handoffUpdate: "发给 Agent 更新",
+  handoffFix: "发给 Agent 修复",
+  cancelWait: "取消等待",
+  // 可折叠命令行手动安装
+  installYourself: "命令行手动安装",
   manualHint: (os) =>
-    [os === "macos" ? "没有 Homebrew？从 " : os === "windows" ? "也可以从 " : "也可以用发行版自带的软件包，或从 ", " 下载发行版，并把 typst 放进 PATH。Typst 能运行后，这里会自动发现。"],
+    [
+      os === "macos"
+        ? "没有 Homebrew？可用 cargo install --locked typst-cli，或前往 "
+        : os === "windows"
+          ? "也可以使用 scoop install typst，或前往 "
+          : "想直接下载官方预编译版？前往 ",
+      " 下载并把 typst 放入 PATH。安装完成后这里会自动识别。",
+    ],
   settingHint: ["装在其他位置？在插件设置中填写", "“Typst 路径”", "。"],
   readyTitle: "Typst 已就绪",
   readyLead: (version) => `找到了 Typst ${version}：`,
@@ -235,6 +299,7 @@ const zh: Strings = {
   continuesSoon: "稍后自动继续。",
   setUp: "安装",
   agentSettingUp: "Agent 正在安装 Typst",
+  directSettingUp: "正在安装 Typst…",
   noFilesTitle: "还没有 Typst 文件",
   noFilesBody: "让 Agent 新建一个文档，或在工作区中创建 .typ 文件。",
   chooseTitle: "选择主文件",

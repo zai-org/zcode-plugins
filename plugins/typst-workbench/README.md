@@ -9,7 +9,7 @@ The Git marketplace package contains the compiled MCP server and panel; nothing 
 - Node.js 24+ and a ZCode Desktop build with Plugin UI support in a local workspace (web, phone and remote workspaces show plain tool records instead of the panel);
 - **Typst 0.12 or later** installed on the same computer, for example `brew install typst` (macOS), `winget install --id Typst.Typst` (Windows), `cargo install --locked typst-cli`, or a release from <https://github.com/typst/typst/releases>.
 
-The plugin looks for `typst` on `PATH`, in common install locations (Homebrew, Cargo, `~/.local/bin`, Nix, Snap, WinGet, Scoop) and finally in your login shell (for version managers such as mise or asdf). If Typst is installed somewhere else, set **Typst path** in the plugin settings.
+The plugin looks for `typst` on `PATH`, in common install locations (Homebrew / Linuxbrew, Cargo, `~/.local/bin`, Nix, Snap, mise/asdf shims, WinGet Links & Packages, Scoop, Chocolatey, and the plugin's own install folder) and finally in your login shell. If multiple installations exist, it prefers the first one meeting the minimum version requirement. If Typst is installed somewhere else, set **Typst path** in the plugin settings.
 
 ## Use
 
@@ -24,7 +24,7 @@ You can also open the panel from the side pane "+" menu.
 
 ### Panel
 
-- **Setup** when Typst is missing, too old or broken: a checklist of what the panel found (and where it looked), your system and package managers, and a ready-made message that **Send to agent** posts to the chat so the agent installs it (**Copy** works with any other agent). *Install it yourself* shows the command for your system. The panel checks again every few seconds and opens the preview as soon as Typst runs.
+- **Setup** when Typst is missing, too old or broken: shows a checklist of what the panel found (and where it looked) together with your system and package managers, and offers **Install Typst** directly from the plugin without relying on an AI model (uses your local package manager when available and falls back to downloading the official GitHub release binary with progress and cancel support), an **Official releases** button that opens the download page in your system browser, a collapsible **Command line install** guide with one-click copy for macOS / Windows / Linux, **Check again**, and an optional collapsible **Ask AI agent to install** section (with **Cancel wait** so an offline model never locks the panel). Once Typst is ready, the panel opens the live preview automatically.
 - **Live preview** of the main file. Each save recompiles incrementally with `typst watch` and the visible pages are redrawn in place — no flicker, and the scroll position stays where it was. Zoom (fit width, fit page, or a percentage), page box, and an **Outline** of the headings.
 - **Main file**: picked automatically (`main.typ`, or the only `.typ` file); switch it from the file menu in the toolbar. The choice is remembered for the workspace. With several candidates and no obvious one, the panel asks.
 - **Status and problems**: the toolbar shows *compiling*, the compile time, or the number of errors and warnings. When the document does not compile, the last good version stays visible (dimmed) and the **Problems** panel lists each error with its location, source line, Typst's hints and the call trace. **Fix with agent** sends them to the agent; **Add to chat** adds them to the agent's context.
@@ -50,7 +50,7 @@ Source locations come from matching the rendered text against the `.typ` files, 
 
 - The plugin runs your `typst` (or the file set in *Typst path*) with the workspace as the working directory, exactly as you would in a terminal: the project root is the main file's folder, and `TYPST_ROOT`, `TYPST_FONT_PATHS` and `TYPST_PACKAGE_PATH` in ZCode's environment apply.
 - The plugin never edits `.typ` files. It writes into the workspace only when the agent calls `export_pdf`, and only inside the workspace. The preview PDF and rendered images live in the plugin's private data folder and are deleted when the session ends.
-- The plugin itself does not use the network. Typst downloads `@preview` packages on first use, as it does in a terminal.
+- Normal previewing does not use the network. The plugin accesses the network only when you explicitly click **Install Typst** (to query and download a prebuilt release from `https://github.com/typst/typst/releases` or run your local package manager). Typst downloads `@preview` packages on first use, as it does in a terminal.
 - ZCode asks for approval before tool calls as configured.
 
 ## Build from source

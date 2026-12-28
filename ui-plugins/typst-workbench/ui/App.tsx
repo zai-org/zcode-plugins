@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SessionState } from "#t/contract.ts";
+import { isInstallingPhase, type SessionState } from "#t/contract.ts";
 import { host } from "#ui/bridge.ts";
 import { Toast, errorText, useHostContext } from "#ui/common.tsx";
 import type { Strings } from "#ui/i18n.ts";
@@ -99,25 +99,28 @@ function InlineCard({ state, s }: { state: SessionState | null; s: Strings }) {
   const errors = state?.diagnostics.filter((entry) => entry.severity === "error").length ?? 0;
   const toolchain = state?.toolchain.state;
   const unusable = !!state && toolchain !== "ready" && toolchain !== "unknown";
-  const working = unusable && state.setup.handoffAt !== null;
+  const installing = unusable && isInstallingPhase(state.setup.install.phase);
+  const working = unusable && !installing && state.setup.handoffAt !== null;
   const ok = !!state && toolchain === "ready" && !!state.main && errors === 0 && state.status.phase !== "crashed";
   const sub = !state
     ? s.connecting
-    : working
-      ? s.agentSettingUp
-      : toolchain === "missing"
-        ? s.missingTitle
-        : toolchain === "too_old"
-          ? s.tooOldTitle(state.toolchain.version ?? "")
-          : toolchain === "error"
-            ? s.errorTitle
-            : !state.main
-              ? s.noFilesTitle
-              : errors
-                ? `${state.main} · ${s.errors(errors)}`
-                : state.snapshot
-                  ? `${state.main} · ${s.inlineReady(state.snapshot.pages)}`
-                  : `${state.main} · ${s.compiling}`;
+    : installing
+      ? s.directSettingUp
+      : working
+        ? s.agentSettingUp
+        : toolchain === "missing"
+          ? s.missingTitle
+          : toolchain === "too_old"
+            ? s.tooOldTitle(state.toolchain.version ?? "")
+            : toolchain === "error"
+              ? s.errorTitle
+              : !state.main
+                ? s.noFilesTitle
+                : errors
+                  ? `${state.main} · ${s.errors(errors)}`
+                  : state.snapshot
+                    ? `${state.main} · ${s.inlineReady(state.snapshot.pages)}`
+                    : `${state.main} · ${s.compiling}`;
   return (
     <div className="inline-card">
       <div className="tile">
@@ -126,11 +129,11 @@ function InlineCard({ state, s }: { state: SessionState | null; s: Strings }) {
       <div className="grow">
         <div className="name">{s.title}</div>
         <div className="sub">
-          <span className={`lamp ${ok ? "ok" : working ? "agent" : "bad"}`} />
+          <span className={`lamp ${ok || installing ? "ok" : working ? "agent" : "bad"}`} />
           <span className="ellipsis">{sub}</span>
         </div>
       </div>
-      {unusable && !working ? (
+      {unusable && !working && !installing ? (
         <button type="button" className="btn primary sm" onClick={() => void host.requestFullscreen()}>
           {s.setUp}
         </button>

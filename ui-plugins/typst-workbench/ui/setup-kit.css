@@ -239,6 +239,106 @@
   display: flex;
   gap: 8px;
 }
+.sent-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -12px;
+}
+
+/* ---------- 插件一键自装 ---------- */
+.install-box .head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px 10px;
+}
+.install-box .head .t {
+  font-weight: 500;
+  line-height: 22px;
+}
+.install-box .head .d {
+  font-size: var(--su-text-sm);
+  line-height: 17px;
+  color: var(--su-fg2);
+  text-wrap: pretty;
+}
+.install-box .body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.install-box .status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--su-text-sm);
+  line-height: 18px;
+  color: var(--su-fg);
+}
+.install-box .status-meta {
+  margin-left: auto;
+  font-family: var(--su-mono);
+  font-size: 11.5px;
+  color: var(--su-fg3);
+  font-variant-numeric: tabular-nums;
+}
+.install-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--su-hover-strong);
+  overflow: hidden;
+}
+.install-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--su-fg);
+  transition: width 0.16s ease;
+}
+.install-bar.indeterminate > i {
+  width: 35%;
+  animation: su-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes su-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+.install-box .fallback-note {
+  padding: 6px 10px;
+  border-radius: var(--su-r-md);
+  background: var(--su-surface);
+  font-size: var(--su-text-sm);
+  line-height: 16px;
+  color: var(--su-fg2);
+  overflow-wrap: anywhere;
+}
+.install-box .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.setup .link-btn {
+  display: inline;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--z-accent);
+  cursor: pointer;
+}
+.setup .link-btn:hover {
+  text-decoration: underline;
+}
 
 /* ---------- 手动安装 ---------- */
 .setup button.label {

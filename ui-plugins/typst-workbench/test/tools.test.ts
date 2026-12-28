@@ -9,8 +9,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ResourceUpdatedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createTypstMcpServer } from "#t/adapters/server.ts";
-import { TypstSession } from "#t/app/session.ts";
+import { TypstSession, type InstallerFn } from "#t/app/session.ts";
 import { STATE_URI, URIS, type HostFacts, type SessionState, type Toolchain } from "#t/contract.ts";
+import { InstallCancelledError } from "#t/typst/installer.ts";
 import { pdfjsDataDir } from "#t/pdf/extract.ts";
 
 const FAKE = resolve(dirname(fileURLToPath(import.meta.url)), "fake-typst.mjs");
@@ -35,7 +36,15 @@ afterEach(async () => {
 
 async function setup(
   files: Record<string, string>,
-  options: { env?: Record<string, string>; dataDir?: string; locate?: () => Promise<Toolchain>; facts?: () => Promise<HostFacts> } = {},
+  options: {
+    env?: Record<string, string>;
+    dataDir?: string;
+    typstPath?: string;
+    locate?: () => Promise<Toolchain>;
+    facts?: () => Promise<HostFacts>;
+    installer?: InstallerFn;
+    installTimeoutMs?: number;
+  } = {},
 ): Promise<Setup> {
   const workspace = await mkdtemp(join(tmpdir(), "typst-tools-"));
   for (const [path, text] of Object.entries(files)) {
@@ -45,10 +54,12 @@ async function setup(
   const session = new TypstSession({
     workspaceRoot: workspace,
     dataDir: options.dataDir ?? join(workspace, ".data"),
-    typstPath: FAKE,
+    typstPath: options.typstPath ?? FAKE,
     pdfjsDataDir: pdfjsDataDir(),
     env: { ...process.env, ...options.env },
     ...(options.locate ? { locate: options.locate } : {}),
+    ...(options.installer ? { installer: options.installer } : {}),
+    ...(options.installTimeoutMs !== undefined ? { installTimeoutMs: options.installTimeoutMs } : {}),
     facts: options.facts ?? (async () => FACTS),
   });
   const server = createTypstMcpServer({ session, assetRoot: workspace, pdfjsDataDir: pdfjsDataDir() });
@@ -307,6 +318,115 @@ describe.skipIf(process.platform === "win32")("tools", () => {
     const state = JSON.parse(((await t.client.readResource({ uri: URIS.setup("check", "c1") })).contents[0] as { text: string }).text) as SessionState;
     expect(state.toolchain.state).toBe("ready");
     expect(state.main).toBe("main.typ");
+  });
+
+  it("cancels agent handoff wait and allows direct one-click install without locking the panel", async () => {
+    let toolchain: Toolchain = { state: "missing" };
+    let installCalls = 0;
+    const t = await setup(PAPER, {
+      locate: async () => toolchain,
+      installer: async ({ onProgress }) => {
+        installCalls += 1;
+        await new Promise((done) => setTimeout(done, 25));
+        onProgress({ phase: "downloading", method: "binary", downloadedBytes: 512, totalBytes: 1024 });
+        await new Promise((done) => setTimeout(done, 25));
+        toolchain = { state: "ready", path: FAKE, source: "common", version: "0.14.2" };
+        return { method: "binary", installedPath: FAKE };
+      },
+    });
+    await t.session.activate();
+    const read = async (uri: string): Promise<SessionState> => JSON.parse(((await t.client.readResource({ uri })).contents[0] as { text: string }).text);
+
+    // 先发给 Agent，然后取消等待，确认 handoffAt 被清空
+    expect((await read(URIS.setup("handoff", "h1"))).setup.handoffAt).toEqual(expect.any(Number));
+    expect((await read(URIS.setup("cancel-handoff", "h2"))).setup.handoffAt).toBeNull();
+
+    // 再发给 Agent，然后直接改走一键自装：自动清 handoffAt、跑完自装并激活预览
+    await read(URIS.setup("handoff", "h3"));
+    expect((await read(URIS.setup("install", "i1"))).setup.install.phase).toBe("checking");
+    await expect.poll(async () => (await t.state()).setup.install.phase, { timeout: 5_000 }).toBe("succeeded");
+    expect(installCalls).toBe(1);
+    expect((await t.state()).setup.handoffAt).toBeNull();
+    expect((await t.state()).toolchain.state).toBe("ready");
+    await expect.poll(async () => (await t.state()).snapshot?.pages ?? 0, { timeout: 10_000 }).toBeGreaterThan(0);
+  });
+
+  it("supports cancelling an in-flight direct install and retrying afterwards", async () => {
+    let releaseInstall: (() => void) | null = null;
+    let toolchain: Toolchain = { state: "missing" };
+    let aborted = false;
+    const t = await setup(PAPER, {
+      locate: async () => toolchain,
+      installer: ({ signal, onProgress }) =>
+        new Promise((resolve, reject) => {
+          onProgress({ phase: "downloading", method: "binary", downloadedBytes: 100, totalBytes: 1000 });
+          signal.addEventListener("abort", () => {
+            aborted = true;
+            reject(new InstallCancelledError());
+          });
+          releaseInstall = () => {
+            toolchain = { state: "ready", path: FAKE, source: "common", version: "0.14.2" };
+            resolve({ method: "binary", installedPath: FAKE });
+          };
+        }),
+    });
+    await t.session.activate();
+    const read = async (uri: string): Promise<SessionState> => JSON.parse(((await t.client.readResource({ uri })).contents[0] as { text: string }).text);
+
+    await read(URIS.setup("install", "i2"));
+    await expect.poll(async () => (await t.state()).setup.install.phase).toBe("downloading");
+    // 并发再次触发不会启动第二次或报错
+    expect((await read(URIS.setup("install", "i2-dup"))).setup.install.phase).toBe("downloading");
+    expect((await read(URIS.setup("cancel-install", "c2"))).setup.install.phase).toBe("cancelled");
+    expect(aborted).toBe(true);
+    expect(releaseInstall).not.toBeNull();
+  });
+
+  it("refuses direct install with clear message when custom setting typstPath is broken", async () => {
+    const t = await setup(PAPER, {
+      typstPath: "/nonexistent/custom/typst",
+    });
+    await t.session.activate();
+    const state = JSON.parse(((await t.client.readResource({ uri: URIS.setup("install", "i3") })).contents[0] as { text: string }).text) as SessionState;
+    expect(state.setup.install.phase).toBe("failed");
+    expect(state.setup.install.error).toContain("Typst path");
+  });
+
+  it("recovers to failed state instead of deadlocking when total install timeout fires during detectFacts()", async () => {
+    let toolchain: Toolchain = { state: "missing" };
+    let holdFacts: (() => void) | null = null;
+    let installerCalled = 0;
+    const t = await setup(PAPER, {
+      locate: async () => toolchain,
+      installTimeoutMs: 40,
+      facts: async () => {
+        if (holdFacts === null) {
+          await new Promise<void>((resolve) => {
+            holdFacts = resolve;
+          });
+        }
+        return FACTS;
+      },
+      installer: async () => {
+        installerCalled += 1;
+        toolchain = { state: "ready", path: FAKE, source: "common", version: "0.14.2" };
+        return { method: "binary", installedPath: FAKE };
+      },
+    });
+    const read = async (uri: string): Promise<SessionState> => JSON.parse(((await t.client.readResource({ uri })).contents[0] as { text: string }).text);
+
+    // 此时 activate() 触发的首次 detectFacts() 尚未返回，点击一键安装会在 detectFacts() 等待期间触发总超时。
+    const initial = await read(URIS.setup("install", "timeout-1"));
+    expect(["unknown", "checking"]).toContain(initial.setup.install.phase);
+    await expect.poll(async () => (await t.state()).setup.install.phase, { timeout: 3_000 }).toBe("failed");
+    expect((await t.state()).setup.install.error).toMatch(/timed out/i);
+    expect(installerCalled).toBe(0);
+
+    // 解除阻塞后再次点击安装应能正常完成，绝不永久死锁在 checking 态。
+    holdFacts!();
+    await read(URIS.setup("install", "timeout-2"));
+    await expect.poll(async () => (await t.state()).setup.install.phase, { timeout: 5_000 }).toBe("succeeded");
+    expect(installerCalled).toBe(1);
   });
 
   it("stops typst watch processes left by a server that was killed", async () => {
