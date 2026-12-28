@@ -1281,6 +1281,31 @@
       ]
     },
     {
+      "name": "usage-detail",
+      "source": "./external_plugins/usage-detail",
+      "version": "0.30.5",
+      "description": "Per-request usage analytics for ZCode: live dashboard & side-panel with token/cost/cache breakdown, 5h windows, budget alerts, vendor quotas. Read-only, zero model overhead, zh/en.",
+      "displayName": "Usage Detail",
+      "displayName_i18n": {
+        "zh-CN": "用量明细"
+      },
+      "description_i18n": {
+        "en": "Per-request usage analytics for ZCode: live dashboard & side-panel with token/cost/cache breakdown, 5h windows, budget alerts, vendor quotas. Read-only, zero model overhead, zh/en.",
+        "zh-CN": "逐条用量分析：实时仪表盘与会话侧栏，token 构成、折算成本、缓存率与 5h 计费窗口；预算燃烧告警与多厂商配额。只读本地数据、零模型开销、中英双语。"
+      },
+      "category": "developer-tools",
+      "icon": "https://raw.githubusercontent.com/axdlee/zcode-usage-detail/main/assets/usage-detail/icon.png",
+      "license": "MIT",
+      "keywords": [
+        "usage",
+        "tokens",
+        "cost",
+        "dashboard",
+        "quota",
+        "analytics"
+      ]
+    },
+    {
       "name": "anet",
       "displayName": "AgentNetwork (anet)",
       "displayName_i18n": {
