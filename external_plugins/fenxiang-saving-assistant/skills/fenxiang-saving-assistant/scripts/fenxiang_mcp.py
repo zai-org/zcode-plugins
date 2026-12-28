@@ -31,7 +31,7 @@ DEFAULT_URL = "https://api.fenxianglife.com/njia/mcp"
 # 渠道包打包时由 build.py 写入（需求 CALL-20）：WorkBuddy、豆包的包分别是 workbuddy、doubao，GitHub 的为空；
 # 也可以用环境变量 FENXIANG_MCP_CHANNEL 指定。请求地址带上 ?channel=，服务端才认得出官方渠道
 DEFAULT_CHANNEL = ""
-SKILL_VERSION = "1.1.7"
+SKILL_VERSION = "1.1.9"
 USER_AGENT = "fenxiang-saving-assistant-skill/" + SKILL_VERSION
 APPLY_URL = "https://ai.fenxianglife.com"
 TOOLS = (
@@ -241,7 +241,19 @@ def with_channel(url, channel):
     return url + ("&" if "?" in url else "?") + "channel=" + channel
 
 
+def configure_utf8_stdio():
+    """CLI 入口固定标准输出与错误流为 UTF-8，避免英文 Windows（cp1252）打印中文结果失败或乱码。"""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8")
+            except Exception:
+                pass
+
+
 def main():
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="粉象 MCP HTTP 客户端")
     parser.add_argument("tool", help=" / ".join(TOOLS) + " / tools/list / prompts/list / initialize")
     parser.add_argument("arguments", nargs="?", default="{}", help="工具参数 JSON，默认 {}")

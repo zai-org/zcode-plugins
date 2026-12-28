@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-from fenxiang_mcp import DEFAULT_URL, TOOLS, McpClient, McpError, load_api_key
+from fenxiang_mcp import DEFAULT_URL, TOOLS, McpError, build_client, configure_utf8_stdio
 
 SERVER_NAME = "fenxiang-saving-assistant"
 SEARCH_KEYWORDS = ("iPhone 17 Pro 256G", "戴森吹风机", "小米手环 9")
@@ -80,6 +80,57 @@ def summary_ok(data, text=None):
     return bool(summary) and not any(word in summary for word in INTERNAL_METRIC_WORDS)
 
 
+def compare_name_ok(data, text):
+    """按名比价合法结果：有 items/suggestions，或有非空 relatedGoods 近似降级，或 Markdown 有回答要点；明确无数据走 no_data。"""
+    if isinstance(data, dict):
+        return bool(data.get("items")) or bool(data.get("suggestions")) or bool(data.get("relatedGoods"))
+    return bool(answer(data, text))
+
+
+ENTRY_URL_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'<>)\]]{4,}")
+TAO_TOKEN_RE = re.compile(r"(?:￥[^￥\s]{3,}￥|¢[^¢\s]{3,}¢|✔[A-Za-z0-9]{5,}✔|2:/[A-Za-z0-9✔]+)")
+WAIMAI_FAIL_WORDS = ("获取失败", "领取失败", "全部失败", "暂不可用", "未返回", "无可用", "不可用", "重试")
+
+
+def _entry_has_real_link_or_token(chunk):
+    s = chunk if isinstance(chunk, str) else json.dumps(chunk, ensure_ascii=False)
+    return bool(ENTRY_URL_RE.search(s) or TAO_TOKEN_RE.search(s))
+
+
+def waimai_coupon_ok(data, text):
+    """外卖红包合法结果：至少一个平台条目含真实领取链接/唤起链接或口令；仅有 message 的失败条目（含可重试失败）不算成功。"""
+    if isinstance(data, dict):
+        if data.get("message") and data.get("retryable") is False:
+            return False
+        candidates = []
+        for key in ("platforms", "coupons", "items", "results", "entries"):
+            val = data.get(key)
+            if isinstance(val, list):
+                candidates.extend(v for v in val if isinstance(v, (dict, str)))
+            elif isinstance(val, dict):
+                candidates.extend(v for v in val.values() if isinstance(v, (dict, str)))
+        if not candidates and _entry_has_real_link_or_token(data) and data.get("success") is not False:
+            candidates.append(data)
+        for item in candidates:
+            if isinstance(item, dict) and (item.get("success") is False or item.get("ok") is False):
+                continue
+            if _entry_has_real_link_or_token(item):
+                return True
+        return False
+    t = text or ""
+    if not t.strip():
+        return False
+    if "全部平台" in t and any(w in t for w in ("失败", "未返回", "无可用")):
+        return False
+    for seg in re.split(r"[\n；;]+", t):
+        if any(p in seg for p in ("美团", "京东", "淘宝闪购")) and any(w in seg for w in WAIMAI_FAIL_WORDS):
+            if not ENTRY_URL_RE.search(seg):
+                continue
+        if any(p in seg for p in ("美团", "京东", "淘宝闪购")) and _entry_has_real_link_or_token(seg):
+            return True
+    return False
+
+
 def goods_links(data, text, structured):
     """搜索结果里的商品链接：JSON 取 goodsList，Markdown 取卡片，没有卡片时取正文里的「去下单 / 去看看」链接。"""
     if is_json(data):
@@ -90,13 +141,14 @@ def goods_links(data, text, structured):
 
 
 def main():
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="粉象 MCP 全链路自检")
     parser.add_argument("--url", default=os.environ.get("FENXIANG_MCP_URL") or DEFAULT_URL)
     parser.add_argument("--api-key-file")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
 
-    client = McpClient(args.url, load_api_key(args.api_key_file), timeout=args.timeout)
+    client = build_client(args)
     result = Result()
 
     def call(tool, arguments):
@@ -111,7 +163,7 @@ def main():
         result.check("initialize serverInfo", info.get("name") == SERVER_NAME, "serverInfo=%s" % info)
         result.check("initialize instructions", "buy_advice" in (init.get("instructions") or ""))
         tools = {tool.get("name"): tool for tool in client.list_tools()}
-        result.check("tools/list has 8 tools", set(TOOLS).issubset(tools), "got=%s" % sorted(tools))
+        result.check("tools/list has 9 tools", set(TOOLS).issubset(tools), "got=%s" % sorted(tools))
         result.check("tools are read-only",
                      all((tools[name].get("annotations") or {}).get("readOnlyHint") for name in TOOLS if name in tools))
         result.check("prompts/list", len(client.list_prompts()) >= 4)
@@ -194,8 +246,7 @@ def main():
     # ---- 按名比价、按需求推荐 ----
     try:
         text, data, _ = call("compare_by_name", {"productName": MODEL_NAME})
-        passed = (bool(data.get("items")) or bool(data.get("suggestions"))) if is_json(data) \
-            else bool(answer(data, text))
+        passed = compare_name_ok(data, text)
         result.check("compare_by_name returns rows or candidates", passed or no_data(data, text),
                      "keys=%s" % keys_of(data, text))
     except Exception as error:
@@ -209,6 +260,13 @@ def main():
                      "keys=%s" % keys_of(data, text))
     except Exception as error:
         result.check("recommend_goods", False, str(error))
+
+    try:
+        text, data, _ = call("waimai_coupon", {})
+        result.check("waimai_coupon returns platform entries", waimai_coupon_ok(data, text),
+                     "keys=%s" % keys_of(data, text))
+    except Exception as error:
+        result.check("waimai_coupon", False, str(error))
 
     return result.summary()
 
