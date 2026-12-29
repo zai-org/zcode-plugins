@@ -1,0 +1,19 @@
+{
+  "name": "meta-project",
+  "description": "Agentic environment and context organization framework: install, inspect, and adapt your agent environment with one command. An AGENTS.md project passport, dynamic knowledge slices, procedural skills, hooks with an honest boundary, an optional agent team, and manifests for Claude Code, ZCode, Antigravity, Cursor, Codex, Copilot, and Gemini CLI.",
+  "version": "1.0.5",
+  "author": {
+    "name": "vlv-code"
+  },
+  "homepage": "https://github.com/vlv-code/meta-project",
+  "repository": "https://github.com/vlv-code/meta-project",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "context",
+    "skills",
+    "claude-code",
+    "python",
+    "meta-project"
+  ]
+}
