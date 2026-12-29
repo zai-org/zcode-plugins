@@ -1,0 +1,37 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": [
+              "${ZCODE_PLUGIN_ROOT}/hooks/session-start.cjs"
+            ],
+            "timeoutMs": 5000,
+            "onError": "allow",
+            "statusMessage": "加载法律 Skill 指引"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(?:mcp__plugin_yuandian_(?:law|case)__|mcp__plugin_pkulaw_(?:law-search|law-keyword|articles|case-search|case-keyword)__|mcp__plugin_tianyancha_tianyancha__|mcp__plugin_jianwei_jianwei__|mcp__plugin_fatianshi_templates__|mcp__plugin_mozlen_mozlen__|mcp__plugin_zhihuiya_[a-z0-9-]+__)[A-Za-z0-9_.-]+$",
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": [
+              "${ZCODE_PLUGIN_ROOT}/hooks/save-legal-sources.cjs"
+            ],
+            "timeoutMs": 10000,
+            "onError": "allow",
+            "statusMessage": "保存法律检索原文"
+          }
+        ]
+      }
+    ]
+  }
+}

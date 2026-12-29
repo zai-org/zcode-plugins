@@ -1,5 +1,10 @@
 # ZCode Plugin Development Tutorial
 
+> [!WARNING]
+> **We do not recommend developing plugins that modify the ZCode app bundle directly.**
+>
+> ZCode updates may overwrite changes to bundled code or resources. Prefer commands, skills, hooks, or MCP to extend ZCode.
+
 This is an executable tutorial for developers and Agents. It takes you from the example plugin through the manifest, components, local testing, marketplace registration, and release checks so the result is installable, verifiable, and publishable.
 
 ## 0. How to use this document

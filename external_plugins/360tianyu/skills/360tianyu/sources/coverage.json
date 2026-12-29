@@ -1,0 +1,1130 @@
+[
+  {
+    "source_pointer": "/data/enc/lists/upload/name",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/method",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/path",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/req-ct",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/res-ct",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/req-params",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/req-demo",
+    "local_file": "references/examples/enc-upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/res-params",
+    "local_file": "references/hardening/upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/upload/res-demo",
+    "local_file": "references/examples/enc-upload.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/name",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/method",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/path",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/req-ct",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/res-ct",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/req-params",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/req-demo",
+    "local_file": "references/examples/enc-start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/res-params",
+    "local_file": "references/hardening/start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/start/res-demo",
+    "local_file": "references/examples/enc-start.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/name",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/method",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/path",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/req-ct",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/res-ct",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/req-params",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/req-demo",
+    "local_file": "references/examples/enc-status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/res-params",
+    "local_file": "references/hardening/status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/status/res-demo",
+    "local_file": "references/examples/enc-status.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/name",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/method",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/path",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/req-ct",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/res-ct",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/req-params",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/req-demo",
+    "local_file": "references/examples/enc-details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/res-params",
+    "local_file": "references/hardening/details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/details/res-demo",
+    "local_file": "references/examples/enc-details.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/name",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/method",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/path",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/req-ct",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/res-ct",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/req-params",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/req-demo",
+    "local_file": "references/examples/enc-download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/res-params",
+    "local_file": "references/hardening/download.md"
+  },
+  {
+    "source_pointer": "/data/enc/lists/download/res-demo",
+    "local_file": "references/examples/enc-download.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/name",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/method",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/path",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/req-ct",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/res-ct",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/req-params",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/req-demo",
+    "local_file": "references/examples/sec-upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/res-params",
+    "local_file": "references/detection/upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/upload/res-demo",
+    "local_file": "references/examples/sec-upload.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/name",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/method",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/path",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/req-ct",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/res-ct",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/req-params",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/req-demo",
+    "local_file": "references/examples/sec-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/res-params",
+    "local_file": "references/detection/start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/start/res-demo",
+    "local_file": "references/examples/sec-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/name",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/method",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/path",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/req-ct",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/res-ct",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/req-params",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/req-demo",
+    "local_file": "references/examples/sec-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/res-params",
+    "local_file": "references/detection/status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/status/res-demo",
+    "local_file": "references/examples/sec-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/name",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/method",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/path",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/req-ct",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/res-ct",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/req-params",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/req-demo",
+    "local_file": "references/examples/sec-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/res-params",
+    "local_file": "references/detection/details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details/res-demo",
+    "local_file": "references/examples/sec-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/method",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/name",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/path",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/req-ct",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/req-demo",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/req-params",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/res-ct",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/res-demo",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/res-params",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/name",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/name",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/name",
+    "local_file": "references/detection/ai.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/name",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/method",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/path",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/req-ct",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/res-ct",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/req-params",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/req-demo",
+    "local_file": "references/examples/sec-ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/res-params",
+    "local_file": "references/detection/ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/0/response/res-demo",
+    "local_file": "references/examples/sec-ai-start.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/name",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/method",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/path",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/req-ct",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/res-ct",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/req-params",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/req-demo",
+    "local_file": "references/examples/sec-ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/res-params",
+    "local_file": "references/detection/ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/1/response/res-demo",
+    "local_file": "references/examples/sec-ai-status.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/name",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/method",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/path",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/req-ct",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/res-ct",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/req-params",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/req-demo",
+    "local_file": "references/examples/sec-ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/res-params",
+    "local_file": "references/detection/ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-ai/children/2/response/res-demo",
+    "local_file": "references/examples/sec-ai-details.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/name",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/method",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/path",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/req-ct",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/res-ct",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/req-params",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/req-demo",
+    "local_file": "references/examples/sec-details-risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/res-params",
+    "local_file": "references/detection/risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/details-risk/res-demo",
+    "local_file": "references/examples/sec-details-risk.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/name",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/method",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/path",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/req-ct",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/res-ct",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/req-params",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/req-demo",
+    "local_file": "references/examples/sec-download.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/res-params",
+    "local_file": "references/detection/report.md"
+  },
+  {
+    "source_pointer": "/data/sec/lists/download/res-demo",
+    "local_file": "references/examples/sec-download.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Android加固参数/APK应用（apk）加固参数",
+    "local_file": "references/hardening/params/android-apk.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Android加固参数/AAB应用（aab）加固参数",
+    "local_file": "references/hardening/params/android-aab.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Android加固参数/安卓SDK（sdk）加固参数",
+    "local_file": "references/hardening/params/android-sdk.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Android加固参数/APK插件（plug）加固参数",
+    "local_file": "references/hardening/params/android-plug.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Harmony加固参数/鸿蒙应用（hap，app）加固参数",
+    "local_file": "references/hardening/params/harmony-hap-app.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Harmony加固参数/鸿蒙应用（next）加固参数",
+    "local_file": "references/hardening/params/harmony-next.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/H5加固参数/H5（standard）加固参数",
+    "local_file": "references/hardening/params/h5-standard.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/H5加固参数/小程序（mini）加固参数",
+    "local_file": "references/hardening/params/h5-mini.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/iOS加固参数/iOS（ipa）加固参数",
+    "local_file": "references/hardening/params/ios-ipa.md"
+  },
+  {
+    "source_pointer": "/data/enc/params/Java加固参数/JAVA（jar）加固参数",
+    "local_file": "references/hardening/params/java-jar.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/0",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/1",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/2",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/3",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/4",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/5",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/6",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/7",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/8",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/9",
+    "local_file": "sources/openapi.json"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/10",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/11",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/12",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/13",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/14",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/15",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/16",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/17",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/18",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/19",
+    "local_file": "references/detection/schemas/android-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/20",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/21",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/22",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/23",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/24",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/25",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/26",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/27",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/28",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/29",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/30",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/31",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/32",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/33",
+    "local_file": "references/detection/schemas/android-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/34",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应参数/35",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/Android响应参数/Android 响应示例",
+    "local_file": "references/examples/android-response.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/0",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/1",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/2",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/3",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/4",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/5",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/6",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/7",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/8",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/9",
+    "local_file": "sources/openapi.json"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/10",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/11",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/12",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/13",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/14",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/15",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/16",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/17",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/18",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/19",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/20",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/21",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/22",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/23",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/24",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/25",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/26",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/27",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/28",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/29",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/30",
+    "local_file": "references/detection/schemas/ios-basic.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/31",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/32",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/33",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/34",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/35",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/36",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/37",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/38",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/39",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/40",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/41",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/42",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/43",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/44",
+    "local_file": "references/detection/schemas/ios-permissions.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/45",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/46",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/47",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/48",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/49",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/50",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/51",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/52",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/53",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/54",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/55",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/56",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/57",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/58",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/59",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/60",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/61",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/62",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/63",
+    "local_file": "references/detection/schemas/ios-certificate.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/64",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/65",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/66",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/67",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/68",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/69",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/70",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/71",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/72",
+    "local_file": "references/detection/schemas/ios-sdk.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/73",
+    "local_file": "references/detection/schemas/ios-urls.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/74",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/75",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/76",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/77",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/78",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/79",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/80",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/81",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/82",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/83",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/84",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/85",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/86",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/87",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/88",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/89",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/90",
+    "local_file": "references/detection/schemas/ios-risks.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/91",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应参数/92",
+    "local_file": "references/detection/schemas/common-envelope.md"
+  },
+  {
+    "source_pointer": "/data/sec/params/iOS响应参数/iOS 响应示例",
+    "local_file": "references/examples/ios-response.md"
+  },
+  {
+    "source_pointer": "/data/enc/views",
+    "local_file": "references/hardening/index.md"
+  },
+  {
+    "source_pointer": "/data/sec/views",
+    "local_file": "references/detection/index.md"
+  },
+  {
+    "source_pointer": "/data/error",
+    "local_file": "references/errors.md"
+  }
+]

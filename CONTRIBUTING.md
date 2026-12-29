@@ -19,7 +19,7 @@ Every plugin must:
 - have a matching `name`, `version`, and description in the root [`marketplace.json`](./marketplace.json);
 - provide at least one useful component: command, skill, hook, agent, or MCP server;
 - include equivalent user-facing `README.md` and `README_CN.md` files; and
-- use one supported category: `developer-tools`, `productivity`, `utilities`, `finance`, `guides`, `template`, or `other`.
+- use one supported category: `developer-tools`, `productivity`, `utilities`, `finance`, `legal`, `guides`, `template`, or `other`.
 
 Document network access, model/API/service dependencies, file writes, command execution, hooks, MCP servers, and other side effects in the plugin README. Identify third-party code, assets, and services together with their licenses.
 

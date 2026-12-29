@@ -6,7 +6,7 @@
 
 ## 包含内容
 
-- **MCP 服务器** `employed`：托管于 `https://jobs.guaqai.me/mcp`（Streamable HTTP）。搜索工具（`search_jobs`、`count_jobs`、`get_job`、`list_companies`、`company_profile`、`market_signal`、`api_meta`），以及用于已登录用户自己 Employed 账户的工具（个人资料、个性化职位推荐、申请跟踪、新职位提醒）。
+- **MCP 服务器** `employed`：托管于 `https://jobs.guaqai.me/mcp`（Streamable HTTP）。搜索工具（`search_jobs`、`count_jobs`、`get_job`、`list_companies`、`company_profile`、`market_*`、`api_meta`），以及用于已登录用户自己 Employed 账户的工具（个人资料、个性化职位推荐、申请跟踪、新职位提醒）。
 - **Skills**：`employed-jobs`（筛选词汇与搜索流程）、`job-search-from-resume`、`employer-research`、`hiring-market-brief`、`application-tracker`。
 - **Agents 与命令**：`/find-jobs`、`/company`、`/market`。
 - **交互式结果页**：在支持 MCP Apps 的宿主中，搜索结果以 MCP Apps 页面（`ui://employed/results-v1`）展示；其他环境中以普通工具结果返回。

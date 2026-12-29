@@ -19,7 +19,7 @@
 - 在根目录 [`marketplace.json`](./marketplace.json) 中注册，且 `name`、`version` 和描述保持一致；
 - 至少提供一种有效组件：command、skill、hook、agent 或 MCP server；
 - 提供语义一致的面向用户的 `README.md` 和 `README_CN.md`；
-- 使用一种支持的分类：`developer-tools`、`productivity`、`utilities`、`finance`、`guides`、`template` 或 `other`。
+- 使用一种支持的分类：`developer-tools`、`productivity`、`utilities`、`finance`、`legal`、`guides`、`template` 或 `other`。
 
 插件 README 必须说明网络访问、模型/API/服务依赖、文件写入、命令执行、Hook、MCP server 和其他副作用，并标明第三方代码、素材和服务的来源及许可证。
 

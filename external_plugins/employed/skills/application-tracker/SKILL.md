@@ -9,7 +9,7 @@ metadata:
 
 # Application tracker
 
-The tracker lives in the user's Employed account, so it is the same list they see on the Saved tab at https://jobs.guaqai.me, on any device. This skill never submits applications.
+The tracker lives in the user's Employed account, so it is the same list they see on the Saved tab of the Employed website, on any device. This skill never submits applications.
 
 ## Tools
 

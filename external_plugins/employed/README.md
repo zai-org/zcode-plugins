@@ -6,7 +6,7 @@ Live job search inside ZCode. Employed indexes job postings read directly from e
 
 ## What it adds
 
-- **MCP server** `employed`: the hosted server at `https://jobs.guaqai.me/mcp` (Streamable HTTP). Search tools (`search_jobs`, `count_jobs`, `get_job`, `list_companies`, `company_profile`, `market_signal`, `api_meta`) and tools for the signed-in person's own Employed account (profile, ranked feed, application tracker, new-role alerts).
+- **MCP server** `employed`: the hosted server at `https://jobs.guaqai.me/mcp` (Streamable HTTP). Search tools (`search_jobs`, `count_jobs`, `get_job`, `list_companies`, `company_profile`, `market_*`, `api_meta`) and tools for the signed-in person's own Employed account (profile, ranked feed, application tracker, new-role alerts).
 - **Skills**: `employed-jobs` (filter vocabulary and search workflow), `job-search-from-resume`, `employer-research`, `hiring-market-brief`, `application-tracker`.
 - **Agents and commands**: `/find-jobs`, `/company`, `/market`.
 - **Interactive results view**: search results render as an MCP Apps page (`ui://employed/results-v1`) in hosts that support it; elsewhere they arrive as ordinary tool results.

@@ -9,7 +9,7 @@ metadata:
 
 # Resume tailor
 
-Needs the `employed` MCP tools and a resume the user shared in this conversation or pointed you to. This skill writes documents; it never submits anything (see `auto-apply` for the apply step).
+Needs the `employed` MCP tools and a resume the user shared in this conversation or pointed you to. This skill writes documents; it never submits anything (the user applies on the employer's own page).
 
 ## Pipeline
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>YuanDian</title>
+  <rect width="512" height="512" fill="#274060"/>
+  <rect x="128" y="96" width="256" height="320" rx="28" fill="none" stroke="#FFFFFF" stroke-width="26"/>
+  <line x1="184" y1="96" x2="184" y2="416" stroke="#9CC5FF" stroke-width="22"/>
+  <path d="M292 96 L292 224 L324 196 L356 224 L356 96 Z" fill="#9CC5FF"/>
+  <line x1="224" y1="286" x2="344" y2="286" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <line x1="224" y1="340" x2="316" y2="340" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "matchsystems-aml": {
+      "type": "http",
+      "url": "https://mcp.matchsystems.com/mcp",
+      "enabled": true
+    }
+  }
+}

@@ -12,6 +12,7 @@ Each distribution source exposes the same static layout under a base URL (`BASE`
 BASE/
 ├── marketplace.json
 ├── assets/
+│   ├── icons.v1.json
 │   └── <plugin-name>/
 │       └── icon.png
 └── plugins/
@@ -19,6 +20,8 @@ BASE/
         └── <version>/
             └── plugin.zip
 ```
+
+Optional [official icon metadata](../assets/README.md#official-icon-metadata-v1) is published as a complete snapshot at `assets/icons.v1.json`. Clients can keep using PNGs when this file is missing or the version is unsupported.
 
 Official ZCode clients select an available trusted source automatically. Compatible clients should use a marketplace source explicitly provided by ZCode or by their host application; repository visibility and distribution endpoints may vary by release channel.
 

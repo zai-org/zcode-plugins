@@ -69,9 +69,10 @@
     "source": "https://avatars.githubusercontent.com/u/941070?v=4&s=512",
     "matchedBy": "official-github-organization-avatar-normalized",
     "homepage": "https://github.com/aliyun",
-    "normalization": "Trim transparent margins, resize proportionally to 176px wide, center on a transparent 256x256 RGBA canvas; preserve brand colors.",
     "mimeType": "image/png",
-    "sha256": "37c636a4890e30a7ae7c3654144757b89c7d1a31d61c1b87ef40962d39e2b33c"
+    "sha256": "4637c9f024327ed2420cad9a069055a122d87edbc87a377916c7a05bc635c255",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas",
+    "originalNormalization": "Trim transparent margins, resize proportionally to 176px wide, center on a transparent 256x256 RGBA canvas; preserve brand colors."
   },
   {
     "name": "alloydb",
@@ -120,7 +121,8 @@
     "matchedBy": "official-homepage-apple-touch-icon",
     "homepage": "https://developer.android.com/studio/run/emulator",
     "mimeType": "image/png",
-    "sha256": "ead629480a3a5c6d50a2133690e7917e70bb64d51ee48cd905ae498afdc75d6b"
+    "sha256": "65dce50f0ba5566358281340d12f0a7d85a3e5803f9ae77589fd91819bcde255",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
   },
   {
     "name": "apollo",
@@ -334,9 +336,10 @@
   {
     "name": "browser-use",
     "icon": "browser-use/icon.png",
-    "source": "/Users/utom/Downloads/Frame 768592708.png",
+    "source": "ZCode supplied asset",
     "mimeType": "image/png",
-    "sha256": "995cb91204c5b0bab250909b6478d176c80f3abfff0fb3117c65c094ee78bf99"
+    "sha256": "bb58d86915150ac7685ddf051a9ce59aa8c83a85ed32c08f5ef42fb4abfd09bd",
+    "transformation": "Original 1024x1024 RGBA PNG with integrated background and rounded corners"
   },
   {
     "name": "build-with-wordpress",
@@ -719,11 +722,12 @@
   {
     "name": "dingtalk-cli",
     "icon": "dingtalk-cli/icon.png",
-    "source": "https://gw.alicdn.com/imgextra/i3/O1CN014ZbI6ZTEhdC0ttN2_!!6000000003783-2-tps-444-444.png",
+    "source": "https://github.com/ant-design/ant-design-icons/blob/master/packages/icons-svg/svg/outlined/dingding.svg",
     "matchedBy": "official-homepage-favicon",
     "homepage": "https://www.dingtalk.com",
     "mimeType": "image/png",
-    "sha256": "b3fb0715857df5d23213b5265166fabcb7f7b4b290890d7b5682a027cf39c85d"
+    "sha256": "b39c4e2755570ad6b4bf3c822e676977d2d8cab8e03b283acdd005477e883277",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
     "name": "discord",
@@ -867,7 +871,8 @@
     "icon": "github/icon.png",
     "source": "/plugins/github/assets/logo.png",
     "mimeType": "image/png",
-    "sha256": "916da4b4e72d9e80df2b2162ae47d01db372caadaaaad2e3a26339284965a548"
+    "sha256": "812b176aff3ead75c4bb9f81802e683c74fe8aa80b5724630a8660e703d1a242",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
   },
   {
     "name": "gitlab",
@@ -875,7 +880,8 @@
     "source": "https://about.gitlab.com/images/press/gitlab-logo-500-rgb.png",
     "matchedBy": "official-gitlab-press-kit-logomark-trimmed-centered-176px",
     "mimeType": "image/png",
-    "sha256": "b67e1ff07805a95f62f01a8ce1797ae3e25be22d79252f074a73056d249c62d5"
+    "sha256": "72018b5bea5814c9761496ebcfed718d9b2b77e5f47aa13143bafad80b721627",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
   },
   {
     "name": "gopls-lsp",
@@ -990,7 +996,8 @@
     "matchedBy": "official-installed-app-icon",
     "homepage": "https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices",
     "mimeType": "image/png",
-    "sha256": "455d34704f7a0a6759b68270419498f09bd98af2a1ec8e4cddfb93c97cc55b04"
+    "sha256": "ad3d183d92ce11c6a7c0ac648773df5a510bc6377ffdd3512e4e099b47db246e",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
   },
   {
     "name": "jdtls-lsp",
@@ -1057,9 +1064,10 @@
     "source": "https://p1-hera.feishucdn.com/tos-cn-i-jbbdkfciu3/84a9f036fe2b44f99b899fff4beeb963~tplv-jbbdkfciu3-image:512:512.image",
     "matchedBy": "official-homepage-open-graph-image-normalized",
     "homepage": "https://www.feishu.cn/",
-    "normalization": "Use the official homepage image at 512px, trim transparent margins, resize proportionally to 160px wide, center on a transparent 256x256 RGBA canvas; preserve brand colors.",
     "mimeType": "image/png",
-    "sha256": "ed459fb792bdd0abef88ee91f1ec82925d9c04fdbfcb3b72cf8d67b02f6f2748"
+    "sha256": "a54b5e4c874bbad7925342128686f2f4cf335d2714bbb936af8a3b83cccf150b",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas, shifted right 2.5% for optical alignment",
+    "originalNormalization": "Use the official homepage image at 512px, trim transparent margins, resize proportionally to 160px wide, center on a transparent 256x256 RGBA canvas; preserve brand colors."
   },
   {
     "name": "learn-with-coursera",
@@ -1334,8 +1342,8 @@
     "matchedBy": "official-homepage-favicon-svg-converted-padded",
     "homepage": "https://obsidian.md",
     "mimeType": "image/png",
-    "sha256": "6e4b6881c3e3c304cbcaa53ffb202aa68fece3a0082a451f1638ff2c730a1285",
-    "transform": "Render SVG at 216x216 centered on a transparent 256x256 canvas (20px padding)."
+    "sha256": "d03f6c56aef81fd78550400463eb534f55a04e52d514d23c96e1fa25d6b60182",
+    "transformation": "Adapted violet facets on opaque white PNG, centered at 70% canvas height"
   },
   {
     "name": "oracle-ai-data-platform-workbench-databricks-migrator",
@@ -1596,7 +1604,8 @@
     "icon": "restore-legacy-sessions/icon.png",
     "source": "/Users/utom/Downloads/Frame 768592707.png",
     "mimeType": "image/png",
-    "sha256": "f25a869f54f5c2369f8848f022af9a0adcaff1319f0fcdd0608496df62fa23b7"
+    "sha256": "38a017710307cc70fbee1d0fe38d581b62959e928c63034418571354da19699e",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
     "name": "revenuecat",
@@ -1710,6 +1719,16 @@
     "sha256": "7666ace0b6a6432b821ff7969d3ba751e07e8ef82c16bcd577789fafd3b05eac"
   },
   {
+    "name": "sec-search",
+    "icon": "sec-search/icon.png",
+    "source": "Original artwork in assets/sec-search/icon.svg: navy filing document with SEC lettering on white; not the agency seal.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "476f78901157ffcf0b882f3a9d4d0ce914d27a80ec08e20f7aa36ce2891f9905",
+    "transformation": "Rendered from the adjacent SVG on an opaque 512x512 canvas."
+  },
+  {
     "name": "semgrep",
     "icon": "semgrep/icon.png",
     "source": "https://github.com/semgrep.png?size=512",
@@ -1760,9 +1779,10 @@
   {
     "name": "skill-creator",
     "icon": "skill-creator/icon.png",
-    "source": "/Users/utom/Downloads/skill-creator.png",
+    "source": "ZCode authored asset",
     "mimeType": "image/png",
-    "sha256": "7501368309eeaa25e95b2249170367a22af0e95a8afb4f438f94ba2637700d86"
+    "sha256": "e98007dcb57a324facad13c4f573abcf2eff2a56f9f49ae64935842f1884c437",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
   },
   {
     "name": "slack",
@@ -1909,7 +1929,8 @@
     "matchedBy": "official-repository-asset",
     "homepage": "https://www.tripo3d.ai",
     "mimeType": "image/png",
-    "sha256": "4bb8e9833b844aea43a4d4f7d548a61ac24325059c0066e40765ae09511e09cb"
+    "sha256": "a85e05cad881498c048a4ce6bcef99b6eb3bcb89172d446a577207102f55057b",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
     "name": "twilio-developer-kit",
@@ -1949,6 +1970,15 @@
     "matchedBy": "official-github-organization-avatar",
     "mimeType": "image/png",
     "sha256": "a8384578a86e4e7ae1fe273572ffff566d748c98b7eb6eff1321294005bd8b2b"
+  },
+  {
+    "name": "unreal-engine",
+    "icon": "unreal-engine/icon.png",
+    "source": "https://raw.githubusercontent.com/simple-icons/simple-icons/4d29a35c954699b389a834aacc97dd6e7e74143c/icons/unrealengine.svg",
+    "matchedBy": "brand-vector-mirror-solid-black-background",
+    "homepage": "https://www.unrealengine.com/en-US/branding",
+    "mimeType": "image/png",
+    "sha256": "8f384cbb86e11b04a0ad257319efcb58a9cad2fac21362c883e4cb7e9bc65d53"
   },
   {
     "name": "unreal-engine-skills-for-claude-code",
@@ -2017,7 +2047,8 @@
     "matchedBy": "official-homepage-share-image",
     "homepage": "https://work.weixin.qq.com",
     "mimeType": "image/png",
-    "sha256": "f89d5976ca6382cb1cab856bfd572daa543bd855e39431825cff0b14c1fbd1be"
+    "sha256": "2b6b8b2aaeb09f4965b28584e9c9805bb8b8df45b169f385e3a907c603fe075d",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
   },
   {
     "name": "windsor-ai",
@@ -2062,9 +2093,10 @@
   {
     "name": "zcode-cua",
     "icon": "zcode-cua/icon.png",
-    "source": "/Users/utom/Downloads/Frame 768592709.png",
+    "source": "ZCode supplied asset",
     "mimeType": "image/png",
-    "sha256": "dd6624d39a0e36f579c794542dc7506ec22f3ccd352e7c36187d173522f54d4b"
+    "sha256": "12c547c78c4c4c3460712d2ccbdd762a3a7fc3f4b5bf4875265aaa3064811e49",
+    "transformation": "Original 1024x1024 RGBA PNG with integrated background and rounded corners"
   },
   {
     "name": "zilliz",
@@ -2106,5 +2138,523 @@
     "homepage": "https://www.zyte.com",
     "mimeType": "image/png",
     "sha256": "8613b1dc383a3b6090a8a81aefc13f4867667fbf1902dc35471f8d554e69a1cd"
+  },
+  {
+    "name": "blender",
+    "icon": "blender/icon.png",
+    "source": "https://github.com/simple-icons/simple-icons/blob/develop/icons/blender.svg",
+    "sha256": "b935582da3c2fc273637d32d9ca770d3ee3f8e10b1bf879b38412404e759ee66",
+    "mimeType": "image/png",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "cloudbase-skills",
+    "icon": "cloudbase-skills/icon.png",
+    "source": "https://docs.cloudbase.net/en/img/favicon.png",
+    "sha256": "91a3e4aa25afcaedba5acbb9651370459e57702ad14b644f1185a2942e16dcc5",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "documents",
+    "icon": "documents/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
+    "sha256": "463fc060756b7d9c42d25220a02e5f1f29f00c6795eb042d6c30fd3551c3899b",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "excalidraw",
+    "icon": "excalidraw/icon.png",
+    "source": "https://github.com/excalidraw/excalidraw/blob/master/public/favicon.svg",
+    "sha256": "d83da3fd7ef0f94f73cbcede7da924391544cb6cf522d14b97cae64ba60c35b6",
+    "mimeType": "image/png",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "finance",
+    "icon": "finance/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/finance/icon.svg: a white trend line over three pale blue columns on an indigo background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a500075bff52c45a48ecc1400f0e0638c52d7dd38e5ebc49ef1f89465c303cb9",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "finance-search",
+    "icon": "finance-search/icon.png",
+    "source": "Original artwork in assets/finance-search/icon.svg: teal magnifier with market bars on white.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "835fc075316f765773999d2a63f2f6cbc1d7f9780c513b51ac6f3d70aa659e05",
+    "transformation": "Rendered from the adjacent SVG on an opaque 512x512 canvas."
+  },
+  {
+    "name": "hexin",
+    "icon": "hexin/icon.png",
+    "source": "ZCode workbench database-icons/ifind.png",
+    "sha256": "0b74b135746fd8302db30bfcb4670931837148bba32e5e405cb6b227b67ef1ae",
+    "mimeType": "image/png",
+    "transformation": "Centered original brand mark on an opaque 512x512 canvas at 70% maximum extent.",
+    "matchedBy": "workbench-brand-mark"
+  },
+  {
+    "name": "hyper3d-rodin",
+    "icon": "hyper3d-rodin/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/hyper3d-rodin/icon.jpg",
+    "sha256": "e7d6cc2ca8472f053306e04433b3670569bc6264f2127b4b3b8185a48eae0436",
+    "mimeType": "image/png",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "image-search",
+    "icon": "image-search/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "db2295fa21a41ed0990427969af6cd8258dc034593ea328276fa8d9784c5eb49",
+    "mimeType": "image/png",
+    "transformation": "Green image and magnifier on an opaque white square with 15% padding."
+  },
+  {
+    "name": "mimosa",
+    "icon": "mimosa/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/mimosa/icon.png",
+    "sha256": "aa1fbd67fb285e08c42eaa4d86afafb0b7c58be89911c6e3beca40a9786efeae",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "openpencil",
+    "icon": "openpencil/icon.png",
+    "source": "https://github.com/open-pencil/open-pencil/blob/master/assets/brand/mark.svg",
+    "sha256": "98bf923d5edafb6b2a91981033d735dd0ccd290baffded2bbdc3681169f1c083",
+    "mimeType": "image/png",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "pdf",
+    "icon": "pdf/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
+    "sha256": "c2b6568ad5cda5856c0c36f54ff6509446bba6ae07a2b49836074e3a4f82e2dd",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "plugin-creator",
+    "icon": "plugin-creator/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "9761112a2c3c6764fadc16b91eb254d27cad7fb31645329341a13c0824bf5ed8",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
+  },
+  {
+    "name": "presentations",
+    "icon": "presentations/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
+    "sha256": "2dcd84e6349f33b828e70c9e0671005cc386a9d0d06bfdfccfaaf799c5e47d12",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "spreadsheets",
+    "icon": "spreadsheets/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/document-skills/icon.png",
+    "sha256": "4d837ceeeb75cf59270da02d365c8948af74009d5d29f22af963f57f40f9fc0f",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "tencent-meeting-cli",
+    "icon": "tencent-meeting-cli/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/tencent-meeting-cli/icon.png",
+    "sha256": "6a664ac0f86b534ad1f58292f34fe5ac573e8a0886d4bf08731bde0e00c4bbd0",
+    "mimeType": "image/png",
+    "transformation": "Opaque 548x548 blue canvas with the mark at 70% width; no baked corner radius"
+  },
+  {
+    "name": "tianyancha",
+    "icon": "tianyancha/icon.png",
+    "source": "ZCode workbench database-icons/tianyancha.png",
+    "sha256": "c7f75daeb00722c06acacd52463539ca66a4e57b181d3f179b60fed1a5be675e",
+    "mimeType": "image/png",
+    "transformation": "Centered original brand mark on an opaque 512x512 canvas at 70% maximum extent.",
+    "matchedBy": "workbench-brand-mark"
+  },
+  {
+    "name": "video-agent",
+    "icon": "video-agent/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "8ef9053dd5003d39b43679d78083a90e9201cff5dd89412f872e883397e55bc7",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "visualize",
+    "icon": "visualize/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "de3486f9c7780ee4db505114b8d3456f17002a7f5905e14d63c0dd3f0be75928",
+    "mimeType": "image/png",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "wind",
+    "icon": "wind/icon.png",
+    "source": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/wind/icon.png",
+    "sha256": "27a773abf4d38a4e60753c5c0e37e88f57443bad00b6b5fc725227dd8f55895d",
+    "mimeType": "image/png",
+    "transformation": "Solid Wind red (#da281e) background, 512x512 PNG; removed outer border and baked corner radius"
+  },
+  {
+    "name": "zcode-guide",
+    "icon": "zcode-guide/icon.png",
+    "source": "ZCode authored open book artwork",
+    "sha256": "14d2cd8ecc6bc0a49c1449b11bd9f59c93bc97eaf18c08a95b2ee516cd1afca4",
+    "mimeType": "image/png",
+    "transformation": "Opaque black RGB PNG with layered white pages; corner clipping by client"
+  },
+  {
+    "name": "zcode-mcp-app-dev",
+    "icon": "zcode-mcp-app-dev/icon.png",
+    "source": "Supplied ZCode MCP App Dev artwork",
+    "sha256": "b0a3b757af49abb1be85de9a9f39f841e90fbc8befa08b1e94cb8964449e20c5",
+    "mimeType": "image/png",
+    "transformation": "Original 800x800 grayscale cube PNG on black, no additional frame background"
+  },
+  {
+    "name": "photocraft",
+    "icon": "photocraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/photocraft/ed7df56a2455375240959bae6e5273a71d858d84/assets/app-icon/photocraft.svg",
+    "homepage": "https://github.com/storytold/photocraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "94f110c86d6d64243310a6b0bcf1c35be0ec540e39560ffd41cacdd10a31acdc"
+  },
+  {
+    "name": "vectorcraft",
+    "icon": "vectorcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/vectorcraft/a06717777828867557d759c674283304f63c04ae/assets/app-icon/vectorcraft.svg",
+    "homepage": "https://github.com/storytold/vectorcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "fcc18fe26422fce4d645ba7e40badb760468638920d38940c3f65e100fdbc9b8"
+  },
+  {
+    "name": "pdfcraft",
+    "icon": "pdfcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/pdfcraft/c1a41cc5c7c2460fb60af880af69ee28a0c71bd5/assets/app-icon/pdfcraft.svg",
+    "homepage": "https://github.com/storytold/pdfcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "19ea09fc4afa6f5011d15e6ff4102814fbcd50a8fa6681384b280e1f873b72d9"
+  },
+  {
+    "name": "designcraft",
+    "icon": "designcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/designcraft/43a46c04bf8cd8c8a48a347f6deaa9613223aa54/assets/app-icon/designcraft.svg",
+    "homepage": "https://github.com/storytold/designcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "e65ae6801cab8f218d116b661e4012f7ebea15474824c0d3cb4cbd9ef0805b47"
+  },
+  {
+    "name": "wordcraft",
+    "icon": "wordcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/wordcraft/04f6f53b8a4d8140c7bb62f949b0a6099a473da1/assets/app-icon/wordcraft.svg",
+    "homepage": "https://github.com/storytold/wordcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "f445b821783eb9f52685845f586afc8decc30a5590a9dfc42d36a5c39a2c4405"
+  },
+  {
+    "name": "gridcraft",
+    "icon": "gridcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/gridcraft/84acf6293b1dc1fc09837524e035d674eb4d6741/assets/app-icon/gridcraft.svg",
+    "homepage": "https://github.com/storytold/gridcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "ed2b93a238a06bf7e399776578fc27ede37d47d44f8b9e1058ab75aa547feda2"
+  },
+  {
+    "name": "deckcraft",
+    "icon": "deckcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/deckcraft/457406a7a5b62425e915926c8ccb0984e61a198c/assets/app-icon/hicolor/scalable/apps/ai.storyteller.deckcraft.svg",
+    "homepage": "https://github.com/storytold/deckcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "2c1fe6f69085de7a989d50d5425c07a6fb7abab65a72ed979c1c500d93051e6a"
+  },
+  {
+    "name": "cadcraft",
+    "icon": "cadcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/cadcraft/e707ab4d7cc10102e550ad4c5bcecef1084a9baa/assets/app-icon/cadcraft-1024.png",
+    "homepage": "https://github.com/storytold/cadcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "522552718e50e2dd2f0abe2df922498aef713d2e73805d8c8dc9777333df8be0"
+  },
+  {
+    "name": "soundcraft",
+    "icon": "soundcraft/icon.png",
+    "source": "https://raw.githubusercontent.com/storytold/soundcraft/c0cb99340891d306e216582db465f3594b89dc1d/assets/app-icon/icon.svg",
+    "homepage": "https://github.com/storytold/soundcraft",
+    "matchedBy": "upstream-app-icon",
+    "mimeType": "image/png",
+    "license": "MIT",
+    "modifications": "Square full-bleed background; 256px PNG. Artwork preserved; corner rounding delegated to client.",
+    "sha256": "f5780e9b7af3f1d624481e72cfe6e5cdd0367458f58c661538c1f67041800673"
+  },
+  {
+    "name": "typst-workbench",
+    "icon": "typst-workbench/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "b81c3b9f54a965bd021de82a82f9181d830a89a22b14bb75ba093068fb82e522",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "jupyter-notebook",
+    "icon": "jupyter-notebook/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "b4a40fe4b641896cae4b0047c4a6429a3e14c88b847a2c19975288144721d755",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "zotero",
+    "icon": "zotero/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "112df2d0a7f730ee154b3137cb511be9664bc003d3e8b913302efc0c4e2ec9d0",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "autoresearch",
+    "icon": "autoresearch/icon.png",
+    "source": "https://github.com/luochang212/zcode-autoresearch/blob/main/assets/icon.svg",
+    "mimeType": "image/png",
+    "sha256": "1375e75102719077b460f4b6add3b0c49b7d2c506c6700eb102cfdc50a6e7118"
+  },
+  {
+    "name": "zcode-site",
+    "icon": "zcode-site/icon.png",
+    "source": "ZCode authored asset",
+    "sha256": "8a92bc453e26f00238c68c5a60a38f9b82b3c49fdecd38a12c615a5c14c61dad",
+    "mimeType": "image/png",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "anet",
+    "icon": "anet/icon.png",
+    "source": "https://avatars.githubusercontent.com/u/305781773?s=256&v=4",
+    "matchedBy": "official-github-organization-avatar",
+    "homepage": "https://agentnetwork.org.cn",
+    "mimeType": "image/png",
+    "sha256": "2ff11555dd0be1f5efeac9005014770d2898f220d20367da32ba4434566d2a68"
+  },
+  {
+    "name": "kicad",
+    "icon": "kicad/icon.png",
+    "source": "Original artwork drawn for this plugin: ui-plugins/kicad/ui/src/logo.svg (a chat bubble holding a PCB trace with pads and a via; the same file is inlined in the panel header), rendered to PNG with headless Chrome; contains no KiCad logo or other third-party image",
+    "matchedBy": "original-artwork",
+    "mimeType": "image/png",
+    "sha256": "0df90e74c4865fda417b2ccb0f95266a6392834ccb449fc1602bb059482d62ad",
+    "transformation": "Solid background, 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "unity",
+    "icon": "unity/icon.png",
+    "source": "https://github.com/Unity-Technologies.png?size=256",
+    "matchedBy": "official-github-organization-avatar",
+    "homepage": "https://unity.com",
+    "mimeType": "image/png",
+    "sha256": "300cc9cf57b29fe09b43e587b23f563c390bb67242227524acfcc28fc477f4f7"
+  },
+  {
+    "name": "libtv-cli",
+    "icon": "libtv-cli/icon.png",
+    "source": "https://www.liblib.tv/pwa/libtv/icon-512.png",
+    "matchedBy": "official-pwa-icon-512",
+    "homepage": "https://www.liblib.tv",
+    "mimeType": "image/png",
+    "sha256": "ada9717d540928baec64105056b93e8e8bc6cfbff145f9f3a9eadb6dd9b90689"
+  },
+  {
+    "name": "image-generation",
+    "icon": "image-generation/icon.png",
+    "source": "ZCode authored asset",
+    "mimeType": "image/png",
+    "sha256": "5a725f4be9c79c4726fba16ba606afd1a6440342b639aed27d03085f82f31882",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
+  },
+  {
+    "name": "video-generation",
+    "icon": "video-generation/icon.png",
+    "source": "ZCode authored asset",
+    "mimeType": "image/png",
+    "sha256": "413ba3538ee727c1de2ba1eda08c8264d87fd3d06658a235d411739d39a74850",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
+  },
+  {
+    "name": "rfauto",
+    "icon": "rfauto/icon.png",
+    "source": "original artwork for the rfauto plugin, generated by devtests/make_rfauto_icon.py from a geometric description of an |S11| resonance dip on a VNA graticule (no third-party material); released with the plugin under GPL-3.0-only",
+    "mimeType": "image/png",
+    "sha256": "a8095016915887061ae5191c98a5396f8b9d09fd422868f6c4ffed7436351485"
+  },
+  {
+    "name": "hyper3d-3d",
+    "icon": "hyper3d-3d/icon.png",
+    "source": "Hyper3D official brand mark, supplied by product for the ZCode official Hyper3D plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://hyper3d.ai",
+    "mimeType": "image/png",
+    "sha256": "4702164e7a74afb4997f1f12584d65cead8069ef43a67b8b83b001d0c4a238c5",
+    "transformation": "SVG rendered to 512x512 PNG with transparent background; no baked corner radius"
+  },
+  {
+    "name": "happyhorse-video",
+    "icon": "happyhorse-video/icon.png",
+    "source": "ZCode authored asset (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "mimeType": "image/png",
+    "sha256": "cdd1312d2c4581a0b78d4e2a425e1b40b8073e22a417c47c0b257587b0d5317a",
+    "transformation": "currentColor SVG rendered as #111111 glyph at 70% on a solid white 512x512 PNG; no baked corner radius"
+  },
+  {
+    "name": "meshy-3d",
+    "icon": "meshy-3d/icon.png",
+    "source": "Meshy official brand mark, supplied by product for the ZCode official Meshy plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://www.meshy.ai",
+    "mimeType": "image/png",
+    "sha256": "3a94546fb5deec31ce4fdf7bb9f90ce7aa336f071b46cc6cf2ae18f85d904985",
+    "transformation": "Opaque black PNG, 70% artwork width, shifted left 23px on 731px canvas for optical alignment"
+  },
+  {
+    "name": "hi3d-3d",
+    "icon": "hi3d-3d/icon.png",
+    "source": "Hi3D official brand mark, supplied by product for the ZCode official Hi3D plugin (https://zhipu-ai.feishu.cn/wiki/XAfLwcmTii9dAHkRXQIcxAFMnze)",
+    "homepage": "https://www.hitem3d.ai",
+    "mimeType": "image/png",
+    "sha256": "876710160dbab61bd032264691862732c9f9212c8f882c9294a85441424e0446",
+    "transformation": "Opaque black PNG, centered white wordmark with green dot at 70% canvas width"
+  },
+  {
+    "name": "fatianshi",
+    "icon": "fatianshi/icon.png",
+    "source": "ZCode workbench database-icons/fatianshi.jpg",
+    "matchedBy": "workbench-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "c7d58f6d1b28a4ee4bee63f94df6056d568abfe1f387dd1b73625700f24c41ca",
+    "transformation": "Centered original brand mark on an opaque 512x512 canvas at 70% maximum extent."
+  },
+  {
+    "name": "jianwei",
+    "icon": "jianwei/icon.png",
+    "source": "ZCode workbench database-icons/jianwei.jpg",
+    "matchedBy": "workbench-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "dc3f861165f946ce36cc53241163a7c8ed8c53511f4ea08709c129e48b889724",
+    "transformation": "Centered original brand mark on an opaque 512x512 canvas at 70% maximum extent."
+  },
+  {
+    "name": "legal",
+    "icon": "legal/icon.png",
+    "source": "Original artwork drawn for this plugin in assets/legal/icon.svg: a white balance scale emblem on a deep navy background.",
+    "matchedBy": "original-artwork",
+    "license": "Apache-2.0",
+    "mimeType": "image/png",
+    "sha256": "a13b23a5c057ae5ac5b1bdc61c2027d3990f6e2a70a479fbaadfcc5212e0bd08",
+    "transformation": "Rendered from the checked-in SVG with headless Chrome to a solid 512x512 PNG; no baked corner radius."
+  },
+  {
+    "name": "pkulaw",
+    "icon": "pkulaw/icon.png",
+    "source": "ZCode workbench database-icons/pkulaw.jpg",
+    "matchedBy": "workbench-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "86b9332a1061a72774ae599aae17fb563aff341c58b56e69b59bb901edde0467",
+    "transformation": "Centered original brand mark on an opaque 512x512 canvas at 70% maximum extent."
+  },
+  {
+    "name": "yuandian",
+    "icon": "yuandian/icon.png",
+    "source": "ZCode workbench database-icons/yuandian.ico",
+    "matchedBy": "workbench-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "8d8faa63b83b765a99a41ba9fbfb4512237704599a9660fab1d0495d7e7f8666",
+    "transformation": "Full-bleed brand artwork scaled to an opaque 512x512 canvas."
+  },
+  {
+    "name": "mozlen",
+    "icon": "mozlen/icon.png",
+    "source": "https://www.mozlen.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "ba762ec5ad9fc12ba8afc6b7760f93a007d83f4b2ad88bf36a1fb5bf04a9e2de",
+    "transformation": "Rendered from the adjacent SVG on an opaque 512x512 canvas."
+  },
+  {
+    "name": "zhihuiya",
+    "icon": "zhihuiya/icon.png",
+    "source": "https://www.zhihuiya.com/",
+    "matchedBy": "official-brand-mark",
+    "mimeType": "image/png",
+    "sha256": "7d5ccde3938968b067e9af61f0638ceaac4e001887bf9c511d2289a0a03ec3ab",
+    "transformation": "Rendered from the adjacent SVG on an opaque 512x512 canvas."
+  },
+  {
+    "name": "draft",
+    "icon": "draft/icon.png",
+    "source": "ZCode authored asset",
+    "mimeType": "image/png",
+    "sha256": "855ced8844c7ef6d77cfda0e0f7cce8857ea4d6d6a9d0dfc8648667828700b92",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "lean",
+    "icon": "lean/icon.png",
+    "source": "ZCode authored asset",
+    "mimeType": "image/png",
+    "sha256": "e2537cf184a71077e8f18c3e8abf23cd0ebc3241054cb6a0e75242254ea3ad8e",
+    "transformation": "Opaque white PNG, artwork at 70% of canvas"
+  },
+  {
+    "name": "godot",
+    "icon": "godot/icon.png",
+    "source": "Godot Engine logo (see godot/LICENSE.txt)",
+    "mimeType": "image/png",
+    "sha256": "dd98c1babed733a14d6262d7dc44d99dacd2ccb687db7d28f634b0c15ad3342e",
+    "transformation": "Opaque white PNG, centered artwork at 70% of canvas"
+  },
+  {
+    "name": "kling-ai-cn",
+    "icon": "kling-ai-cn/icon.png",
+    "source": "https://raw.githubusercontent.com/klingai-tech/claude-plugin-cn/main/.claude-plugin/icon.png",
+    "homepage": "https://klingai.com",
+    "mimeType": "image/png",
+    "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
+  },
+  {
+    "name": "kling-ai",
+    "icon": "kling-ai/icon.png",
+    "source": "https://raw.githubusercontent.com/klingai-tech/claude-plugin-cn/main/.claude-plugin/icon.png",
+    "homepage": "https://kling.ai",
+    "mimeType": "image/png",
+    "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
   }
 ]

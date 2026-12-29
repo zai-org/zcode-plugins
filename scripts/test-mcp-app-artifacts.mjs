@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { assertKicadRuntimeTools, prepareKicadRuntime } from "./prepare-kicad-runtime.mjs";
 import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
 import { readMcpServers } from "./plugin-catalog.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -48,6 +48,9 @@ try {
         server?.command,
         `${name}/${serverName}: artifact test requires a local stdio server`,
       );
+      const preparedEnv = name === "kicad"
+        ? await prepareKicadRuntime(join(installed, "dist/server.mjs"), temporary)
+        : {};
       const transport = new StdioClientTransport({
         command: server.command === "node" ? process.execPath : expand(server.command),
         args: (server.args ?? []).map(expand),
@@ -56,13 +59,13 @@ try {
           ...Object.fromEntries(
             Object.entries(server.env ?? {}).map(([key, value]) => [key, expand(value)]),
           ),
+          ...preparedEnv,
           PATH: process.env.PATH ?? "",
           HOME: temporary,
           NODE_PATH: "",
           ZCODE_WORKSPACE_ROOT: temporary,
           ZCODE_PLUGIN_ROOT: installed,
           ZCODE_PLUGIN_DATA: join(temporary, `${short}-data`),
-          ZCODE_BLENDER_FAKE_ENGINE: "1",
           ZCODE_DISK_CLEANER_TEST_TRASH: join(temporary, "trash"),
         },
         stderr: "pipe",
@@ -75,7 +78,10 @@ try {
       try {
         await client.connect(transport);
         assert.equal(client.getServerVersion()?.version, manifest.version);
-        if (client.getServerCapabilities()?.tools) await client.listTools();
+        if (client.getServerCapabilities()?.tools || name === "kicad") {
+          const { tools } = await client.listTools();
+          if (name === "kicad") assertKicadRuntimeTools(tools);
+        }
         for (const surface of manifest.ui.surfaces.filter((item) => item.server === serverName)) {
           const page = await client.readResource({ uri: surface.resourceUri });
           const html = page.contents[0]?.text;
@@ -85,14 +91,11 @@ try {
           assert.ok(!html.includes("/*__JS__*/"));
         }
         const create = {
-          blender: { name: "new_scene", arguments: { path: "artifact.blend" } },
           excalidraw: {
             name: "create_diagram",
             arguments: { title: "Artifact test", elements: [] },
           },
           openpencil: { name: "new_design", arguments: { path: "artifact.fig" } },
-          showcase: { name: "show_dashboard", arguments: {} },
-          "disk-cleaner": { name: "open_disk_cleaner", arguments: {} },
         }[short];
         if (create) {
           const created = await client.callTool(create);
@@ -106,20 +109,6 @@ try {
             assert.ok(
               (await client.readResource({ uri: `ui://${name}/assets/${file}` })).contents[0]?.text,
             );
-        }
-        if (short === "disk-cleaner") {
-          // 在复制出的安装目录启动完整清理回归；测试只移动自己生成的临时文件。
-          await new Promise((accept, reject) => {
-            const child = spawn(
-              process.execPath,
-              [join(root, "ui-plugins", name, "scripts/smoke.mjs"), installed],
-              { cwd: temporary, stdio: "inherit" },
-            );
-            child.on("error", reject);
-            child.on("exit", (code) =>
-              code === 0 ? accept() : reject(new Error(`Disk cleaner smoke failed: ${code}`)),
-            );
-          });
         }
         console.log(`PASS isolated artifact ${name}@${manifest.version}`);
       } catch (error) {

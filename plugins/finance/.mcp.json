@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "sources": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/mcp/sources.mjs"
+      ],
+      "isolation": "global",
+      "timeoutMs": 10000
+    }
+  }
+}

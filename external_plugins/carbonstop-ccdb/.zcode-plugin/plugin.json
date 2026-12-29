@@ -1,0 +1,32 @@
+{
+  "name": "carbonstop-ccdb",
+  "displayName": "Carbonstop CCDB",
+  "displayName_i18n": {
+    "en": "Carbonstop CCDB",
+    "zh-CN": "碳阻迹 CCDB 排放因子查询"
+  },
+  "description": "Find and compare CCDB emission factors for electricity, fuels, materials and transport by region, year, unit and system boundary. Check sources for carbon inventories and product footprints.",
+  "description_i18n": {
+    "en": "Find and compare CCDB emission factors for electricity, fuels, materials and transport by region, year, unit and system boundary. Check sources for carbon inventories and product footprints.",
+    "zh-CN": "查询碳阻迹 CCDB 碳排放因子，按地区、年份、单位和系统边界比对电力、燃料、原材料及运输因子，为企业碳盘查和产品碳足迹核算核对数据来源。"
+  },
+  "version": "1.0.0",
+  "author": {
+    "name": "Carbonstop",
+    "url": "https://www.carbonstop.com"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "ccdb",
+    "carbonstop",
+    "emission factors",
+    "carbon footprint",
+    "LCA",
+    "碳阻迹",
+    "碳排放因子",
+    "碳足迹",
+    "碳盘查"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}

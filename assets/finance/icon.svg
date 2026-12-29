@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Finance</title>
+  <rect width="512" height="512" fill="#3749B5"/>
+  <g fill="#B9D8FF">
+    <rect x="104" y="307" width="60" height="85" rx="9"/>
+    <rect x="226" y="268" width="60" height="124" rx="9"/>
+    <rect x="348" y="212" width="60" height="180" rx="9"/>
+  </g>
+  <path d="m110 252 97-85 67 43 128-102" fill="none" stroke="#FFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

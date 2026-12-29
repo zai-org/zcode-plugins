@@ -1,0 +1,88 @@
+[
+  {
+    "name": "search_hk_legislation",
+    "annotations": { "readOnlyHint": true },
+    "description": "Search the official Hong Kong e-Legislation (HKeL) index by chapter number or title. When effective_on is supplied, current and past indexes are combined and the latest official version on or before that date is selected. Returns bounded results with language, version/effective date, status, official URL, dataset update time, fetch time, and stale-cache status. Use get_hk_provision before relying on operative text.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "description": "Chapter number or English/Traditional Chinese/Simplified Chinese title fragment.", "minLength": 1, "maxLength": 120 },
+        "language": { "type": "string", "description": "Preferred official HKeL title index. Search routes English titles to en and retries the other Chinese index after a zero-hit response; response.language identifies the matched index.", "default": "zh-Hant", "enum": ["en", "zh-Hant", "zh-Hans"] },
+        "effective_on": { "type": "string", "description": "Optional point-in-time date in YYYY-MM-DD; result metadata resolves to the latest version effective on or before this date.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "limit": { "type": "integer", "description": "Maximum results.", "default": 10, "minimum": 1, "maximum": 20 },
+        "offset": { "type": "integer", "description": "Result offset for continuation.", "default": 0, "minimum": 0, "maximum": 10000 }
+      }
+    }
+  },
+  {
+    "name": "get_hk_provision",
+    "annotations": { "readOnlyHint": true },
+    "description": "Retrieve official HKeL XML for a Hong Kong chapter and return a complete bounded provision or document page. The implementation reads only the exact XML entry from the official ZIP, verifies ZIP CRC, and returns a source-bound continuation cursor plus version, effective-date, status and official-link metadata.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cap_no"],
+      "properties": {
+        "cap_no": { "type": "string", "description": "Hong Kong chapter number, for example 622, 1A, or A101.", "pattern": "^(?:Cap\\.?\\s*|第\\s*)?[A-Za-z]?[0-9]{1,4}[A-Za-z]{0,3}(?:章)?$" },
+        "provision": { "type": "string", "description": "Optional section path, for example 10, 10A, or 10(2), or a whole Part such as Part 6A (returns every section in that Part; use it to answer which sections a Part contains). Omit to page through the complete chapter.", "minLength": 1, "maxLength": 64 },
+        "version_date": { "type": "string", "description": "Optional YYYY-MM-DD point-in-time date. Selects the latest official version on or before this date.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "language": { "type": "string", "description": "Official HKeL language.", "default": "zh-Hant", "enum": ["en", "zh-Hant", "zh-Hans"] },
+        "cursor": { "type": "string", "description": "Exact nextCursor from the prior call for the same chapter, version, provision and source snapshot.", "minLength": 1, "maxLength": 4096 }
+      }
+    }
+  },
+  {
+    "name": "compare_hk_legislation_versions",
+    "annotations": { "readOnlyHint": true },
+    "description": "Compare two official HKeL versions of the same chapter or provision. Returns bounded added, removed and modified structural units with both official URLs and source hashes. This is a textual structural comparison, not a legal conclusion.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cap_no", "from_date", "to_date"],
+      "properties": {
+        "cap_no": { "type": "string", "description": "Hong Kong chapter number, for example 622, 1A, or A101.", "pattern": "^(?:Cap\\.?\\s*|第\\s*)?[A-Za-z]?[0-9]{1,4}[A-Za-z]{0,3}(?:章)?$" },
+        "from_date": { "type": "string", "description": "Earlier point-in-time date in YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "to_date": { "type": "string", "description": "Later point-in-time date in YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "provision": { "type": "string", "description": "Optional section path (e.g. 10A) or whole Part (e.g. Part 6A) to narrow the comparison.", "minLength": 1, "maxLength": 64 },
+        "language": { "type": "string", "description": "Official HKeL language.", "default": "zh-Hant", "enum": ["en", "zh-Hant", "zh-Hans"] }
+      }
+    }
+  },
+  {
+    "name": "search_legco_materials",
+    "annotations": { "readOnlyHint": true },
+    "description": "Search bounded official Hong Kong Legislative Council Hansard Open Data collections. The tool constructs fixed OData filters for bills, questions, motions, subjects, voting results or statements; callers cannot submit raw OData or URLs.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "description": "Subject keyword or bill/material title fragment.", "minLength": 1, "maxLength": 160 },
+        "material_type": { "type": "string", "description": "Official collection category.", "default": "all", "enum": ["all", "bill", "question", "motion", "subject", "vote", "statement"] },
+        "date_from": { "type": "string", "description": "Optional inclusive meeting-date lower bound, YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "date_to": { "type": "string", "description": "Optional inclusive meeting-date upper bound, YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "limit": { "type": "integer", "description": "Maximum returned materials.", "default": 10, "minimum": 1, "maximum": 20 },
+        "offset": { "type": "integer", "description": "Collection offset; supported when material_type is not all.", "default": 0, "minimum": 0, "maximum": 10000 }
+      }
+    }
+  },
+  {
+    "name": "get_legislative_history",
+    "annotations": { "readOnlyHint": true },
+    "description": "Build a factual, traceable timeline from official HKeL version records and Legislative Council bill-stage materials. Provide exactly one of cap_no or bill_query. The tool does not infer legislative intent or legal effect beyond the returned official records.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cap_no": { "type": "string", "description": "Hong Kong chapter number used to combine HKeL version records with matching LegCo bill materials, for example 622 or A101.", "pattern": "^(?:Cap\\.?\\s*|第\\s*)?[A-Za-z]?[0-9]{1,4}[A-Za-z]{0,3}(?:章)?$" },
+        "bill_query": { "type": "string", "description": "Bill title or identifying phrase when no enacted chapter number is available.", "minLength": 1, "maxLength": 160 },
+        "language": { "type": "string", "description": "HKeL language used to resolve a chapter title.", "default": "zh-Hant", "enum": ["en", "zh-Hant", "zh-Hans"] },
+        "date_from": { "type": "string", "description": "Optional inclusive lower date bound, YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "date_to": { "type": "string", "description": "Optional inclusive upper date bound, YYYY-MM-DD.", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "limit": { "type": "integer", "description": "Maximum timeline events.", "default": 20, "minimum": 1, "maximum": 50 }
+      }
+    }
+  }
+]
