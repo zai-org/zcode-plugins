@@ -2168,6 +2168,30 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "meta-project",
+      "source": "./external_plugins/meta-project",
+      "description": "Agentic environment and context organization framework: install, inspect, and adapt your agent environment with one command. An AGENTS.md project passport, dynamic knowledge slices, procedural skills, hooks with an honest boundary, an optional agent team, and manifests for Claude Code, ZCode, Antigravity, Cursor, Codex, Copilot, and Gemini CLI.",
+      "description_i18n": {
+        "en": "Agentic environment and context organization framework: install, inspect, and adapt your agent environment with one command. An AGENTS.md project passport, dynamic knowledge slices, procedural skills, hooks with an honest boundary, an optional agent team, and manifests for Claude Code, ZCode, Antigravity, Cursor, Codex, Copilot, and Gemini CLI.",
+        "zh-CN": "面向代码仓库的智能体环境与上下文组织框架：用一条命令安装、检查和调整您的智能体环境。包含 AGENTS.md 项目护照、动态知识切片、过程性技能、边界诚实的 hooks、可选的智能体团队，以及面向 Claude Code、ZCode、Antigravity、Cursor、Codex、Copilot 与 Gemini CLI 的清单。"
+      },
+      "version": "1.0.5",
+      "author": {
+        "name": "vlv-code",
+        "url": "https://github.com/vlv-code/meta-project"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "meta-project",
+        "ai-agents",
+        "context",
+        "skills",
+        "hooks",
+        "agentic-framework",
+        "project-passport"
+      ]
     }
   ]
 }
