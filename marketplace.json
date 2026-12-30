@@ -2168,6 +2168,33 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "traceroot",
+      "displayName": "traceroot",
+      "source": "./external_plugins/traceroot",
+      "description": "Read your AI agent's traces, findings and evaluation runs from traceroot over MCP, search the docs, and use skills to add tracing and run evals.",
+      "description_i18n": {
+        "en": "Read your AI agent's traces, findings and evaluation runs from traceroot over MCP, search the docs, and use skills to add tracing and run evals.",
+        "zh-CN": "通过 MCP 读取 traceroot 中 AI Agent 的 trace、检测结果和评测运行，搜索文档，并用技能接入 tracing 和运行评测。"
+      },
+      "version": "0.1.0",
+      "author": {
+        "name": "traceroot",
+        "url": "https://traceroot.ai"
+      },
+      "homepage": "https://traceroot.ai",
+      "license": "Apache-2.0",
+      "category": "developer-tools",
+      "keywords": [
+        "traceroot",
+        "ai-agents",
+        "observability",
+        "tracing",
+        "evaluation",
+        "llm",
+        "mcp"
+      ]
     }
   ]
 }
