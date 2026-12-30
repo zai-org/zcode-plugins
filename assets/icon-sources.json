@@ -338,8 +338,8 @@
     "icon": "browser-use/icon.png",
     "source": "ZCode supplied asset",
     "mimeType": "image/png",
-    "sha256": "bb58d86915150ac7685ddf051a9ce59aa8c83a85ed32c08f5ef42fb4abfd09bd",
-    "transformation": "Original 1024x1024 RGBA PNG with integrated background and rounded corners"
+    "sha256": "b1be4d099376572a66787b128a4019bef048d7a924e14519740b20bcb90a83ca",
+    "transformation": "Resized to 1024x1024 RGBA PNG on white"
   },
   {
     "name": "build-with-wordpress",
@@ -2095,8 +2095,8 @@
     "icon": "zcode-cua/icon.png",
     "source": "ZCode supplied asset",
     "mimeType": "image/png",
-    "sha256": "12c547c78c4c4c3460712d2ccbdd762a3a7fc3f4b5bf4875265aaa3064811e49",
-    "transformation": "Original 1024x1024 RGBA PNG with integrated background and rounded corners"
+    "sha256": "ebc3fef34b65409befede1ec2c90aaab2b25cd4a09bec2192a4e03044cf2a727",
+    "transformation": "Resized to 1024x1024 RGBA PNG on white; cursor shifted 26 px right for optical alignment"
   },
   {
     "name": "zilliz",
