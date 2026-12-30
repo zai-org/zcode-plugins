@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ami": {
+      "type": "http",
+      "url": "https://api.yellowurl.cn/mcp",
+      "enabled": true,
+      "timeoutMs": 30000
+    }
+  }
+}

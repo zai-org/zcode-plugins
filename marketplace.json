@@ -2168,6 +2168,63 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "yellowurl-ami",
+      "source": "./external_plugins/yellowurl-ami",
+      "displayName": "艾米AI找客户",
+      "displayName_i18n": {
+        "en": "Ami AI Lead Finder",
+        "zh-CN": "艾米AI找客户"
+      },
+      "description": "Ami AI Lead Finder: look up Chinese companies by name or unified social credit code for business registry details and public contact information (phone, email), find companies by region, industry or keyword and export CSV lead lists, and batch-verify company lists. Connect an Ami AI Lead Finder account via OAuth.",
+      "description_i18n": {
+        "en": "Ami AI Lead Finder: look up Chinese companies by name or unified social credit code for business registry details and public contact information (phone, email), find companies by region, industry or keyword and export CSV lead lists, and batch-verify company lists. Connect an Ami AI Lead Finder account via OAuth.",
+        "zh-CN": "艾米AI找客户：按企业名称或统一社会信用代码查询中国企业工商信息与公开联系方式（电话、邮箱）；按地区、行业或关键词批量找企业并导出 CSV 客户名单（可只保留有联系电话的企业）；粘贴或上传企业名单可批量核验。通过 OAuth 授权艾米AI找客户账号后使用。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "黄页网",
+        "url": "https://agent.yellowurl.cn"
+      },
+      "category": "productivity",
+      "keywords": [
+        "企业查询",
+        "工商信息",
+        "联系方式",
+        "找客户",
+        "企业名单",
+        "B2B获客",
+        "company-lookup",
+        "company-registry",
+        "lead-generation",
+        "csv-export"
+      ],
+      "homepage": "https://agent.yellowurl.cn/",
+      "privacyPolicy": "https://agent.yellowurl.cn/terms.php#privacy",
+      "termsOfService": "https://agent.yellowurl.cn/terms.php",
+      "examplePrompts_i18n": {
+        "en": [
+          "Ami, what are the public contact details for Tencent Technology (Shenzhen) Co., Ltd.?",
+          "How much registered capital does Tencent Technology (Shenzhen) Co., Ltd. have?",
+          "Use Ami to search for robotics companies in Shenzhen.",
+          "Ami, export a list of robotics companies in Shenzhen that have phone numbers.",
+          "Here is a company list or XLS — Ami, verify these companies.",
+          "Ami, check my app status and quota."
+        ],
+        "zh-CN": [
+          "艾米，腾讯科技（深圳）有限公司的联系方式？",
+          "腾讯科技（深圳）有限公司 有多少注册资本？",
+          "用 艾米 搜一下 深圳 做机器人的企业",
+          "艾米，导出一份深圳做机器人带电话的企业名单？",
+          "贴企业名单或 XLS，艾米，核验这些公司",
+          "艾米，看一下应用状态和配额？"
+        ]
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/yellowurl-ami/icon.png",
+      "regions": [
+        "cn"
+      ]
     }
   ]
 }

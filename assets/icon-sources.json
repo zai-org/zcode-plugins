@@ -2656,5 +2656,14 @@
     "homepage": "https://kling.ai",
     "mimeType": "image/png",
     "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
+  },
+  {
+    "name": "yellowurl-ami",
+    "icon": "yellowurl-ami/icon.png",
+    "source": "https://agent.yellowurl.cn/",
+    "matchedBy": "brand-owner-provided",
+    "homepage": "https://agent.yellowurl.cn/",
+    "mimeType": "image/png",
+    "sha256": "abe1a7fab5ca85db1748292446653771a4be7b7631749dae78cb1c7226328cb4"
   }
 ]
