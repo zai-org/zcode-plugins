@@ -2168,6 +2168,60 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "mint-free-3d-models",
+      "displayName": "Mint Free 3D Models",
+      "displayName_i18n": {
+        "en": "Mint Free 3D Models",
+        "zh-CN": "Mint 免费 3D 模型库"
+      },
+      "source": "./external_plugins/mint-free-3d-models",
+      "description": "Search more than 700 free CC0 3D models (GLB) that people made or scanned, look at them, and place them at real size in three.js, Babylon.js, Unity, Unreal, Godot or Blender projects. No account or API key needed.",
+      "description_i18n": {
+        "en": "Search more than 700 free CC0 3D models (GLB) that people made or scanned, look at them, and place them at real size in three.js, Babylon.js, Unity, Unreal, Godot or Blender projects. No account or API key needed.",
+        "zh-CN": "搜索 700 多个由真人制作或扫描的免费 CC0 3D 模型（GLB），预览后按真实尺寸放入 three.js、Babylon.js、Unity、Unreal、Godot 或 Blender 项目。无需账号或 API 密钥。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "Mint",
+        "url": "https://mint.gg"
+      },
+      "homepage": "https://mint.gg/free-3d-models",
+      "license": "MIT",
+      "keywords": [
+        "3d",
+        "3d-models",
+        "glb",
+        "gltf",
+        "cc0",
+        "low-poly",
+        "threejs",
+        "game-assets",
+        "mcp",
+        "mint"
+      ],
+      "category": "游戏/3D",
+      "privacyPolicy": "https://docs.mint.gg/privacy",
+      "termsOfService": "https://docs.mint.gg/terms-of-service",
+      "examplePrompts": [
+        "Find low-poly pine trees, a barn and a tractor for my three.js farm scene",
+        "Replace the boxes in my game with real CC0 models in one style",
+        "Find a realistic leather sofa as GLB and place it at its real size"
+      ],
+      "examplePrompts_i18n": {
+        "en": [
+          "Find low-poly pine trees, a barn and a tractor for my three.js farm scene",
+          "Replace the boxes in my game with real CC0 models in one style",
+          "Find a realistic leather sofa as GLB and place it at its real size"
+        ],
+        "zh-CN": [
+          "为我的 three.js 农场场景找低多边形松树、谷仓和拖拉机",
+          "把我游戏里的方块换成风格统一的真实 CC0 模型",
+          "找一个写实的皮沙发 GLB，并按真实尺寸放进场景"
+        ]
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/mint-free-3d-models/icon.png"
     }
   ]
 }

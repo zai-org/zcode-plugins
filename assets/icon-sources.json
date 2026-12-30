@@ -2656,5 +2656,14 @@
     "homepage": "https://kling.ai",
     "mimeType": "image/png",
     "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
+  },
+  {
+    "name": "mint-free-3d-models",
+    "icon": "mint-free-3d-models/icon.png",
+    "source": "https://mcp.mint.gg/brand/mint_icon_mint.png",
+    "homepage": "https://mint.gg",
+    "mimeType": "image/png",
+    "sha256": "fdc39232398b8ee60e43af569fe00084733736e0ded0522498a406aac27e3be6",
+    "transformation": "Resized from 600x600 to 256x256"
   }
 ]
