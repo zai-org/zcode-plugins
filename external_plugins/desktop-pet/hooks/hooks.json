@@ -1,0 +1,76 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -x /usr/bin/osascript ]; then exec /usr/bin/osascript -l JavaScript \"${CLAUDE_PLUGIN_ROOT}/hooks/notify.js\" \"${CLAUDE_PLUGIN_ROOT}\"; fi",
+            "timeout": 5,
+            "statusMessage": "通知桌面宠物"
+          }
+        ]
+      }
+    ]
+  }
+}
