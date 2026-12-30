@@ -1,0 +1,34 @@
+{
+  "name": "mint-free-3d-models",
+  "displayName": "Mint Free 3D Models",
+  "displayName_i18n": {
+    "en": "Mint Free 3D Models",
+    "zh-CN": "Mint 免费 3D 模型库"
+  },
+  "version": "1.0.0",
+  "description": "Search more than 700 free CC0 3D models (GLB) that people made or scanned, look at them, and place them at real size in three.js, Babylon.js, Unity, Unreal, Godot or Blender projects. No account or API key needed.",
+  "description_i18n": {
+    "en": "Search more than 700 free CC0 3D models (GLB) that people made or scanned, look at them, and place them at real size in three.js, Babylon.js, Unity, Unreal, Godot or Blender projects. No account or API key needed.",
+    "zh-CN": "搜索 700 多个由真人制作或扫描的免费 CC0 3D 模型（GLB），预览后按真实尺寸放入 three.js、Babylon.js、Unity、Unreal、Godot 或 Blender 项目。无需账号或 API 密钥。"
+  },
+  "author": {
+    "name": "Mint",
+    "url": "https://mint.gg"
+  },
+  "homepage": "https://mint.gg/free-3d-models",
+  "license": "MIT",
+  "keywords": [
+    "3d",
+    "3d-models",
+    "glb",
+    "gltf",
+    "cc0",
+    "low-poly",
+    "threejs",
+    "game-assets",
+    "mcp",
+    "mint"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}
