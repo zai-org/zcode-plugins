@@ -1,0 +1,25 @@
+{
+  "name": "birthday-website-maker",
+  "description": "Create interactive birthday surprise websites with Polaroid photo walls, sealed envelope letters, virtual birthday cake candle rituals, and 9 free background songs via a zero-auth remote MCP server. Returns shareable /g/{id} pages, private edit links, and an interactive MCP Apps preview card.",
+  "description_i18n": {
+    "en": "Create interactive birthday surprise websites with Polaroid photo walls, sealed envelope letters, virtual birthday cake candle rituals, and 9 free background songs via a zero-auth remote MCP server. Returns shareable /g/{id} pages, private edit links, and an interactive MCP Apps preview card.",
+    "zh-CN": "Birthday Website Maker 免费远程 MCP 插件：无需登录，在对话中一键创建带宝丽来照片墙、信封长信、吹蜡烛虚拟蛋糕与 9 首免费背景音乐的互动生日惊喜网页，返回公开分享链接、私密编辑链接与 MCP Apps 交互预览卡片。"
+  },
+  "version": "1.0.0",
+  "author": {
+    "name": "Birthday Website Maker",
+    "url": "https://birthdaywebsite.app"
+  },
+  "homepage": "https://birthdaywebsite.app",
+  "license": "MIT",
+  "keywords": [
+    "birthday",
+    "greeting-card",
+    "virtual-cake",
+    "keepsake",
+    "music",
+    "interactive",
+    "mcp"
+  ],
+  "mcpServers": "./.mcp.json"
+}

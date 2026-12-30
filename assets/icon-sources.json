@@ -2656,5 +2656,13 @@
     "homepage": "https://kling.ai",
     "mimeType": "image/png",
     "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
+  },
+  {
+    "name": "birthday-website-maker",
+    "icon": "birthday-website-maker/icon.png",
+    "source": "https://raw.githubusercontent.com/1sadjlk/birthday-website-maker-mcp/main/assets/icon.png",
+    "homepage": "https://birthdaywebsite.app",
+    "mimeType": "image/png",
+    "sha256": "b53db399b3e057b4afa33c7a06f921d08328ede97312860a4f2897c9d8a29816"
   }
 ]

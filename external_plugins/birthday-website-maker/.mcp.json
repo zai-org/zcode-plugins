@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "birthday-website-maker": {
+      "type": "http",
+      "url": "https://birthdaywebsite.app/mcp"
+    }
+  }
+}
