@@ -2168,6 +2168,29 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "fenxiang-saving-assistant",
+      "source": "./external_plugins/fenxiang-saving-assistant",
+      "version": "1.1.9",
+      "description": "Fenxiang shopping saving assistant: multi-platform price comparison across Taobao/Tmall, JD and Vipshop, historical prices, coupons, best-buy advice, budget-based recommendations, and A2A agent access (read-only).",
+      "description_i18n": {
+        "en": "Multi-platform price comparison, historical lows, coupons and buying advice for Taobao/Tmall, JD and Vipshop. Read-only.",
+        "zh-CN": "淘宝、天猫、京东、唯品会购物比价、历史最低价、优惠券与省钱买法查询，按预算挑好物并支持多款对比；只读查询，不下单。"
+      },
+      "author": {
+        "name": "粉象生活",
+        "url": "https://ai.fenxianglife.com"
+      },
+      "category": "productivity",
+      "keywords": [
+        "shopping",
+        "price-comparison",
+        "history-price",
+        "mcp",
+        "a2a",
+        "fenxiang"
+      ]
     }
   ]
 }
