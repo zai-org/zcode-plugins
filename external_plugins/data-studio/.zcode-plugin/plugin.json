@@ -1,0 +1,28 @@
+{
+  "name": "data-studio",
+  "version": "0.1.15",
+  "description": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
+  "description_i18n": {
+    "en": "Explore schemas and run SQL or NoSQL queries using saved SqlKit or DocKit connections. Requires a running desktop app with GEEKFUN Data Studio Ultimate or its 7-day trial.",
+    "zh-CN": "使用 SqlKit 或 DocKit 已保存的连接查看表结构、执行 SQL 或 NoSQL 查询。需运行桌面应用，并开通 GEEKFUN Data Studio 旗舰版或 7 天试用。"
+  },
+  "author": {
+    "name": "GeekFun",
+    "url": "https://github.com/geek-fun"
+  },
+  "homepage": "https://www.geekfun.club/products/data-studio-agent/",
+  "repository": "https://github.com/geek-fun/data-studio-agent",
+  "license": "Apache-2.0",
+  "keywords": [
+    "database",
+    "sql",
+    "nosql",
+    "sqlkit",
+    "dockit",
+    "elasticsearch",
+    "opensearch",
+    "mongodb",
+    "dynamodb",
+    "mcp"
+  ]
+}
