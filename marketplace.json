@@ -2170,6 +2170,36 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "z-devtools",
+      "componentTypes": [
+        "extension"
+      ],
+      "displayName": "Z DevTools",
+      "displayName_i18n": {
+        "en": "Z DevTools",
+        "zh-CN": "Z DevTools"
+      },
+      "version": "0.3.2",
+      "source": "./plugins/z-devtools",
+      "description": "Debug a session from the inside: configurable composer footer metric slots, interactive trace waterfall with subagent trees, HTTP request status and request IDs, v5 protocol state/collections/live diff inspector, context breakdown, cache hit per step with likely causes of drops, tools, hooks, subagents, errors, and diagnostic bundle export.",
+      "description_i18n": {
+        "en": "Debug a session from the inside: configurable composer footer metric slots, interactive trace waterfall with subagent trees, HTTP request status and request IDs, v5 protocol state/collections/live diff inspector, context breakdown, cache hit per step with likely causes of drops, tools, hooks, subagents, errors, and diagnostic bundle export.",
+        "zh-CN": "从内部 debug 一个会话：可配置的输入框底部多指标插槽、可交互树形 Trace 瀑布图（含子代理嵌套、失败重试与回放）、模型 HTTP 状态与 Request ID 检查、v5 协议状态/集合与实时变更 Diff 检查器、上下文分布与变化、每步缓存命中与骤降诊断、工具、Hook、子代理、错误及诊断包导出。"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "devtools",
+        "debug",
+        "context",
+        "cache",
+        "extension"
+      ],
+      "author": {
+        "name": "Z.ai",
+        "url": "https://z.ai"
+      }
     }
   ]
 }

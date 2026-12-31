@@ -11,6 +11,12 @@ Checks:
   .zcode-plugin/plugin.json (preferred) -> .claude-plugin/plugin.json (compat)
 - every directory under both plugin roots is listed or explicitly unlisted, except
   TEMPLATE_DIRS (template sources kept for copying, not published)
+- a manifest `extension` key is an object whose `engines.zcode` is `^x.y.z` or
+  `x.y.z`, whose `main` (API 1.x) or `entry` and `pages[].entryDir` (API 2.0)
+  stay inside the plugin, and whose `grants` (1.x) or `permissions` (2.0) is a list;
+  when ui-plugins/<name>/package.json pins @zcode-dev/plugin-api, the pin is an
+  exact version (or a file: tarball directly in vendor/, read from its
+  package/package.json) and the `engines.zcode` lower bound is not below it
 
 Stdlib only. Exit code 0 = pass, 1 = fail.
 """
@@ -18,8 +24,10 @@ Stdlib only. Exit code 0 = pass, 1 = fail.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -175,6 +183,141 @@ def ui_surface_errors(manifest: dict, plugin_dir: Path) -> list[str]:
     return problems
 
 
+# 清单 `extension` 键声明 ZCode 扩展进程加载的代码。engines.zcode 与宿主的写法相同：
+# 只支持 `^x.y.z` 与精确版本 `x.y.z`，不支持其他 semver 范围。
+ENGINE_RANGE = re.compile(r"^(\^)?(\d+)\.(\d+)\.(\d+)$")
+EXACT_VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+# 类型包的版本就是 ZCode 的插件 API 版本。
+PLUGIN_API_PACKAGE = "@zcode-dev/plugin-api"
+
+
+def extension_main_inside(main, plugin_dir: Path) -> bool:
+    # 与宿主的规则相同：不能是绝对路径或盘符路径，任何一段都不能是 `..`。
+    if not isinstance(main, str) or not main or re.match(r"^([A-Za-z]:|[\\/])", main):
+        return False
+    if ".." in re.split(r"[\\/]+", main):
+        return False
+    return (plugin_dir / main).resolve().is_relative_to(plugin_dir.resolve())
+
+
+# 类型包发布到 npm 之前，源码包临时依赖仓库 vendor/ 里的 tarball（见 vendor/README.md）。
+VENDOR_DIR = "vendor"
+# tarball 里 package/package.json 的大小上限：只读元数据，不解压整个包。
+MAX_PACKAGE_JSON_BYTES = 1024 * 1024
+
+
+class VendoredPackageError(ValueError):
+    """vendor/ 里的 tarball 不能当作类型包使用。"""
+
+
+def vendored_package_version(declared: str, package_dir: Path, root: Path) -> str | None:
+    """`file:` 依赖指向 vendor/ 的直接子文件 *.tgz 时，返回 tarball 里类型包的版本。
+
+    路径不合规时返回 None（调用方按格式错误报告）；路径合规但 tarball 不能用时抛
+    VendoredPackageError。只按字面路径判断，不跟随链接：vendor/ 与 tarball 都不能是链接，
+    否则检查的就不是仓库里的那份文件。版本从包里的 package/package.json 读，不信文件名。
+    """
+    relative = declared[len("file:"):] if declared.startswith("file:") else ""
+    if not relative or "\\" in relative or os.path.isabs(relative):
+        return None
+    vendor = Path(os.path.normpath(root / VENDOR_DIR))
+    tarball = Path(os.path.normpath(package_dir / relative))
+    if tarball.parent != vendor or tarball.suffix != ".tgz":
+        return None
+    if vendor.is_symlink() or tarball.is_symlink() or not tarball.is_file():
+        raise VendoredPackageError("tarball is not a regular file in vendor/")
+    try:
+        with tarfile.open(tarball, "r:gz") as archive:
+            member = archive.getmember("package/package.json")
+            if not member.isfile() or member.size > MAX_PACKAGE_JSON_BYTES:
+                raise KeyError(member.name)
+            package = json.loads(archive.extractfile(member).read().decode("utf-8"))
+    except (OSError, EOFError, KeyError, tarfile.TarError, UnicodeDecodeError, ValueError, AttributeError):
+        raise VendoredPackageError("not a readable npm package tarball") from None
+    if not isinstance(package, dict) or package.get("name") != PLUGIN_API_PACKAGE:
+        raise VendoredPackageError(f"package/package.json name must be {PLUGIN_API_PACKAGE}")
+    version = package.get("version")
+    if not isinstance(version, str) or not EXACT_VERSION.fullmatch(version):
+        raise VendoredPackageError("package/package.json version must be an exact version x.y.z")
+    return version
+
+
+def plugin_api_floor_errors(floor: tuple[int, int, int] | None, zcode, root: Path, name: str) -> list[str]:
+    """engines.zcode 的下限不能低于构建时用的类型包版本。
+
+    插件可能用到这个版本才有的能力；下限写低了，插件 API 较低的 ZCode 会判它兼容，
+    调用时才报「方法不存在」。只比较版本号，不分析插件用了哪些能力。类型包必须写
+    精确版本，或指向 vendor/ 里的临时 tarball，构建用的版本才是确定的；没有声明
+    类型包的源码包不比较。
+    """
+    label = f"ui-plugins/{name}/package.json"
+    source_package = root / label
+    if not source_package.is_file():
+        return []
+    try:
+        package = json.loads(source_package.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [f"{label} must be valid JSON"]
+    problems = []
+    for field in ("dependencies", "devDependencies"):
+        dependencies = package.get(field)
+        if not isinstance(dependencies, dict) or PLUGIN_API_PACKAGE not in dependencies:
+            continue
+        declared = dependencies[PLUGIN_API_PACKAGE]
+        version = declared if isinstance(declared, str) and EXACT_VERSION.fullmatch(declared) else None
+        if version is None and isinstance(declared, str):
+            try:
+                version = vendored_package_version(declared, source_package.parent, root)
+            except VendoredPackageError as exc:
+                problems.append(f"{label}: {PLUGIN_API_PACKAGE} {declared}: {exc}")
+                continue
+        if version is None:
+            problems.append(
+                f"{label}: {PLUGIN_API_PACKAGE} must be an exact version x.y.z or a file: tarball "
+                f"directly in {VENDOR_DIR}/, not {declared!r}"
+            )
+        elif floor is not None and floor < tuple(int(part) for part in version.split(".")):
+            problems.append(f"extension.engines.zcode {zcode} is below {PLUGIN_API_PACKAGE} {version} used to build it")
+    return problems
+
+
+def extension_errors(manifest: dict, plugin_dir: Path, root: Path) -> list[str]:
+    """清单 `extension` 键的静态检查。
+
+    只看清单与源码包：CI 第一次运行 validate.py 时编译产物还不存在（dist/ 不进 Git），
+    所以 `main` 指向的文件是否存在由 build_dist.py 在打包时检查。档位名不在这里枚举，
+    宿主按自己的插件 API 版本判断。
+    """
+    extension = manifest.get("extension")
+    if extension is None:
+        return []
+    if not isinstance(extension, dict):
+        return ["extension must be an object"]
+    problems = []
+    engines = extension.get("engines")
+    zcode = engines.get("zcode") if isinstance(engines, dict) else None
+    engine = ENGINE_RANGE.fullmatch(zcode) if isinstance(zcode, str) else None
+    if not engine:
+        problems.append("extension.engines.zcode must be ^x.y.z or x.y.z")
+    # API 1.x 的入口是 main、权限是 grants；2.0（rust 宿主的场景扩展）是 entry、permissions，页面从 pages[].entryDir 读。
+    # 两种写法同一套规则：路径留在插件里，权限是名字的列表。名字本身由宿主按自己的 API 版本判断。
+    for key in ("main", "entry"):
+        if key in extension and not extension_main_inside(extension[key], plugin_dir):
+            problems.append(f"extension.{key} must be a relative path inside the plugin")
+    for key in ("grants", "permissions"):
+        names = extension.get(key, [])
+        if not isinstance(names, list) or not all(isinstance(name, str) and name.strip() for name in names):
+            problems.append(f"extension.{key} must be an array of permission names")
+    pages = extension.get("pages", [])
+    for index, page in enumerate(pages if isinstance(pages, list) else []):
+        entry_dir = page.get("entryDir") if isinstance(page, dict) else None
+        if not extension_main_inside(entry_dir, plugin_dir):
+            problems.append(f"extension.pages[{index}].entryDir must be a relative path inside the plugin")
+    floor = tuple(int(part) for part in engine.groups()[1:]) if engine else None
+    problems += plugin_api_floor_errors(floor, zcode, root, plugin_dir.name)
+    return problems
+
+
 def main() -> int:
     marketplace = load_json(ROOT / "marketplace.json")
     if marketplace is None:
@@ -261,6 +404,8 @@ def main() -> int:
         if manifest.get("description_i18n") != entry.get("description_i18n"):
             err(f"{label}: plugin.json description_i18n does not match marketplace entry")
         for problem in ui_surface_errors(manifest, plugin_dir):
+            err(f"{label}: {problem}")
+        for problem in extension_errors(manifest, plugin_dir, ROOT):
             err(f"{label}: {problem}")
 
     # Retain withdrawn source trees without making them installable catalog entries.
