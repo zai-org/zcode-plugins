@@ -1,0 +1,25 @@
+{
+  "name": "editforai",
+  "description": "Turns EditForAI (SnapSpec) spec.json exports into implementation-ready screenshot change prompts inside ZCode.",
+  "description_i18n": {
+    "en": "Turns EditForAI (SnapSpec) spec.json exports into implementation-ready screenshot change prompts inside ZCode.",
+    "zh-CN": "读取 EditForAI（SnapSpec）导出的 spec.json，在 ZCode 中还原为可直接执行的截图修改提示词。"
+  },
+  "version": "0.2.3",
+  "author": {
+    "name": "EditForAI",
+    "url": "https://github.com/chhaimvchh-del/EditForAI"
+  },
+  "homepage": "https://github.com/chhaimvchh-del/EditForAI",
+  "repository": "https://github.com/chhaimvchh-del/EditForAI",
+  "license": "MIT",
+  "keywords": [
+    "editforai",
+    "snapspec",
+    "screenshot",
+    "annotation",
+    "prompt",
+    "mcp",
+    "spec"
+  ]
+}

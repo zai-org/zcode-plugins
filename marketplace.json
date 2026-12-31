@@ -2200,6 +2200,40 @@
         "name": "Z.ai",
         "url": "https://z.ai"
       }
+    },
+    {
+      "name": "editforai",
+      "source": "./external_plugins/editforai",
+      "description": "Turns EditForAI (SnapSpec) spec.json exports into implementation-ready screenshot change prompts inside ZCode.",
+      "description_i18n": {
+        "en": "Turns EditForAI (SnapSpec) spec.json exports into implementation-ready screenshot change prompts inside ZCode.",
+        "zh-CN": "读取 EditForAI（SnapSpec）导出的 spec.json，在 ZCode 中还原为可直接执行的截图修改提示词。"
+      },
+      "version": "0.2.3",
+      "author": {
+        "name": "EditForAI",
+        "url": "https://github.com/chhaimvchh-del/EditForAI"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "editforai",
+        "snapspec",
+        "screenshot",
+        "annotation",
+        "prompt",
+        "mcp",
+        "spec"
+      ],
+      "examplePrompts": [
+        "Use the EditForAI skill to turn exports/checkout/spec.json into a screenshot change prompt.",
+        "Convert the EditForAI spec.json export at exports/settings/spec.json into a change request I can implement."
+      ],
+      "examplePrompts_i18n": {
+        "zh-CN": [
+          "用 EditForAI 技能把 exports/checkout/spec.json 转成截图修改提示词。",
+          "把 exports/settings/spec.json 里的 EditForAI 标注规格转成一份可以直接执行的修改需求。"
+        ]
+      }
     }
   ]
 }
