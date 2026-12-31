@@ -2,14 +2,41 @@
 
 [English](README.md)
 
-Z.ai 提供的轻量引导插件，使用官方 Blender 可执行文件。不捆绑或修改 Blender，不新增自定义 CLI，不依赖 MCP 或桥接脚本。
+Z.ai 提供的官方 Blender CLI 引导与轻量 3D 成品展示插件。不捆绑或修改 Blender，不常驻 Blender 后台进程；建模沿用官方 `blender` 可执行文件与 `bpy` 脚本，成品通过无状态 MCP 2.0 App 在 ZCode 侧栏交互展示。
 
-向 Agent 说“帮我安装 Blender”或“用 Blender CLI 创建一只小乌龟”即可。`setup` Skill 负责定位、安装和验证；`cli` Skill 负责建模与看图迭代。
+## 快速开始
 
-建模时打开前台窗口。每轮保存同一项目，Agent 实际读取预览后决定是否调整；需要调整时，借助宿主界面工具，在本任务窗口走 Blender 正常保存与关闭流程，再加载同一项目修改；无法确认时，请用户保存并关闭窗口，等待确认再继续。最终窗口保留。展示的是每轮效果，长脚本内部不保证逐步刷新。CLI 无法检测窗口实时未保存状态，之前的保存或完成标记不能作为依据。禁止用进程信号强制关闭；等待关闭时不得从另一进程覆盖项目。明确要求的批处理可在后台运行。
+向 Agent 说：
 
-Blender 应用自带 CLI，无需单独安装另一套 CLI。安装需要用户明确要求或同意（包括事先同意缺少时安装），普通建模请求不等于安装授权；已有明确授权不重复询问，仍遵守宿主权限。完整流程需要可见桌面和 Agent 图片读取工具。平台安装路径不同；本插件尚未验证 Windows 和 Linux 的运行效果。
+- “帮我安装 Blender”——由 `setup` Skill 探测本机安装，并在你明确授权后安装与验证。
+- “用 Blender 建一只低多边形小乌龟并展示成品”——由 `cli` Skill 编写 `bpy` 脚本完成建模、看图验收并导出成品，最后调用 `show_model` 在 ZCode 侧栏直接展示可交互的 3D 模型。
+- “在侧栏展示 `models/chair.glb`（或 `scene.blend`）”——直接打开 3D 预览面板。也可以从 ZCode 侧栏手动打开 **Blender 3D** 面板并选择工作区内的模型。
 
-官方资料：[下载](https://www.blender.org/download/)、[命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)、[Python API](https://docs.blender.org/api/current/)。
+## 3D 成品展示面板
 
-0.4.0 替换此前的 MCP 集成，旧 MCP 工具及 host/port 配置不再生效；更新后请新建会话。无需账号或 API Key。安装过程可能下载 Blender；建模会执行本地 Python 并写入项目与预览文件。本引导沿用包的 GPL-3.0-or-later 许可，Blender 软件独立发行并遵循其上游许可。
+- **支持格式**：`.glb`（推荐，直读免启动 Blender）、`.gltf`（自动内联同工作区本地贴图与 `.bin`）以及 `.blend`（按需启动一次短命 `blender --background` 导出只读预览，绝不修改原 `.blend`）。
+- **交互功能**：鼠标旋转 / 平移 / 缩放、自动居中构图、等轴/正/侧/顶预设视角、线框切换、网格地面开关、自动转盘展示（默认关闭）、三角面与尺寸统计，并自动跟随 ZCode 深浅主题与中英文。
+- **低资源无状态设计**：
+  - 基于 MCP 2.0（`@modelcontextprotocol/server@2.0.0` + `@modelcontextprotocol/ext-apps@2.0.0`）无状态服务端工厂与 `"isolation": "workspace"` 工作区共享进程，不按会话堆叠进程，不常驻 Blender，不常驻文件监听器，也不在内存中囤积大文件字节（4 MiB 磁盘流式分片）。
+  - Three.js 视口采用按需渲染，静止时几乎零 GPU 占用；关闭面板即释放 WebGL 资源。
+
+## 工具与配置
+
+| 工具 | 可见性 | 用途 |
+| --- | --- | --- |
+| `show_model` | 模型与面板 | 在侧栏展示工作区内的 `.glb` / `.gltf` / `.blend` 模型 |
+| `list_models` | 仅面板 | 列出工作区可展示的 3D 文件供下拉切换（不占用模型上下文） |
+
+- 插件配置 `blenderPath`（可选）：指定官方 `blender` 可执行文件路径；留空时自动从 `PATH` 和常见系统目录探测。预览已导出的 `.glb` 文件时无需安装 Blender。
+
+## CLI 建模说明与权限
+
+- 建模需要可见桌面窗口时，每轮保存同一 `.blend` 项目并在修改前按正常保存/关闭流程处理旧窗口（详见 [skills/cli/SKILL.md](skills/cli/SKILL.md)）；明确要求后台建模或批处理时可使用 `--background`。
+- 安装官方 Blender 需用户明确要求或授权；无需账号或 API Key。预览缓存写入插件私有数据目录并自动淘汰，不污染用户工作区。平台安装路径不同，本插件尚未在 Windows 和 Linux 平台验证运行效果。
+- 官方资料：[下载](https://www.blender.org/download/)、[命令行](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html)、[Python API](https://docs.blender.org/api/current/)。
+
+## 版本说明
+
+- `0.5.1`：修复缓存 LRU 淘汰顺序与 `.gltf` 外部资源变更缓存失效问题，新增 `.gltf` 资源体积预检与原子写入，补齐 WebGL 初始化失败提示、`.claude-plugin/plugin.json` MCP 清单同步及临时缓存目录安全加固。
+- `0.5.0`：新增基于 MCP 2.0 无状态架构的 Three.js 3D 成品展示侧栏（`show_model`），保留 `0.4.x` 的官方 Blender CLI `setup` / `cli` 技能。
+- 本插件沿用包的 GPL-3.0-or-later 许可；Blender 软件独立发行并遵循其上游许可；打包的第三方前端/服务端依赖许可随 `dist/THIRD_PARTY_NOTICES.txt` 分发。

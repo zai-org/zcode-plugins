@@ -1,10 +1,10 @@
 {
   "name": "blender",
-  "version": "0.4.1",
-  "description": "Use the official Blender CLI to install or locate Blender, model in visible desktop iterations, and inspect images before refining the same project.",
+  "version": "0.5.1",
+  "description": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
   "description_i18n": {
-    "en": "Use the official Blender CLI to install or locate Blender, model in visible desktop iterations, and inspect images before refining the same project.",
-    "zh-CN": "引导安装和使用官方 Blender CLI，逐轮打开界面建模，实际看图后调整同一项目。"
+    "en": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
+    "zh-CN": "引导安装和使用官方 Blender CLI 建模，并在 ZCode 侧栏通过轻量化 3D 预览面板交互展示 .glb / .gltf / .blend 成品模型。"
   },
   "author": {
     "name": "Z.ai",
@@ -17,11 +17,51 @@
     "blender",
     "blender-cli",
     "3d",
+    "viewer",
     "render",
     "bpy",
+    "glb",
     "gltf",
     "batch",
     "automation"
   ],
-  "skills": "skills"
+  "skills": "skills",
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${ZCODE_PLUGIN_ROOT}/dist/server.mjs"],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "timeoutMs": 180000,
+      "env": {
+        "ZCODE_WORKSPACE_ROOT": "${ZCODE_PROJECT_DIR}",
+        "ZCODE_PLUGIN_DATA": "${ZCODE_PLUGIN_DATA}",
+        "ZCODE_BLENDER_PATH": "${user_config.blenderPath}"
+      },
+      "isolation": "workspace"
+    }
+  },
+  "userConfig": {
+    "blenderPath": {
+      "type": "file",
+      "default": "",
+      "title": "Blender 可执行文件",
+      "description": "可选。留空时自动从 PATH 与常见安装位置探测官方 Blender；预览已导出的 .glb 文件时无需安装 Blender。"
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "blender",
+        "title": {
+          "zh-CN": "Blender 3D",
+          "en-US": "Blender 3D"
+        },
+        "icon": "box",
+        "server": "blender",
+        "resourceUri": "ui://blender/panel.html",
+        "availability": "session"
+      }
+    ]
+  }
 }

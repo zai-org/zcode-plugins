@@ -1359,12 +1359,12 @@
         "zh-CN": "Blender"
       },
       "source": "./plugins/blender",
-      "description": "Use the official Blender CLI to install or locate Blender, model in visible desktop iterations, and inspect images before refining the same project.",
+      "description": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
       "description_i18n": {
-        "en": "Use the official Blender CLI to install or locate Blender, model in visible desktop iterations, and inspect images before refining the same project.",
-        "zh-CN": "引导安装和使用官方 Blender CLI，逐轮打开界面建模，实际看图后调整同一项目。"
+        "en": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
+        "zh-CN": "引导安装和使用官方 Blender CLI 建模，并在 ZCode 侧栏通过轻量化 3D 预览面板交互展示 .glb / .gltf / .blend 成品模型。"
       },
-      "version": "0.4.1",
+      "version": "0.5.1",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
@@ -1379,13 +1379,13 @@
           "帮我安装官方 Blender CLI，并告诉我怎么用它建模。",
           "用 Blender 建一个简约风格的咖啡杯 3D 模型。",
           "把刚才建的模型调整一下比例和颜色，改之前先给我看效果。",
-          "建好后保存 Blender 项目，并给我看一张模型预览图。"
+          "建好后在侧栏里给我看一下这个 3D 模型。"
         ],
         "en": [
           "Help me install the official Blender CLI and explain how to use it for modeling.",
           "Use Blender to create a minimalist 3D model of a coffee mug.",
           "Adjust the proportions and colors of the model we just made. Show me a preview before applying the changes.",
-          "Save the finished Blender project and show me a preview image of the model."
+          "Show me the finished 3D model in the sidebar."
         ]
       },
       "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/blender/icon.png",
@@ -1394,8 +1394,10 @@
         "blender",
         "blender-cli",
         "3d",
+        "viewer",
         "render",
         "bpy",
+        "glb",
         "gltf",
         "batch",
         "automation"
