@@ -2209,6 +2209,7 @@
         "en": "Etch",
         "zh-CN": "Etch"
       },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/etch/icon.png",
       "version": "0.1.6",
       "description": "Etchion, Etch your AI memory. Etch is a local-first AI memory component by Etchion.",
       "description_i18n": {
