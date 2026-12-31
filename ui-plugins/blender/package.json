@@ -1,0 +1,35 @@
+{
+  "name": "@zcode/plugin-blender",
+  "version": "0.5.2",
+  "private": true,
+  "description": "Stateless MCP 2.0 finished-model 3D viewer for the official ZCode Blender plugin.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "imports": {
+    "#blender/*": "./src/*",
+    "#ui/*": "./ui/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/core": "2.0.0",
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
+    "three": "0.186.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "@types/three": "0.185.4",
+    "esbuild": "0.25.12",
+    "typescript": "6.0.2",
+    "vitest": "4.1.4"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

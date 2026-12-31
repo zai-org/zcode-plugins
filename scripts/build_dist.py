@@ -34,7 +34,8 @@ import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from validate import PLUGIN_ROOTS, plugin_manifest_path, resolve_plugin_dir, ui_surface_errors
+from icon_index import INDEX_PATH, write_index
+from validate import PLUGIN_ROOTS, extension_errors, plugin_manifest_path, resolve_plugin_dir, ui_surface_errors
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -133,6 +134,24 @@ def validate_local_mcp_paths(plugin_dir: Path, manifest: dict) -> None:
                 raise UnsafeTree(f"{plugin_dir.name}: missing MCP path {relative}; run pnpm build first")
 
 
+def validate_extension(plugin_dir: Path) -> None:
+    """扩展清单合法，且 `extension.main`（1.x）或 `extension.entry`（2.0）指向的文件已经在安装目录里。
+
+    validate.py 第一次运行时编译产物还不存在，所以文件是否存在在这里查：全量与增量发布
+    都经过 build_zip，不能发布一个宿主加载不了入口的扩展。
+    """
+    manifest = json.loads(plugin_manifest_path(plugin_dir).read_text(encoding="utf-8"))
+    problems = extension_errors(manifest, plugin_dir, ROOT)
+    if problems:
+        raise UnsafeTree(f"{plugin_dir.name}: {'; '.join(problems)}")
+    extension = manifest.get("extension") or {}
+    # 1.x 的 main 是编译产物；2.0 的 entry 是插件里原样的文件（也可以是编译产物）
+    for key in ("main", "entry"):
+        path = extension.get(key)
+        if path is not None and not (plugin_dir / path).is_file():
+            raise UnsafeTree(f"{plugin_dir.name}: missing extension {key} {path}; run pnpm build first")
+
+
 def build_zip(plugin_dir: Path, out_path: Path) -> None:
     # Both full and incremental publication call this boundary. An unbuilt MCP
     # App must never be published as a metadata-only installation.
@@ -147,6 +166,7 @@ def build_zip(plugin_dir: Path, out_path: Path) -> None:
         if built != {"name": manifest["name"], "version": manifest["version"]} or source["version"] != manifest["version"]:
             raise UnsafeTree(f"{plugin_dir.name}: build version mismatch; run pnpm build first")
         validate_local_mcp_paths(plugin_dir, manifest)
+    validate_extension(plugin_dir)
     if not source_package.is_file() and (plugin_dir / "dist").exists():
         raise UnsafeTree(f"{plugin_dir.name}: unexpected dist without a build source; inspect and remove stale generated output before packaging")
     files = regular_files(plugin_dir)
@@ -186,13 +206,15 @@ def build_index_entry(entry: dict, artifact_path: Path, base_url: str) -> dict:
     size = artifact_path.stat().st_size
 
     plugin_index = dict(entry)
+    # 扩展摘要只从包内清单生成；目录条目自己写的同名字段不发布。
+    plugin_index.pop("extensionSummary", None)
     plugin_dir = resolve_plugin_dir(entry, ROOT)
     manifest = json.loads(plugin_manifest_path(plugin_dir).read_text(encoding="utf-8"))
-    problems = ui_surface_errors(manifest, plugin_dir)
+    problems = ui_surface_errors(manifest, plugin_dir) + extension_errors(manifest, plugin_dir, ROOT)
     if problems:
         raise UnsafeTree(f"{name}: {'; '.join(problems)}")
     plugin_index["publisherType"] = PLUGIN_ROOTS[plugin_dir.parent.name]
-    # 能力来自包内清单与组件目录，不接受目录条目自己宣称具备 UI。
+    # 能力来自包内清单与组件目录，不接受目录条目自己宣称具备 UI 或扩展。
     component_types = [kind for directory, kind in (
         ("agents", "agent"), ("commands", "command"), ("skills", "skill"), ("hooks", "hook")
     ) if directory in manifest or (plugin_dir / directory).is_dir()]
@@ -200,6 +222,16 @@ def build_index_entry(entry: dict, artifact_path: Path, base_url: str) -> dict:
         component_types.append("mcp")
     if (manifest.get("ui") or {}).get("surfaces"):
         component_types.append("ui")
+    extension = manifest.get("extension")
+    if extension is not None:
+        component_types.append("extension")
+        # 商店在安装前用它判断兼容并显示申请的权限；档位照清单原样抄，不写时为空数组。
+        # 字段名不用 `extension`：客户端用目录条目合成清单时，不完整的对象会盖过包内清单。
+        plugin_index["extensionSummary"] = {
+            "engines": {"zcode": extension["engines"]["zcode"]},
+            # 申请的权限：1.x 写在 grants，2.0 写在 permissions；摘要的键名不变（客户端按它显示）
+            "grants": list(extension.get("grants", extension.get("permissions", []))),
+        }
     plugin_index["componentTypes"] = component_types
     plugin_index["source"] = {
         "source": "url",
@@ -221,7 +253,7 @@ def build_index_entry(entry: dict, artifact_path: Path, base_url: str) -> dict:
     return plugin_index
 
 
-def list_assets() -> list[tuple[Path, str]]:
+def list_assets(workdir: Path) -> list[tuple[Path, str]]:
     """(local_path, rel) for every publishable file under assets/, where rel
     is the path relative to the distribution root (\"assets/<...>\").
 
@@ -230,13 +262,24 @@ def list_assets() -> list[tuple[Path, str]]:
     if not ASSETS_DIR.is_dir():
         return []
     out: list[tuple[Path, str]] = []
+    configs = []
     for f in regular_files(ASSETS_DIR):
         rel = f.relative_to(ASSETS_DIR).as_posix()
         if any(part.startswith(".") for part in f.relative_to(ASSETS_DIR).parts):
             continue
         if rel in ("README.md", "README_CN.md"):
             continue
+        if f.name == "icon.json":
+            if f.parent.parent != ASSETS_DIR:
+                raise UnsafeTree(f"invalid icon config location: {rel}")
+            configs.append(f)
+            continue
+        if f"assets/{rel}" == INDEX_PATH:
+            raise UnsafeTree(f"{INDEX_PATH} is generated")
         out.append((f, f"assets/{rel}"))
+    index = workdir / INDEX_PATH
+    write_index(configs, index)
+    out.append((index, INDEX_PATH))
     return out
 
 
@@ -277,11 +320,12 @@ def main() -> int:
     (DIST / "marketplace.json").write_text(published_text, encoding="utf-8")
     (DIST / ".nojekyll").write_text("")
 
-    assets = list_assets()
+    assets = list_assets(DIST)
     for local, rel in assets:
         dest = DIST / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(local, dest)
+        if local != dest:
+            shutil.copyfile(local, dest)
 
     print(f"Built dist/ with {len(index_plugins)} plugin artifact(s) "
           f"and {len(assets)} asset file(s)")

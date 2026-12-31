@@ -1,5 +1,5 @@
 export const PLUGIN_NAME = "typst-workbench";
-export const PLUGIN_VERSION = "0.2.0";
+export const PLUGIN_VERSION = "0.3.0";
 /** manifest `mcpServers` 键与 `ui.surfaces[].id`。 */
 export const SERVER_NAME = "typst";
 export const SURFACE_ID = "typst";
@@ -7,15 +7,18 @@ export const PANEL_URI = "ui://typst-workbench/panel.html";
 /** 会话状态：工具链、主文件、编译状态、诊断、当前快照、面板视图与 Agent 高亮。页面订阅它。 */
 export const STATE_URI = "ui://typst-workbench/state.json";
 
+export type SetupOp = "check" | "handoff" | "cancel-handoff" | "install" | "cancel-install";
+
 export const URIS = {
   /** 快照按 seq 不可变；页面按 seq 分块读取，不会混读两次编译的字节。 */
   pdfPart: (seq: number, part: number) => `ui://typst-workbench/pdf/${seq}/${part}`,
   pdfjsData: (kind: string, file: string) => `ui://typst-workbench/pdfjs/${kind}/${file}`,
   /**
-   * 设置页：check 立即重新查找 Typst，handoff 记下“已交给 Agent”。两者都返回 SessionState。
+   * 设置页操作：check 立即重新查找 Typst；handoff / cancel-handoff 标记或取消等待 Agent；
+   * install / cancel-install 启动或取消不依赖模型的本机一键自装。全部返回 SessionState。
    * 用资源而不是工具：宿主对页面发起的工具调用要求审批，读取资源不需要。nonce 让每次读取都到达 server。
    */
-  setup: (op: "check" | "handoff", nonce: string) => `ui://typst-workbench/setup/${op}/${nonce}`,
+  setup: (op: SetupOp, nonce: string) => `ui://typst-workbench/setup/${op}/${nonce}`,
 } as const;
 
 /** 已验证的最低 Typst 版本：render_pages 需要 `--pages`（0.12 引入）。 */
@@ -49,8 +52,14 @@ export const LIMITS = {
   /** 面板打开且 Typst 不可用时重新查找的间隔；每 setupShellEvery 次连同登录 shell 一起查。 */
   setupWatchMs: 3_000,
   setupShellEvery: 5,
-  /** “已交给 Agent”在 Typst 就绪或这段时间后清除。 */
-  handoffMs: 30 * 60_000,
+  /** “已交给 Agent”在 Typst 就绪或这段时间后清除（UI 也随时可取消等待）。 */
+  handoffMs: 10 * 60_000,
+  /** 一键自装（不依赖大模型）各阶段超时与下载上限。 */
+  installTotalTimeoutMs: 300_000,
+  installPmTimeoutMs: 180_000,
+  installApiTimeoutMs: 20_000,
+  installDownloadTimeoutMs: 180_000,
+  installMaxArchiveBytes: 150 * 1024 * 1024,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -89,14 +98,53 @@ export interface HostFacts {
   tools: { name: string; version?: string; path: string }[];
 }
 
+export type InstallPhase =
+  | "idle"
+  | "checking"
+  | "package_manager"
+  | "downloading"
+  | "extracting"
+  | "verifying"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export type InstallMethod = "brew" | "winget" | "scoop" | "binary";
+
+/** 不依赖大模型的本机一键自装状态。 */
+export interface InstallProgress {
+  phase: InstallPhase;
+  method?: InstallMethod;
+  startedAt?: number;
+  updatedAt?: number;
+  downloadedBytes?: number;
+  totalBytes?: number;
+  error?: string;
+  fallbackReason?: string;
+  installedPath?: string;
+  installedVersion?: string;
+}
+
+export function isInstallingPhase(phase: InstallPhase): boolean {
+  return (
+    phase === "checking" ||
+    phase === "package_manager" ||
+    phase === "downloading" ||
+    phase === "extracting" ||
+    phase === "verifying"
+  );
+}
+
 /** Typst 不可用时设置页需要的信息。 */
 export interface SetupInfo {
   /** 探测完成前为 null。 */
   facts: HostFacts | null;
   /** 查找过的目录（PATH 之外，家目录缩写为 ~），与本机最相关的在前。 */
   searched: string[];
-  /** 面板把安装交给 Agent 的时间；Typst 就绪或 LIMITS.handoffMs 后为 null。 */
+  /** 面板把安装交给 Agent 的时间；Typst 就绪、用户取消或 LIMITS.handoffMs 后为 null。 */
   handoffAt: number | null;
+  /** 插件直接执行的 Typst 一键自装状态（不依赖大模型）。 */
+  install: InstallProgress;
 }
 
 // ---------------------------------------------------------------------------
@@ -208,6 +256,7 @@ export type TypstErrorCode =
   | "typst_missing"
   | "typst_too_old"
   | "typst_error"
+  | "unsupported_platform"
   | "no_main"
   | "no_preview"
   | "compile_failed"

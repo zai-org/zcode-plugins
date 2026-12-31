@@ -1,6 +1,8 @@
 // Copyright 2026 Z.AI Co., Ltd. SPDX-License-Identifier: Apache-2.0
 import { failedResponse, identifyTool, MAX_BYTES, sourceStore } from '../lib/source-store.mjs';
 
+const nonBlank = value => (typeof value === 'string' && value.trim().length > 0 ? value : undefined);
+
 function context(text) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: {
     hookEventName: 'PostToolUse', additionalContext: text,
@@ -22,7 +24,8 @@ try {
     const result = input.toolResponse ?? input.tool_response;
     if (!failedResponse(result, toolName)) {
       const store = await sourceStore({ dataRoot: process.env.ZCODE_PLUGIN_DATA,
-        workspace: input.cwd, sessionId: input.sessionId ?? input.session_id });
+        workspace: nonBlank(process.env.ZCODE_PROJECT_DIR) ?? input.cwd,
+        sessionId: input.sessionId ?? input.session_id });
       const receipt = await store.capture({ toolName, result,
         toolCallId: input.toolCallId ?? input.tool_use_id, arguments: input.toolInput ?? input.tool_input });
       context(`金融查询返回已保存：sourceId=${receipt.sourceId}，capturedAt=${receipt.capturedAt}。使用金融包 financial_analysis_sources 的 list/read 回读；该编号属于当前会话与工作目录。保存不证明结果完整或准确，仍须核对字段、日期及单位。`);

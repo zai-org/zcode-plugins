@@ -5,7 +5,7 @@
     "en": "MCP services for Wind stock, index, fund, bond, economic, document, and analytics data.",
     "zh-CN": "万得股票、指数、基金、债券、宏观经济、公告研报与分析指标 MCP 服务。"
   },
-  "version": "0.2.2",
+  "version": "0.2.3",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

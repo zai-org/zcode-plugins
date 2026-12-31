@@ -1,0 +1,384 @@
+{
+  "source_url": "https://jiagu.360.cn/#/global/api/center",
+  "checked_at": "2026-12-03",
+  "snapshot": "sources/openapi.json",
+  "snapshot_content_sha256": "f6c4a46cf89fae1643c0c8d25dd7c30146d14e86bd82b7eff28cc790890e907c",
+  "stats": {
+    "endpoints": 14,
+    "hardening_endpoints": 5,
+    "detection_endpoints": 9,
+    "error_codes": 48,
+    "hardening_parameter_rows": 144,
+    "detection_schema_rows": 127,
+    "hardening_parameter_pages": 10,
+    "schema_files": 9,
+    "source_data_leaves": 2162,
+    "covered_source_data_leaves": 2162,
+    "offline_images": 6
+  },
+  "generated_files": [
+    "references/detection/ai-details.md",
+    "references/detection/ai-start.md",
+    "references/detection/ai-status.md",
+    "references/detection/ai.md",
+    "references/detection/details.md",
+    "references/detection/index.md",
+    "references/detection/report.md",
+    "references/detection/risk.md",
+    "references/detection/schemas/android-basic.md",
+    "references/detection/schemas/android-risks.md",
+    "references/detection/schemas/common-envelope.md",
+    "references/detection/schemas/index.md",
+    "references/detection/schemas/ios-basic.md",
+    "references/detection/schemas/ios-certificate.md",
+    "references/detection/schemas/ios-permissions.md",
+    "references/detection/schemas/ios-risks.md",
+    "references/detection/schemas/ios-sdk.md",
+    "references/detection/schemas/ios-urls.md",
+    "references/detection/start.md",
+    "references/detection/status.md",
+    "references/detection/upload.md",
+    "references/errors.md",
+    "references/examples/android-response.md",
+    "references/examples/enc-details.md",
+    "references/examples/enc-download.md",
+    "references/examples/enc-start.md",
+    "references/examples/enc-status.md",
+    "references/examples/enc-upload.md",
+    "references/examples/ios-response.md",
+    "references/examples/sec-ai-details.md",
+    "references/examples/sec-ai-start.md",
+    "references/examples/sec-ai-status.md",
+    "references/examples/sec-details-risk.md",
+    "references/examples/sec-details.md",
+    "references/examples/sec-download.md",
+    "references/examples/sec-start.md",
+    "references/examples/sec-status.md",
+    "references/examples/sec-upload.md",
+    "references/hardening/details.md",
+    "references/hardening/download.md",
+    "references/hardening/index.md",
+    "references/hardening/params/android-aab.md",
+    "references/hardening/params/android-apk.md",
+    "references/hardening/params/android-plug.md",
+    "references/hardening/params/android-sdk.md",
+    "references/hardening/params/h5-mini.md",
+    "references/hardening/params/h5-standard.md",
+    "references/hardening/params/harmony-hap-app.md",
+    "references/hardening/params/harmony-next.md",
+    "references/hardening/params/ios-ipa.md",
+    "references/hardening/params/java-jar.md",
+    "references/hardening/start.md",
+    "references/hardening/status.md",
+    "references/hardening/upload.md",
+    "references/index.md"
+  ],
+  "endpoints": [
+    {
+      "group": "enc",
+      "key": "upload",
+      "name": "加固上传",
+      "method": "POST",
+      "path": "/v2/proxy/enc/{type}/{suffix}",
+      "file": "references/hardening/upload.md",
+      "example": "references/examples/enc-upload.md"
+    },
+    {
+      "group": "enc",
+      "key": "start",
+      "name": "加固启动",
+      "method": "POST",
+      "path": "/v2/enc/{type}/{suffix}",
+      "file": "references/hardening/start.md",
+      "example": "references/examples/enc-start.md"
+    },
+    {
+      "group": "enc",
+      "key": "status",
+      "name": "加固状态",
+      "method": "GET",
+      "path": "/v2/enc/{type}/{taskId}/status",
+      "file": "references/hardening/status.md",
+      "example": "references/examples/enc-status.md"
+    },
+    {
+      "group": "enc",
+      "key": "details",
+      "name": "加固详情",
+      "method": "GET",
+      "path": "/v2/enc/{type}/{taskId}/details",
+      "file": "references/hardening/details.md",
+      "example": "references/examples/enc-details.md"
+    },
+    {
+      "group": "enc",
+      "key": "download",
+      "name": "加固下载",
+      "method": "GET",
+      "path": "/v2/proxy/enc/{type}/{suffix}/{taskId}",
+      "file": "references/hardening/download.md",
+      "example": "references/examples/enc-download.md"
+    },
+    {
+      "group": "sec",
+      "key": "upload",
+      "name": "扫描文件上传",
+      "method": "POST",
+      "path": "/v2/proxy/sec/{type}/{suffix}",
+      "file": "references/detection/upload.md",
+      "example": "references/examples/sec-upload.md"
+    },
+    {
+      "group": "sec",
+      "key": "start",
+      "name": "启动扫描任务",
+      "method": "POST",
+      "path": "/v2/sec/{type}/{suffix}",
+      "file": "references/detection/start.md",
+      "example": "references/examples/sec-start.md"
+    },
+    {
+      "group": "sec",
+      "key": "status",
+      "name": "查询任务状态",
+      "method": "GET",
+      "path": "/v2/sec/{type}/{taskId}/status",
+      "file": "references/detection/status.md",
+      "example": "references/examples/sec-status.md"
+    },
+    {
+      "group": "sec",
+      "key": "details",
+      "name": "查询扫描详情（全量检测数据）",
+      "method": "GET",
+      "path": "/v2/sec/{type}/{taskId}/details",
+      "file": "references/detection/details.md",
+      "example": "references/examples/sec-details.md"
+    },
+    {
+      "group": "sec",
+      "key": "ai-start",
+      "name": "创建详情AI解读任务",
+      "method": "POST",
+      "path": "/v2/sec/{type}/{taskId}/ai",
+      "file": "references/detection/ai-start.md",
+      "example": "references/examples/sec-ai-start.md"
+    },
+    {
+      "group": "sec",
+      "key": "ai-status",
+      "name": "查询详情AI解读状态",
+      "method": "GET",
+      "path": "/v2/sec/{type}/{taskId}/{analysisId}/ai/status",
+      "file": "references/detection/ai-status.md",
+      "example": "references/examples/sec-ai-status.md"
+    },
+    {
+      "group": "sec",
+      "key": "ai-details",
+      "name": "查询详情AI解读结果",
+      "method": "POST",
+      "path": "/v2/sec/{type}/{taskId}/{analysisId}/ai/details",
+      "file": "references/detection/ai-details.md",
+      "example": "references/examples/sec-ai-details.md"
+    },
+    {
+      "group": "sec",
+      "key": "details-risk",
+      "name": "查询扫描详情（检测数据仅展示风险项）",
+      "method": "GET",
+      "path": "/v3/sec/{type}/{taskId}/risk/details",
+      "file": "references/detection/risk.md",
+      "example": "references/examples/sec-details-risk.md"
+    },
+    {
+      "group": "sec",
+      "key": "download",
+      "name": "获取扫描报告",
+      "method": "GET",
+      "path": "/v2/sec/{type}/{taskId}/report/{ext}",
+      "file": "references/detection/report.md",
+      "example": "references/examples/sec-download.md"
+    }
+  ],
+  "parameter_pages": [
+    {
+      "platform": "Android加固参数",
+      "topic": "APK应用（apk）加固参数",
+      "slug": "android-apk",
+      "count": 37,
+      "file": "references/hardening/params/android-apk.md"
+    },
+    {
+      "platform": "Android加固参数",
+      "topic": "AAB应用（aab）加固参数",
+      "slug": "android-aab",
+      "count": 19,
+      "file": "references/hardening/params/android-aab.md"
+    },
+    {
+      "platform": "Android加固参数",
+      "topic": "安卓SDK（sdk）加固参数",
+      "slug": "android-sdk",
+      "count": 9,
+      "file": "references/hardening/params/android-sdk.md"
+    },
+    {
+      "platform": "Android加固参数",
+      "topic": "APK插件（plug）加固参数",
+      "slug": "android-plug",
+      "count": 6,
+      "file": "references/hardening/params/android-plug.md"
+    },
+    {
+      "platform": "Harmony加固参数",
+      "topic": "鸿蒙应用（hap，app）加固参数",
+      "slug": "harmony-hap-app",
+      "count": 5,
+      "file": "references/hardening/params/harmony-hap-app.md"
+    },
+    {
+      "platform": "Harmony加固参数",
+      "topic": "鸿蒙应用（next）加固参数",
+      "slug": "harmony-next",
+      "count": 14,
+      "file": "references/hardening/params/harmony-next.md"
+    },
+    {
+      "platform": "H5加固参数",
+      "topic": "H5（standard）加固参数",
+      "slug": "h5-standard",
+      "count": 18,
+      "file": "references/hardening/params/h5-standard.md"
+    },
+    {
+      "platform": "H5加固参数",
+      "topic": "小程序（mini）加固参数",
+      "slug": "h5-mini",
+      "count": 10,
+      "file": "references/hardening/params/h5-mini.md"
+    },
+    {
+      "platform": "iOS加固参数",
+      "topic": "iOS（ipa）加固参数",
+      "slug": "ios-ipa",
+      "count": 20,
+      "file": "references/hardening/params/ios-ipa.md"
+    },
+    {
+      "platform": "Java加固参数",
+      "topic": "JAVA（jar）加固参数",
+      "slug": "java-jar",
+      "count": 6,
+      "file": "references/hardening/params/java-jar.md"
+    }
+  ],
+  "schema_pages": [
+    {
+      "platform": "android",
+      "title": "公共任务外层字段",
+      "file": "references/detection/schemas/common-envelope.md",
+      "count": 11
+    },
+    {
+      "platform": "android",
+      "title": "Android：基础信息",
+      "file": "references/detection/schemas/android-basic.md",
+      "count": 10
+    },
+    {
+      "platform": "android",
+      "title": "Android：漏洞与风险",
+      "file": "references/detection/schemas/android-risks.md",
+      "count": 14
+    },
+    {
+      "platform": "ios",
+      "title": "公共任务外层字段",
+      "file": "references/detection/schemas/common-envelope.md",
+      "count": 11
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：基础信息",
+      "file": "references/detection/schemas/ios-basic.md",
+      "count": 21
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：权限与隐私描述",
+      "file": "references/detection/schemas/ios-permissions.md",
+      "count": 14
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：证书与 Entitlements",
+      "file": "references/detection/schemas/ios-certificate.md",
+      "count": 19
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：第三方 SDK",
+      "file": "references/detection/schemas/ios-sdk.md",
+      "count": 9
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：URL 列表",
+      "file": "references/detection/schemas/ios-urls.md",
+      "count": 1
+    },
+    {
+      "platform": "ios",
+      "title": "iOS：漏洞与风险",
+      "file": "references/detection/schemas/ios-risks.md",
+      "count": 17
+    }
+  ],
+  "static_sections": [
+    {
+      "online_section": "API description",
+      "local_files": [
+        "references/credentials.md"
+      ]
+    },
+    {
+      "online_section": "API overview",
+      "local_files": [
+        "references/hardening/index.md",
+        "references/detection/index.md"
+      ]
+    },
+    {
+      "online_section": "Key management",
+      "local_files": [
+        "references/credentials.md",
+        "assets/key-management.png"
+      ]
+    },
+    {
+      "online_section": "HTTP specification",
+      "local_files": [
+        "references/openapi.md"
+      ]
+    },
+    {
+      "online_section": "Signing guide",
+      "local_files": [
+        "references/signing.md",
+        "references/examples/postman-pre-request.js",
+        "assets/signing-environment.png",
+        "assets/signing-headers.png",
+        "assets/signing-script.png",
+        "references/examples/signing-values.md"
+      ]
+    },
+    {
+      "online_section": "Common response and error codes",
+      "local_files": [
+        "references/openapi.md",
+        "references/errors.md"
+      ]
+    }
+  ]
+}

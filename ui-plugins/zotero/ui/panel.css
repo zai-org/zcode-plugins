@@ -1146,6 +1146,14 @@ button.chip:hover {
   border-radius: var(--z-r-xl);
   background: var(--z-card);
 }
+.inline-card:has(.error-text) {
+  flex-wrap: wrap;
+}
+.inline-card .error-text {
+  flex-basis: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .inline-card .name {
   font-weight: 600;
 }

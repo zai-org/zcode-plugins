@@ -805,11 +805,14 @@ def _concat_audio(parts: list[str], out: str) -> None:
 # ---------------------------------------------------------------------------
 
 def _make_tts_fn(provider: str, voice: str, speed: float | None, ctx: RunContext,
-                 instruction: str = ""):
+                 instruction: str = "", *, batch_errors: dict | None = None):
     """逐段调用共享 TTS 适配器 (请求账本防重复提交)。voice/speed 透传;
     念法通过 instruction 传递, 句级 style 不单独发送。"""
     from .tts import request_tts as generate
     ext = ".wav"
+    # Share a denial only within this narration run, including queued sentences.
+    if batch_errors is None:
+        batch_errors = {}
 
     def fn(text: str, out_base: str, retries: int = 2, style: str = "") -> str:
         out = out_base + ext
@@ -822,7 +825,11 @@ def _make_tts_fn(provider: str, voice: str, speed: float | None, ctx: RunContext
         for i in range(retries):
             from .recap_runtime_state import resource_slot
             with resource_slot("tts") as attempt:
+                if "daily_limit" in batch_errors:
+                    raise RuntimeError(batch_errors["daily_limit"])
                 result = generate(dict(d_args), ctx)
+                if result.data.get("error_code") == "daily_tool_limit_exceeded":
+                    batch_errors.setdefault("daily_limit", result.text)
                 valid = not result.failed and _valid_audio(out, 0.05)
                 if not valid:
                     attempt.update(status="failed", failure_code="tts_provider_error")
@@ -1015,7 +1022,8 @@ def _synthesize_narration(args: dict, ctx: RunContext) -> ToolResult:
         return ToolResult(text="[ERROR] voice must be one of the TTS service voices: " + ", ".join(PRESET_VOICES))
     speed = _parse_rate_speed(rate)
     cache_provider = f"{provider}:{config['model']}"
-    fn = _make_tts_fn(provider, voice, speed, ctx,
+    batch_errors = {}
+    fn = _make_tts_fn(provider, voice, speed, ctx, batch_errors=batch_errors,
                       instruction=PROFILE["instruction"] if continuous else "")
     workers = TTS_WORKERS
     ext = ".wav"
@@ -1369,11 +1377,14 @@ def _synthesize_narration(args: dict, ctx: RunContext) -> ToolResult:
 
     # require_complete: 有失败段不写半成品 output_json (段级音频文件缓存仍在,
     # 重跑只补失败段); 非严格模式写出并在 data 里标 partial
+    limit_message = batch_errors.get("daily_limit")
+    limit_data = {"error_code": "daily_tool_limit_exceeded", "retryable": False} if limit_message else {}
     if missing and require_complete:
         return ToolResult(
-            text=f"[ERROR] TTS incomplete for {len(missing)} of {len(segs)} segments; "
+            text=limit_message or f"[ERROR] TTS incomplete for {len(missing)} of {len(segs)} segments; "
                  "output_json not written (audio file cache is kept, rerun to fill gaps)",
             data={
+                **limit_data,
                 "provider": provider, "voice": voice, "rate": rate,
                 "mode": "sentence" if by_sentence else "paragraph",
                 "segments_total": len(segs),
@@ -1430,8 +1441,9 @@ def _synthesize_narration(args: dict, ctx: RunContext) -> ToolResult:
         data["partial"] = True
         data["missing_seg_ids"] = missing
         data["failures"] = failures
+        data.update(limit_data)
         return ToolResult(
-            text=f"[ERROR] narration TTS partial: {len(segs) - len(missing)}/{len(segs)} "
+            text=limit_message or f"[ERROR] narration TTS partial: {len(segs) - len(missing)}/{len(segs)} "
                  f"segments ready ({total:.1f}s) -> {ctx.virtualize(out_path)}; "
                  "output_json written with incomplete segments flagged",
             data=data, artifacts=artifacts,

@@ -5,7 +5,7 @@
     "en": "MCP service for financial web, news, and research-material search.",
     "zh-CN": "金融网页、新闻与研究材料的垂直搜索 MCP 服务。"
   },
-  "version": "0.2.2",
+  "version": "0.2.3",
   "author": {
     "name": "Z.ai",
     "url": "https://z.ai"

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Z DevTools</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- 扩展页的 CSP 只收同源的脚本文件（不收内联与 eval）；页面 API（window.zcodeExtension）由 App 注入在这之前 -->
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app"></div>
+  </body>
+</html>

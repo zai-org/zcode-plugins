@@ -12,6 +12,7 @@
 BASE/
 ├── marketplace.json
 ├── assets/
+│   ├── icons.v1.json
 │   └── <插件名>/
 │       └── icon.png
 └── plugins/
@@ -19,6 +20,8 @@ BASE/
         └── <版本>/
             └── plugin.zip
 ```
+
+可选的[官方图标配置](../assets/README_CN.md#官方插件图标配置-v1)以完整快照发布到 `assets/icons.v1.json`。文件缺失或版本不支持时，客户端可继续使用 PNG。
 
 ZCode 官方客户端会自动选择可用的受信任来源。兼容客户端应使用 ZCode 或宿主应用明确提供的市场源；不同发布渠道的仓库可见性和分发地址可能不同。
 

@@ -1,0 +1,103 @@
+{
+  "name": "z-devtools",
+  "version": "0.3.2",
+  "description": "Debug a session from the inside: configurable composer footer metric slots, interactive trace waterfall with subagent trees, HTTP request status and request IDs, v5 protocol state/collections/live diff inspector, context breakdown, cache hit per step with likely causes of drops, tools, hooks, subagents, errors, and diagnostic bundle export.",
+  "description_i18n": {
+    "en": "Debug a session from the inside: configurable composer footer metric slots, interactive trace waterfall with subagent trees, HTTP request status and request IDs, v5 protocol state/collections/live diff inspector, context breakdown, cache hit per step with likely causes of drops, tools, hooks, subagents, errors, and diagnostic bundle export.",
+    "zh-CN": "从内部 debug 一个会话：可配置的输入框底部多指标插槽、可交互树形 Trace 瀑布图（含子代理嵌套、失败重试与回放）、模型 HTTP 状态与 Request ID 检查、v5 协议状态/集合与实时变更 Diff 检查器、上下文分布与变化、每步缓存命中与骤降诊断、工具、Hook、子代理、错误及诊断包导出。"
+  },
+  "author": {
+    "name": "Z.ai",
+    "url": "https://z.ai"
+  },
+  "license": "Apache-2.0",
+  "userConfig": {
+    "footer_show_context": {
+      "type": "boolean",
+      "title": "Footer: Context usage",
+      "description": "Show the context window percentage slot under the composer.",
+      "default": true
+    },
+    "footer_show_tps": {
+      "type": "boolean",
+      "title": "Footer: Speed (tok/s)",
+      "description": "Show the latest step generation speed slot under the composer.",
+      "default": true
+    },
+    "footer_show_cache": {
+      "type": "boolean",
+      "title": "Footer: Cache hit",
+      "description": "Show the latest step prompt cache hit rate slot under the composer.",
+      "default": true
+    },
+    "footer_show_ttft": {
+      "type": "boolean",
+      "title": "Footer: TTFT",
+      "description": "Show the latest step time-to-first-token slot under the composer.",
+      "default": false
+    },
+    "footer_show_activity": {
+      "type": "boolean",
+      "title": "Footer: Activity",
+      "description": "Show the live activity slot (running tool, generating, approval, retry, or error) under the composer.",
+      "default": false
+    }
+  },
+  "extension": {
+    "entry": "extension.mjs",
+    "engines": { "zcode": "^2.0.0" },
+    "permissions": ["sessions.read", "context.observe"],
+    "slots": [
+      {
+        "id": "footer-01-ctx",
+        "surface": "composer.footer",
+        "title": "Context usage",
+        "icon": "gauge",
+        "page": "devtools"
+      },
+      {
+        "id": "footer-02-tps",
+        "surface": "composer.footer",
+        "title": "Speed",
+        "icon": "zap",
+        "page": "devtools"
+      },
+      {
+        "id": "footer-03-cache",
+        "surface": "composer.footer",
+        "title": "Cache hit",
+        "icon": "database",
+        "page": "devtools"
+      },
+      {
+        "id": "footer-04-ttft",
+        "surface": "composer.footer",
+        "title": "TTFT",
+        "icon": "timer",
+        "page": "devtools"
+      },
+      {
+        "id": "footer-05-activity",
+        "surface": "composer.footer",
+        "title": "Activity",
+        "icon": "activity",
+        "page": "devtools"
+      },
+      {
+        "id": "launcher",
+        "surface": "sidePane.launcher",
+        "title": "Z DevTools",
+        "icon": "gauge",
+        "page": "devtools"
+      }
+    ],
+    "pages": [
+      {
+        "id": "devtools",
+        "title": "Z DevTools",
+        "entryDir": "ui",
+        "index": "index.html"
+      }
+    ]
+  }
+}

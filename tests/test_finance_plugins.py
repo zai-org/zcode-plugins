@@ -91,6 +91,7 @@ class FinancePluginsTest(unittest.TestCase):
                 for key, route in expected.items():
                     self.assertEqual(servers[key], {
                         "type": "http", "url": URL_PREFIX + route, "auth": ZCODE_AUTH,
+                        "isolation": "global",
                     })
 
     def test_domain_dependencies_and_local_source_boundary(self) -> None:
@@ -107,6 +108,10 @@ class FinancePluginsTest(unittest.TestCase):
         servers = load_json(root / ".mcp.json")["mcpServers"]
         self.assertEqual(set(servers), {"sources"})
         self.assertEqual(servers["sources"]["command"], "node")
+        self.assertEqual(servers["sources"].get("isolation"), "global")
+        sources_text = json.dumps(servers["sources"])
+        self.assertNotIn("ZCODE_PROJECT_DIR", sources_text)
+        self.assertNotIn("CLAUDE_PROJECT_DIR", sources_text)
         self.assertNotIn("url", servers["sources"])
         self.assertNotIn("auth", servers["sources"])
         hooks = load_json(root / "hooks/hooks.json")["hooks"]

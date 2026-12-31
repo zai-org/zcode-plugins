@@ -4,7 +4,8 @@
 
 ## 分层
 
-- `typst/locate.ts`：查找 typst——插件设置 `typstPath` → `PATH` → 常见安装位置（Homebrew、cargo、~/.local/bin、Nix、Snap、WinGet、Scoop…）→ 用户的登录 shell（`$SHELL -lc` / `-ilc` `command -v typst`，为 mise、asdf 等版本管理器）。`typst --version` 解析版本，低于 `MIN_TYPST`（0.12，`--pages` 引入的版本）为 `too_old`。
+- `typst/locate.ts`：查找 typst——插件设置 `typstPath` → `PATH` → 常见安装位置（Homebrew / Linuxbrew、cargo、~/.local/bin、Nix、Snap、mise/asdf shims、WinGet Links & Packages、Scoop、Chocolatey、Program Files…）→ 插件自装回退目录（`dataDir/bin`）→ 用户的登录 shell（`$SHELL -lc` / `-ilc` `command -v typst`）。存在多个候选时跳过低版本/损坏项，优先采用首个满足 `MIN_TYPST`（0.12）且可运行的候选，避免旧版本遮蔽新版本。
+- `typst/installer.ts`：不依赖大模型的跨平台一键自装。全程严禁使用 shell 字符串拼接或命令注入：先按平台尝试免 sudo、非交互本机包管理器（`brew install/upgrade typst`、`winget install --id Typst.Typst`、`scoop install typst`），不可用或失败时自动回退从官方 GitHub Releases（`https://api.github.com/repos/typst/typst/releases/latest` 校验白名单域名与可选 SHA-256）下载对应平台架构预编译单文件包（Windows ZIP 用纯 Node `zlib` 安全提取单文件 `typst.exe` 防 Zip Slip，Unix `.tar.xz` 解压后限制深度与常规文件校验），原子写入 `~/.local/bin/typst` 或 `%LOCALAPPDATA%\Programs\typst\typst.exe`（无写权限时回退 `dataDir/bin`）。带阶段进度、超时保护、AbortSignal 取消与进程组清理。
 - `host/facts.ts`：本机事实：系统、架构、包管理器（Homebrew、winget、Scoop、cargo…）与版本，供设置页与交给 Agent 的消息使用。只读探测，每一项失败只是缺省。
 - `typst/diagnostics.ts`：纯函数。解析 human 诊断格式（short 格式不含 hint）：`error|warning: …`、`┌─ 文件:行:列`、`= hint: …`，`help:` 是前一条诊断的调用栈。`WatchLog` 逐块读取 `typst watch` 的 stderr：`[时间] compiling ...`、`compiled successfully|with warnings in N ms`、`compiled with errors`，诊断跟在后面，直到下一轮的 `watching …` 或输出静止 25 ms。`parseDeps` 读 `--deps`（0.14+，JSON）或 `--make-deps`（更早，Makefile）。
 - `typst/watcher.ts`：一个 `typst watch <主文件> <构建目录>/preview.pdf --deps …`，工作目录为工作区根目录（与用户在终端里运行时相同：项目根为主文件所在目录，诊断路径相对工作区）。独立进程组，结束时连同进程组一起结束；server 退出（含异常）时同步结束。进程号记在构建目录的 `watch.pid`：server 被强制结束（SIGKILL）时，遗留的 watch 在下一次编译写 stderr 失败时自行退出，下一个会话启动时 `reapOrphans` 也会结束它（只结束命令行含该构建目录的进程）并删除目录。启动前删除旧的输出。事件按到达顺序串行处理；“编译结束”在读入新 PDF 之后才报告。PDF 是否更新以文件为准（修改时间 + 大小变化、`%%EOF` 表示写完），所以状态行格式变化时预览仍会更新。
@@ -47,18 +48,19 @@
 
 - `ui://typst-workbench/panel.html`：单文件页面，声明 `zcode/csp.wasmUnsafeEval`（pdf.js 的 wasm 解码器）。
 - `ui://typst-workbench/state.json`：`SessionState`，可订阅；读取时（最多每 2 秒）重新扫描 .typ 文件，主文件被删除或新建时随之更新。
-- `ui://typst-workbench/setup/{op}/{nonce}`：设置页操作，返回 `SessionState`。`check` 立即重新查找 Typst；`handoff` 记下已交给 Agent。
+- `ui://typst-workbench/setup/{op}/{nonce}`：设置页操作，返回 `SessionState`。`check` 立即刷新本机事实并重新查找 Typst；`handoff` / `cancel-handoff` 记下或取消“等待 Agent”；`install` / `cancel-install` 异步启动或中止插件内一键自装（不阻塞资源读取，阶段进度经 `state.json` 订阅实时推送）。
 - `ui://typst-workbench/pdf/{seq}/{part}`：快照分块。
 - `ui://typst-workbench/pdfjs/{kind}/{file}`：pdf.js 的 CMap、标准字体与 wasm。
 
 ## 设置页
 
-缺少本机程序时，面板显示同一套设置页（三个插件共用 `ui/setup-kit.tsx` 与 `ui/setup-kit.css`，颜色经 `--su-*` 映射到各自的 token）：
+缺少本机程序时，面板显示基于 `ui/setup-kit.tsx` 与 `ui/setup-kit.css` 的设置页（颜色经 `--su-*` 映射到各自的 token）：
 
 - **要求清单**：每一项要求一行，状态为满足 / 缺少 / 等待上一步 / 正在检查 / 失败；未满足的行右侧总有一个词（不只靠颜色）。缺少时说明查找过的位置，页脚列出本机系统、架构与包管理器（`host/facts.ts`，只读探测）。
-- **交给 Agent**：按检测到的事实生成一条消息（开头、灰色的事实、步骤、结尾），发送前完整可见；**发给 Agent** 用 `sendMessage` 以用户名义发到对话，**复制**同样的纯文本可交给任意 Agent。宿主不支持发消息时，复制是主要操作。
-- **已交给 Agent**：发送后读取 `setup/handoff/{nonce}`，server 记下时间（`setup.handoffAt`）；所有页面（含对话卡片）据此显示“正在设置”，第一个未满足的要求显示为正在检查。要求满足或 30 分钟后清除。
-- **自动前进**：面板订阅 `state.json` 期间 server 定时重新检查，满足后状态通知页面；“重新检查”读取 `setup/check/{nonce}` 立即检查。两者都是资源读取：宿主对页面发起的工具调用要求审批，读取资源不需要。
+- **一键安装 Typst（主操作，不依赖大模型）**：通过 `setup/install/{nonce}` 启动后端异步自装，实时推送阶段进度（检测方案 → 包管理器/官方预编译下载与字节进度 → 解压安装 → 版本校验），带取消安装按钮（`setup/cancel-install/{nonce}`）、超时保护、自动回退说明、失败清晰报错与重试；安装完成立即自动复检并激活预览面板。附带**官方下载页**按钮（走 `app.openLink` 系统浏览器打开）。
+- **命令行手动安装**：可折叠区域，提供 macOS / Windows / Linux 跨平台命令一键复制与系统浏览器外链按钮。
+- **让 AI 帮我安装（次级折叠）**：按检测到的事实生成安装消息，经 `sendMessage` 发到对话并记录 `setup.handoffAt`；在已发送状态下提供**改为一键安装**与**取消等待**（`setup/cancel-handoff/{nonce}`），避免模型无响应时无限假转圈锁死面板。
+- **自动前进**：面板订阅 `state.json` 期间 server 定时重新检查（正在一键自装时跳过轮询避免冲突），满足后状态通知页面；“重新检查”读取 `setup/check/{nonce}` 立即检查。全部为资源读取：宿主对页面发起的工具调用要求审批，读取资源不需要。
 
 Typst 的要求：Typst 命令行（查找顺序见上）、版本不低于 `MIN_TYPST`。在这个页面里装好时，先短暂显示“已就绪”，再进入预览。
 
@@ -71,5 +73,5 @@ Typst 的要求：Typst 命令行（查找顺序见上）、版本不低于 `MIN
 
 ## 安全
 
-- 插件只运行用户自己的 typst（或设置中指定的可执行文件）。插件本身不访问网络；typst 下载 `@preview` 包与在终端中运行时相同。
-- 只在工作区内写文件（`export_pdf`）；预览与渲染的中间文件在插件数据目录（没有时为系统临时目录），关闭时删除；所属 server 已不存在或一天以前的构建目录在启动时清理。
+- 插件只运行用户自己的 typst（或设置中指定的可执行文件）。日常预览不访问网络；仅当用户主动点击「一键安装 Typst」时由 `typst/installer.ts` 调用本机免 sudo 包管理器（`shell: false` 严禁命令注入）或从官方 `https://api.github.com/repos/typst/typst/releases/latest` 与官方白名单域名下载预编译单文件二进制（校验可选 SHA-256、纯 Node 安全提取 ZIP 防 Zip Slip）。typst 下载 `@preview` 包与在终端中运行时相同。
+- 只在工作区内写文件（`export_pdf`）或用户主动一键安装时原子写入用户可控 bin 目录（`~/.local/bin/typst` / `%LOCALAPPDATA%\Programs\typst\typst.exe`，无写权限时回退 `dataDir/bin`）；预览与渲染的中间文件在插件数据目录（没有时为系统临时目录），关闭时删除；所属 server 已不存在或一天以前的构建目录在启动时清理。

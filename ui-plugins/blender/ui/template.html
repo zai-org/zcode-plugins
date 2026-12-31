@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blender 3D Viewer</title>
+    <style>/*__PANEL_CSS__*/</style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+
+      <header class="top-bar">
+        <div class="top-group model-picker">
+          <button id="model-picker-btn" class="pill" type="button" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 2L3 7l9 5 9-5-9-5z" />
+              <path d="M3 17l9 5 9-5" />
+              <path d="M3 12l9 5 9-5" />
+            </svg>
+            <span id="model-title"></span>
+            <span id="source-badge" class="badge" hidden></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          <div id="picker-menu" class="picker-menu" hidden></div>
+        </div>
+
+        <div class="top-group">
+          <span id="stats-badge" class="pill stats-pill" hidden></span>
+          <button id="refresh-btn" class="pill icon-btn" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="bottom-bar" class="bottom-bar" hidden>
+        <button class="ctrl-btn" type="button" data-preset="iso">Iso</button>
+        <button class="ctrl-btn" type="button" data-preset="front">Front</button>
+        <button class="ctrl-btn" type="button" data-preset="side">Side</button>
+        <button class="ctrl-btn" type="button" data-preset="top">Top</button>
+        <button id="reset-view" class="ctrl-btn" type="button">Fit</button>
+        <span class="divider" aria-hidden="true"></span>
+        <button id="toggle-wireframe" class="ctrl-btn" type="button" aria-pressed="false">Wire</button>
+        <button id="toggle-grid" class="ctrl-btn" type="button" aria-pressed="true">Grid</button>
+        <button id="toggle-turntable" class="ctrl-btn" type="button" aria-pressed="false">Spin</button>
+      </div>
+
+      <section id="empty-state" class="overlay" hidden>
+        <div class="panel-card">
+          <h2 id="empty-title"></h2>
+          <p id="empty-desc"></p>
+          <p id="empty-hint" class="hint"></p>
+          <div id="empty-list" class="empty-list"></div>
+        </div>
+      </section>
+
+      <section id="loading-overlay" class="overlay translucent" hidden>
+        <div class="spinner-box">
+          <div class="spinner" aria-hidden="true"></div>
+          <span id="loading-text"></span>
+        </div>
+      </section>
+
+      <section id="error-overlay" class="overlay translucent" hidden>
+        <div class="panel-card">
+          <h2 id="error-title" class="error-title"></h2>
+          <p id="error-detail" class="error-detail"></p>
+          <button id="retry-btn" class="primary-btn" type="button"></button>
+        </div>
+      </section>
+    </div>
+
+    <script>/*__PANEL_JS__*/</script>
+  </body>
+</html>

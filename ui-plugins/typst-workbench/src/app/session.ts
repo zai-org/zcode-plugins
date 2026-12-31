@@ -1,14 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
+  isInstallingPhase,
   LIMITS,
   TypstError,
   type CompileStatus,
   type Diagnostic,
   type Highlight,
   type HostFacts,
+  type InstallProgress,
   type PanelView,
   type SessionState,
   type SnapshotInfo,
@@ -19,22 +21,39 @@ import { chooseMain, scanTypFiles } from "#t/domain/project.ts";
 import { findQuote, parsePages, rectsFor, textAt, type PageText } from "#t/domain/text.ts";
 import { extractPages, pageCount } from "#t/pdf/extract.ts";
 import { detectFacts } from "#t/host/facts.ts";
+import { InstallCancelledError, installTypst, type InstallOutcome } from "#t/typst/installer.ts";
 import { locateTypst, searchedDirs, type LocateOptions } from "#t/typst/locate.ts";
 import { exportPdf, renderPages } from "#t/typst/oneshot.ts";
 import { Watcher, reapOrphans } from "#t/typst/watcher.ts";
 
+export type InstallerFn = (options: {
+  facts: () => HostFacts | null;
+  toolchain: () => Toolchain;
+  env: NodeJS.ProcessEnv;
+  home?: string;
+  dataDir: string | null;
+  signal: AbortSignal;
+  onProgress: (patch: Partial<InstallProgress>) => void;
+  log: (line: string) => void;
+}) => Promise<InstallOutcome>;
+
 export interface SessionOptions {
   workspaceRoot: string;
-  /** 插件数据目录（记住的主文件、构建目录）；没有时用系统临时目录。 */
+  /** 插件数据目录（记住的主文件、构建目录、回退安装的 bin）；没有时用系统临时目录。 */
   dataDir: string | null;
   /** 插件设置 typstPath。 */
   typstPath?: string;
   pdfjsDataDir: string | null;
   env?: NodeJS.ProcessEnv;
+  home?: string;
   /** 测试注入：替换工具链查找。 */
   locate?: (options: LocateOptions) => Promise<Toolchain>;
   /** 测试注入：替换本机事实探测。 */
   facts?: () => Promise<HostFacts>;
+  /** 测试注入：替换一键自装执行器。 */
+  installer?: InstallerFn;
+  /** 测试注入：覆盖一键自装总超时时间（ms）。 */
+  installTimeoutMs?: number;
   log?: (line: string) => void;
 }
 
@@ -94,10 +113,13 @@ export class TypstSession {
   private activated = false;
   private closed = false;
 
-  // 设置页：本机事实、“已交给 Agent”、面板打开期间的重新查找。
+  // 设置页：本机事实、“已交给 Agent”、插件一键自装、面板打开期间的重新查找。
   private facts: HostFacts | null = null;
   private factsPending: Promise<void> | null = null;
   private handoffAt: number | null = null;
+  private installState: InstallProgress = { phase: "idle" };
+  private installAbort: AbortController | null = null;
+  private installRunId = 0;
   private setupTimer: ReturnType<typeof setInterval> | null = null;
   private setupTicks = 0;
   private rechecking: Promise<void> | null = null;
@@ -133,8 +155,9 @@ export class TypstSession {
       highlights: this.highlights,
       setup: {
         facts: this.facts,
-        searched: searchedDirs(process.platform, this.env, this.env.HOME ?? this.env.USERPROFILE ?? ""),
+        searched: searchedDirs(process.platform, this.env, this.options.home ?? this.env.HOME ?? this.env.USERPROFILE ?? homedir()),
         handoffAt: this.handoffAt !== null && Date.now() - this.handoffAt < LIMITS.handoffMs ? this.handoffAt : null,
+        install: this.installState,
       },
     };
   }
@@ -164,11 +187,13 @@ export class TypstSession {
   private async detectToolchain(shell = true) {
     const locate = this.options.locate ?? locateTypst;
     const before = this.toolchain;
-    this.toolchain = await locate({ setting: this.options.typstPath, env: this.env, shell });
+    this.toolchain = await locate({ setting: this.options.typstPath, env: this.env, home: this.options.home, shell, dataDir: this.options.dataDir });
     const changed = before.state !== this.toolchain.state || before.path !== this.toolchain.path || before.version !== this.toolchain.version;
     if (!changed) return;
-    if (this.toolchain.state === "ready") this.log(`typst ${this.toolchain.version} at ${this.toolchain.path} (${this.toolchain.source})`);
-    else this.log(`typst not usable: ${this.toolchain.state} ${this.toolchain.error ?? ""}`);
+    if (this.toolchain.state === "ready") {
+      this.handoffAt = null;
+      this.log(`typst ${this.toolchain.version} at ${this.toolchain.path} (${this.toolchain.source})`);
+    } else this.log(`typst not usable: ${this.toolchain.state} ${this.toolchain.error ?? ""}`);
   }
 
   /** 本机事实只探测一次（系统、架构、包管理器不会在会话中变化；cargo 可能被装上，设置页重新检查时刷新）。 */
@@ -197,6 +222,7 @@ export class TypstSession {
     this.rechecking ??= (async () => {
       await this.activate();
       const before = this.toolchain;
+      await this.detectFacts(shell);
       await this.detectToolchain(shell);
       const changed = before.state !== this.toolchain.state || before.path !== this.toolchain.path || before.version !== this.toolchain.version;
       if (!changed) return;
@@ -212,10 +238,190 @@ export class TypstSession {
     return this.rechecking;
   }
 
-  /** 面板把安装交给了 Agent：设置页据此显示“正在设置”，直到 Typst 就绪。 */
+  /** 面板把安装交给了 Agent：设置页据此显示“等待 Agent”，用户随时可取消等待或改为一键自装。 */
   handoff() {
-    if (this.toolchain.state === "ready") return;
+    if (this.toolchain.state === "ready" || isInstallingPhase(this.installState.phase)) return;
     this.handoffAt = Date.now();
+    this.emit();
+  }
+
+  /** 取消“等待 Agent”，解除面板等待状态。 */
+  cancelHandoff() {
+    if (this.handoffAt === null) return;
+    this.handoffAt = null;
+    this.emit();
+  }
+
+  /** 启动不依赖大模型的本机 Typst 一键自装；立即返回当前状态，进度经 STATE_URI 实时推送。 */
+  async startInstall(): Promise<void> {
+    await this.activate();
+    if (this.closed || this.toolchain.state === "ready" || isInstallingPhase(this.installState.phase)) return;
+
+    const startedAt = Date.now();
+    if (this.toolchain.state === "error" && this.toolchain.source === "setting") {
+      this.handoffAt = null;
+      this.installState = {
+        phase: "failed",
+        startedAt,
+        updatedAt: startedAt,
+        error:
+          "A custom Typst path is configured in the plugin settings and cannot be run. Clear or update “Typst path” in the plugin settings first.",
+      };
+      this.emit();
+      return;
+    }
+
+    const runId = ++this.installRunId;
+    const controller = new AbortController();
+    this.installAbort = controller;
+    this.handoffAt = null;
+    this.installState = { phase: "checking", startedAt, updatedAt: startedAt };
+    this.emit();
+
+    let timedOut = false;
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort("timeout");
+    }, this.options.installTimeoutMs ?? LIMITS.installTotalTimeoutMs);
+    timeoutTimer.unref?.();
+
+    const assertNotAborted = () => {
+      if (!controller.signal.aborted) return;
+      if (timedOut || controller.signal.reason === "timeout") throw new Error("Typst installation timed out.");
+      throw new InstallCancelledError();
+    };
+
+    const raceWithAbort = <T>(promise: Promise<T>): Promise<T> =>
+      new Promise<T>((resolve, reject) => {
+        if (controller.signal.aborted) {
+          try {
+            assertNotAborted();
+          } catch (error) {
+            reject(error);
+          }
+          return;
+        }
+        const onAbort = () => {
+          try {
+            assertNotAborted();
+          } catch (error) {
+            reject(error);
+          }
+        };
+        controller.signal.addEventListener("abort", onAbort, { once: true });
+        promise.then(
+          (value) => {
+            controller.signal.removeEventListener("abort", onAbort);
+            resolve(value);
+          },
+          (error) => {
+            controller.signal.removeEventListener("abort", onAbort);
+            reject(error);
+          },
+        );
+      });
+
+    const installer = this.options.installer ?? ((opts) => installTypst(opts));
+    void (async () => {
+      try {
+        // 确保启动安装前已拿到本机包管理器事实，避免刚打开面板立刻点击时误跳过 brew/winget；
+        // 同时响应总超时与用户取消，即使 detectFacts() 挂起也绝不永久死锁在 checking 态。
+        await raceWithAbort(this.detectFacts());
+        if (runId !== this.installRunId || this.closed) return;
+        assertNotAborted();
+
+        const outcome = await raceWithAbort(
+          installer({
+            facts: () => this.facts,
+            toolchain: () => this.toolchain,
+            env: this.env,
+            home: this.options.home,
+            dataDir: this.options.dataDir,
+            signal: controller.signal,
+            log: this.log,
+            onProgress: (patch) => {
+              if (runId !== this.installRunId || this.closed) return;
+              this.installState = { ...this.installState, ...patch, updatedAt: Date.now() };
+              this.emit();
+            },
+          }),
+        );
+        if (runId !== this.installRunId || this.closed) return;
+        assertNotAborted();
+        this.installState = {
+          phase: "verifying",
+          method: outcome.method,
+          fallbackReason: outcome.fallbackReason,
+          startedAt,
+          updatedAt: Date.now(),
+        };
+        this.emit();
+
+        await raceWithAbort(this.detectFacts(true));
+        if (runId !== this.installRunId || this.closed) return;
+        assertNotAborted();
+        // 等待安装前可能正在进行的旧 recheck 完成，避免复用旧的 missing 结果。
+        if (this.rechecking) await raceWithAbort(this.rechecking.catch(() => undefined));
+        if (runId !== this.installRunId || this.closed) return;
+        assertNotAborted();
+        await raceWithAbort(this.recheck(true));
+        if (runId !== this.installRunId || this.closed) return;
+        assertNotAborted();
+
+        if (this.toolchain.state === "ready") {
+          this.handoffAt = null;
+          this.installState = {
+            phase: "succeeded",
+            method: outcome.method,
+            fallbackReason: outcome.fallbackReason,
+            startedAt,
+            updatedAt: Date.now(),
+            installedPath: this.toolchain.path,
+            installedVersion: this.toolchain.version,
+          };
+        } else {
+          this.installState = {
+            phase: "failed",
+            method: outcome.method,
+            fallbackReason: outcome.fallbackReason,
+            startedAt,
+            updatedAt: Date.now(),
+            error: this.toolchain.error || "Typst finished installing, but `typst --version` could not be verified.",
+          };
+        }
+        this.emit();
+      } catch (error) {
+        if (runId !== this.installRunId || this.closed) return;
+        const timedOutNow = timedOut || controller.signal.reason === "timeout";
+        const cancelled = !timedOutNow && (error instanceof InstallCancelledError || controller.signal.aborted);
+        this.installState = cancelled
+          ? { ...this.installState, phase: "cancelled", updatedAt: Date.now(), error: undefined }
+          : {
+              ...this.installState,
+              phase: "failed",
+              updatedAt: Date.now(),
+              error: timedOutNow
+                ? `Typst installation timed out after ${Math.round(LIMITS.installTotalTimeoutMs / 60_000)} minutes. Check your network or install Typst manually.`
+                : error instanceof Error
+                  ? error.message.slice(0, 600)
+                  : String(error).slice(0, 600),
+            };
+        this.emit();
+      } finally {
+        clearTimeout(timeoutTimer);
+        if (this.installAbort === controller) this.installAbort = null;
+      }
+    })();
+  }
+
+  /** 取消正在进行的插件一键自装。 */
+  cancelInstall() {
+    if (!this.installAbort) return;
+    this.installRunId += 1;
+    const controller = this.installAbort;
+    this.installAbort = null;
+    controller.abort();
+    this.installState = { ...this.installState, phase: "cancelled", updatedAt: Date.now(), error: undefined };
     this.emit();
   }
 
@@ -224,7 +430,7 @@ export class TypstSession {
     if (enabled && !this.setupTimer && !this.closed) {
       this.setupTicks = 0;
       this.setupTimer = setInterval(() => {
-        if (this.toolchain.state === "ready" || this.toolchain.state === "unknown" || this.rechecking) return;
+        if (this.toolchain.state === "ready" || this.toolchain.state === "unknown" || this.rechecking || isInstallingPhase(this.installState.phase)) return;
         const shell = ++this.setupTicks % LIMITS.setupShellEvery === 0;
         if (shell) void this.detectFacts(true);
         void this.recheck(shell).catch((error) => this.log(`recheck failed: ${error}`));
@@ -796,6 +1002,12 @@ export class TypstSession {
   async close() {
     this.closed = true;
     this.watchSetup(false);
+    if (this.installAbort) {
+      this.installRunId += 1;
+      const controller = this.installAbort;
+      this.installAbort = null;
+      controller.abort();
+    }
     await this.stopWatcher();
     if (this.buildDir) await rm(this.buildDir, { recursive: true, force: true }).catch(() => undefined);
   }

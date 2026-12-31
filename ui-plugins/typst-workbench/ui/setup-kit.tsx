@@ -377,9 +377,22 @@ export function Handoff({ k, title, message, onHandoff }: { k: KitStrings; title
   );
 }
 
-/** 已交给 Agent：发送卡片收成一条，消息可以再看、再复制、再发送。 */
-export function SentStrip({ k, message, onHandoff }: { k: KitStrings; message: AgentMessage; onHandoff: () => Promise<unknown> }) {
+/** 已交给 Agent：发送卡片收成一条，消息可以再看、再复制、再发送，也随时可取消等待避免锁死面板。 */
+export function SentStrip({
+  k,
+  message,
+  onHandoff,
+  onCancel,
+  cancelLabel,
+}: {
+  k: KitStrings;
+  message: AgentMessage;
+  onHandoff: () => Promise<unknown>;
+  onCancel?: () => Promise<unknown>;
+  cancelLabel?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { busy, failed, send } = useSend(message, onHandoff);
   return (
@@ -392,6 +405,23 @@ export function SentStrip({ k, message, onHandoff }: { k: KitStrings; message: A
           <div className="t">{k.sentTitle}</div>
           <div className="d">{k.sentBody}</div>
         </div>
+      </div>
+      <div className="sent-actions">
+        {onCancel && (
+          <button
+            type="button"
+            className="btn outline sm"
+            disabled={cancelling}
+            onClick={() => {
+              setCancelling(true);
+              void onCancel()
+                .catch(() => undefined)
+                .finally(() => setCancelling(false));
+            }}
+          >
+            {cancelLabel ?? k.showLess}
+          </button>
+        )}
         <button type="button" className="btn ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? k.hideMessage : k.showMessage}
         </button>

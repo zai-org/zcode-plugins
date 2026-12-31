@@ -322,6 +322,8 @@ def _synthesize_chunk(text: str, voice: str) -> bytes:
                                               idempotency_key=toolhub.new_idempotency_key(),
                                               timeout_seconds=toolhub.TTS_TIMEOUT_SECONDS)
     except toolhub.ToolHubError as exc:
+        if exc.is_daily_limit:
+            raise _TTSFailure("daily_tool_limit_exceeded", rejected=True, detail=str(exc)) from None
         if exc.detail.get("auth_error") or exc.code == 3706 or "identity" in str(exc):
             raise _TTSFailure("identity_unavailable", rejected=True, detail=str(exc)[:300]) from None
         if exc.code == 3002:
@@ -446,7 +448,7 @@ def request_tts(args: dict, ctx: RunContext) -> ToolResult:
                     return _error(saved.get("error_code", "request_failed"),
                                   unknown=bool(saved.get("completion_unknown")), request_id=prior,
                                   status_code=saved.get("status_code"))
-                if saved.get("status") not in ("failed", "completed"):
+                if saved.get("status") not in ("failed", "completed", "partial"):
                     return _error("request_ledger_invalid", request_id=prior)
             saved = read_object(record_path)
             if saved and request_id not in ledger.get("requests", []):
@@ -465,7 +467,24 @@ def request_tts(args: dict, ctx: RunContext) -> ToolResult:
             if not channel["available"]:
                 return _error("identity_unavailable", request_id=request_id,
                               detail="; ".join(channel["reasons"]))
-            attempts = 0 if saved.get("rejected") else int(saved.get('attempts', 0))
+            chunks = _chunks(text)
+            parts: list[bytes] = []
+            partial_audio = record_path.with_name("partial.wav")
+            completed = 0
+            checkpoint = {}
+            if saved.get("status") == "partial" or "completed_chunks" in saved:
+                # Only resume the exact request, including its voice and chunk boundaries.
+                completed = saved.get("completed_chunks")
+                if (type(completed) is not int or not 0 < completed < len(chunks)
+                        or saved.get("chunks_sha256") != _digest(chunks)
+                        or not partial_audio.is_file() or partial_audio.stat().st_size > MAX_AUDIO_BYTES):
+                    return _error("partial_audio_missing_or_changed", request_id=request_id)
+                prefix = partial_audio.read_bytes()
+                if hashlib.sha256(prefix).hexdigest() != saved.get("partial_sha256"):
+                    return _error("partial_audio_missing_or_changed", request_id=request_id)
+                parts.append(prefix)
+                checkpoint = {k: saved[k] for k in ("completed_chunks", "chunks_sha256", "partial_sha256")}
+            attempts = 0 if saved.get("rejected") or saved.get("status") == "partial" else int(saved.get("attempts", 0))
             if attempts >= MAX_ATTEMPTS:
                 return _error('retry_limit_reached', request_id=request_id)
             # A surviving request directory without its ledger is not a fresh take.
@@ -480,15 +499,17 @@ def request_tts(args: dict, ctx: RunContext) -> ToolResult:
             write_object(record_path, record)
 
             def failed(code, *, retryable=False, unknown=False, status_code=None, rejected=False, detail=None):
-                write_object(record_path, {**record, "status": "failed", "error_code": code,
+                # A later transient failure must not discard a previously paid prefix.
+                write_object(record_path, {**record, **checkpoint, "status": "failed", "error_code": code,
                                           "retryable": retryable, "completion_unknown": unknown,
                                           "status_code": status_code, "rejected": rejected})
                 return _error(code, retryable=retryable, unknown=unknown,
                               request_id=request_id, status_code=status_code, detail=detail)
 
-            chunks = _chunks(text)
             try:
-                parts = [_synthesize_chunk(chunk, voice) for chunk in chunks]
+                for chunk in chunks[completed:]:
+                    parts.append(_synthesize_chunk(chunk, voice))
+                    completed += 1
                 content = _join_wavs(parts) if len(parts) > 1 else parts[0]
                 if "speed" in payload:
                     content = _apply_speed(content, payload["speed"])
@@ -496,6 +517,22 @@ def request_tts(args: dict, ctx: RunContext) -> ToolResult:
                     return failed("audio_response_too_large")
                 duration = _wav_duration(content)
             except _TTSFailure as exc:
+                if exc.code == "daily_tool_limit_exceeded" and completed:
+                    # The denied chunk was free, but earlier chunks may already have been billed.
+                    try:
+                        prefix = _join_wavs(parts) if len(parts) > 1 else parts[0]
+                        _wav_duration(prefix)
+                        publish_files({partial_audio: prefix})
+                    except (EOFError, wave.Error, ValueError, OSError):
+                        return failed(exc.code, detail=f"{exc.detail} 已完成的 {completed} 段可能已计费，音频保存失败。")
+                    write_object(record_path, {**record, "status": "partial", "error_code": exc.code,
+                                              "retryable": False, "completion_unknown": False, "rejected": False,
+                                              "completed_chunks": completed, "chunks_sha256": _digest(chunks),
+                                              "partial_sha256": hashlib.sha256(prefix).hexdigest()})
+                    result = _error(exc.code, request_id=request_id,
+                                    detail=f"{exc.detail} 已完成的 {completed} 段可能已计费，相同参数可续接剩余分段。")
+                    result.data["completed_chunks"] = completed
+                    return result
                 return failed(exc.code, retryable=exc.retryable, unknown=exc.unknown, rejected=exc.rejected,
                               detail=exc.detail)
             except (EOFError, wave.Error, ValueError):
@@ -505,6 +542,8 @@ def request_tts(args: dict, ctx: RunContext) -> ToolResult:
             write_object(record_path, {**record, "status": "completed", "completed_at": time.time(),
                                       "audio_sha256": file_digest(cached_audio), "duration_seconds": duration,
                                       "chunks": len(chunks)})
+            if checkpoint:
+                partial_audio.unlink(missing_ok=True)
             protect_outputs([output], [record_path, scope_path, cached_audio])
             publish_files({output: cached_audio})
             return ToolResult("Generated TTS audio", artifacts=[str(output)],
