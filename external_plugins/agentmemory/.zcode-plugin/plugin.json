@@ -1,0 +1,19 @@
+{
+  "name": "agentmemory",
+  "description": "Save project decisions in a local AgentMemory server and recall the reasons behind them in a new ZCode session.",
+  "description_i18n": {
+    "en": "Save project decisions in a local AgentMemory server and recall the reasons behind them in a new ZCode session.",
+    "zh-CN": "将项目决策保存到本地 AgentMemory 服务器，在新的 ZCode 会话中查找决策及其原因。"
+  },
+  "version": "0.9.41",
+  "author": {
+    "name": "Rohit Ghumare",
+    "url": "https://github.com/rohitg00"
+  },
+  "keywords": [
+    "memory",
+    "recall",
+    "project-decisions",
+    "mcp"
+  ]
+}
