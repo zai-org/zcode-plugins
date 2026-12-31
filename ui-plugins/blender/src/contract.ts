@@ -1,5 +1,5 @@
 export const PLUGIN_NAME = "blender";
-export const PLUGIN_VERSION = "0.5.1";
+export const PLUGIN_VERSION = "0.5.2";
 export const SURFACE_ID = "blender";
 export const PANEL_URI = `ui://${PLUGIN_NAME}/panel.html`;
 export const MODEL_URI_TEMPLATE = `ui://${PLUGIN_NAME}/model/{key}/{part}`;

@@ -31,12 +31,13 @@ Ask the Agent:
 
 ## CLI Workflow and Permissions
 
-- Interactive desktop modeling keeps one main `.blend` project and follows Blender's normal save/close flow before reopening (see [skills/cli/SKILL.md](skills/cli/SKILL.md)); explicit batch or headless jobs may run with `--background`.
+- Modeling, rendering, and export run headlessly with `--background` by default so the desktop Blender window does not pop up and interrupt your workflow; finished models are showcased inside ZCode's side panel. The desktop GUI is launched only when you explicitly ask to open or edit the project in Blender (in which case it follows Blender's normal save/close flow before reopening; see [skills/cli/SKILL.md](skills/cli/SKILL.md)).
 - Installing Blender requires explicit user request or consent. No account or API key is needed. Exported `.blend` preview caches live inside plugin-owned data storage with automatic LRU pruning. Platform installation paths differ; Windows and Linux runtime behavior has not been validated for this plugin.
 - References: [Blender downloads](https://www.blender.org/download/), [CLI manual](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html), [Python API](https://docs.blender.org/api/current/).
 
 ## Changelog
 
+- `0.5.2`: Switched the default CLI modeling workflow to headless `--background` execution paired with sidebar 3D preview so the Blender desktop app no longer pops up unless explicitly requested.
 - `0.5.1`: Fixed LRU cache eviction ordering and `.gltf` external-asset cache invalidation, added pre-read `.gltf` asset size validation and atomic cache writes, guarded WebGL initialization failures with a bilingual error overlay, synced `.claude-plugin/plugin.json`, and hardened the fallback temp cache directory.
 - `0.5.0`: Added a stateless MCP 2.0 Three.js 3D showcase side panel (`show_model`) while keeping the official Blender CLI `setup` and `cli` skills from `0.4.x`.
 - This plugin retains the package GPL-3.0-or-later license; Blender is distributed separately under its upstream license; bundled runtime notices are shipped in `dist/THIRD_PARTY_NOTICES.txt`.

@@ -1,6 +1,6 @@
 {
   "name": "@zcode/plugin-blender",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Stateless MCP 2.0 finished-model 3D viewer for the official ZCode Blender plugin.",
   "license": "GPL-3.0-or-later",

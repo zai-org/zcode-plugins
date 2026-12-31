@@ -1,6 +1,6 @@
 {
   "name": "blender",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
   "description_i18n": {
     "en": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",

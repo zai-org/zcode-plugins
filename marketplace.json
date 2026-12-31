@@ -1364,7 +1364,7 @@
         "en": "Use the official Blender CLI to install or locate Blender, model via bpy, and showcase finished 3D models (.glb, .gltf, .blend) in ZCode's interactive 3D viewer panel.",
         "zh-CN": "引导安装和使用官方 Blender CLI 建模，并在 ZCode 侧栏通过轻量化 3D 预览面板交互展示 .glb / .gltf / .blend 成品模型。"
       },
-      "version": "0.5.1",
+      "version": "0.5.2",
       "author": {
         "name": "Z.ai",
         "url": "https://z.ai"
