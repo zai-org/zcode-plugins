@@ -780,6 +780,16 @@
     "sha256": "c632379c45e0223d7e820d35c0412056e319dcd6b04263df91794b223ffd720a"
   },
   {
+    "name": "etch",
+    "icon": "etch/icon.png",
+    "source": "Original brand artwork of Etchion in assets/etch/icon.svg: three etched bars (ink, cinnabar, ink) on a paper-colored square; the same glyph as the Etch mark on https://etchion.com.",
+    "matchedBy": "original-artwork",
+    "homepage": "https://etchion.com",
+    "mimeType": "image/png",
+    "sha256": "6af959bd7adbdcfba46ba15776bd3ff33ac07fa57f090753db41c61d64d4cb4a",
+    "transformation": "Rendered from the adjacent SVG geometry with Pillow at 8x supersampling and LANCZOS downsampling to an opaque 512x512 canvas; mark centered at 70% extent; no baked corner radius."
+  },
+  {
     "name": "exa",
     "icon": "exa/icon.png",
     "source": "https://github.com/exa-labs.png?size=512",

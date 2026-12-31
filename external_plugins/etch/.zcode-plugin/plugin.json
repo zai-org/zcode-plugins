@@ -1,0 +1,44 @@
+{
+  "name": "etch",
+  "version": "0.1.6",
+  "description": "Etchion, Etch your AI memory. Etch is a local-first AI memory component by Etchion.",
+  "description_i18n": {
+    "en": "Etchion, Etch your AI memory. Etch is a local-first AI memory component by Etchion.",
+    "zh-CN": "忆刻，让你的AI记住你。Etch 是 Etchion 出品的本地优先 AI 记忆组件。"
+  },
+  "author": {
+    "name": "Etchion"
+  },
+  "license": "Apache-2.0",
+  "commands": "./commands",
+  "mcpServers": {
+    "etch": {
+      "type": "stdio",
+      "command": "${ZCODE_PLUGIN_ROOT}/runtime/python.exe",
+      "args": [
+        "-m",
+        "etch.mcp"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "ETCH_HOST_APP": "zcode",
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "console",
+        "title": {
+          "zh-CN": "Etch 控制台",
+          "en-US": "Etch Console"
+        },
+        "server": "etch",
+        "resourceUri": "ui://etch/console.html",
+        "availability": "session"
+      }
+    ]
+  }
+}

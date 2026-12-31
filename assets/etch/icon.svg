@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Etch">
+  <rect width="512" height="512" fill="#F4F0E6"/>
+  <g transform="translate(-12.8 -12.8) scale(22.4)">
+    <path fill="#141311" d="M4 4H20L16.8 7.2H4Z"/>
+    <path fill="#C23B2A" d="M4 10.4H15.2L12 13.6H4Z"/>
+    <path fill="#141311" d="M4 16.8H20L16.8 20H4Z"/>
+  </g>
+</svg>

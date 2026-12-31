@@ -1,0 +1,62 @@
+{
+  "description": "Etch memory hooks: SessionStart instructions, UserPromptSubmit recall, Stop evidence.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "${ZCODE_PLUGIN_ROOT}/runtime/python.exe",
+            "args": [
+              "-X",
+              "utf8",
+              "-m",
+              "etch",
+              "hook",
+              "session"
+            ],
+            "timeoutMs": 4000
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "${ZCODE_PLUGIN_ROOT}/runtime/python.exe",
+            "args": [
+              "-X",
+              "utf8",
+              "-m",
+              "etch",
+              "hook",
+              "prompt"
+            ],
+            "timeoutMs": 4000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "${ZCODE_PLUGIN_ROOT}/runtime/python.exe",
+            "args": [
+              "-X",
+              "utf8",
+              "-m",
+              "etch",
+              "hook",
+              "stop"
+            ],
+            "timeoutMs": 4000
+          }
+        ]
+      }
+    ]
+  }
+}
