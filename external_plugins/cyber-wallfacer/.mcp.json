@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "wallfacer": {
+      "type": "stdio",
+      "command": "wallfacer",
+      "args": [
+        "mcp",
+        "--allow-root",
+        "."
+      ],
+      "enabled": true,
+      "timeoutMs": 180000
+    }
+  }
+}
