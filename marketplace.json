@@ -2170,6 +2170,29 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "3dmodelposer",
+      "source": "./external_plugins/3dmodelposer",
+      "version": "1.0.0",
+      "description": "Find 3D pose references for drawing, view them from several angles, and plan timed gesture practice.",
+      "description_i18n": {
+        "en": "Find 3D pose references for drawing, view them from several angles, and plan timed gesture practice.",
+        "zh-CN": "查找绘画用的 3D 姿势参考，多角度查看，并生成限时速写练习列表。"
+      },
+      "author": {
+        "name": "3D Model Poser",
+        "email": "support@3dmodelposer.com",
+        "url": "https://3dmodelposer.com"
+      },
+      "category": "productivity",
+      "keywords": [
+        "3d",
+        "pose-reference",
+        "drawing",
+        "anatomy",
+        "gesture-practice"
+      ]
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "3dmodelposer": {
+      "type": "http",
+      "url": "https://3dmodelposer.com/api/mcp/zcode"
+    }
+  }
+}
