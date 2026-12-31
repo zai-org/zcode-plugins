@@ -2168,6 +2168,29 @@
         "triage",
         "mcp"
       ]
+    },
+    {
+      "name": "cyber-wallfacer",
+      "source": "./external_plugins/cyber-wallfacer",
+      "version": "0.14.0",
+      "description": "Blue-team-first, white-box AI security agent for reverse attack-chain deduction, multi-layer verification, and risk closure.",
+      "description_i18n": {
+        "en": "Blue-team-first, white-box AI security agent for reverse attack-chain deduction, multi-layer verification, and risk closure.",
+        "zh-CN": "蓝队优先的白盒 AI 安全 Agent：支持逆向攻击链推演、多层锚点验证与隔离沙箱闭环证明（零第三方运行时依赖）。"
+      },
+      "author": {
+        "name": "kentzjh-cmd",
+        "url": "https://github.com/kentzjh-cmd"
+      },
+      "category": "developer-tools",
+      "keywords": [
+        "security",
+        "blue-team",
+        "mcp",
+        "sast",
+        "attack-chain",
+        "sarif"
+      ]
     }
   ]
 }
