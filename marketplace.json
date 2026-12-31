@@ -2200,6 +2200,38 @@
         "name": "Z.ai",
         "url": "https://z.ai"
       }
+    },
+    {
+      "name": "etch",
+      "source": "./external_plugins/etch",
+      "displayName": "Etch",
+      "displayName_i18n": {
+        "en": "Etch",
+        "zh-CN": "Etch"
+      },
+      "version": "0.1.6",
+      "description": "Etchion, Etch your AI memory. Etch is a local-first AI memory component by Etchion.",
+      "description_i18n": {
+        "en": "Etchion, Etch your AI memory. Etch is a local-first AI memory component by Etchion.",
+        "zh-CN": "忆刻，让你的AI记住你。Etch 是 Etchion 出品的本地优先 AI 记忆组件。"
+      },
+      "author": {
+        "name": "Etchion",
+        "url": "https://etchion.com"
+      },
+      "category": "productivity",
+      "keywords": [
+        "memory",
+        "ai-memory",
+        "long-term-memory",
+        "mcp",
+        "recall",
+        "sync",
+        "e2e-encryption"
+      ],
+      "license": "Apache-2.0",
+      "homepage": "https://etchion.com",
+      "repository": "https://github.com/etchion/etch"
     }
   ]
 }

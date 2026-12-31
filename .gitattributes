@@ -39,3 +39,10 @@ ui-plugins/*craft/patches/*.patch -whitespace
 ui-plugins/craft-runtime/fonts/OFL-LXGWWenKai.txt -whitespace
 # Preserve vendored clawpdf prebuilt bundle bytes without whitespace normalization.
 plugins/legal/legal-mcp/eu-official/vendor/clawpdf/dist/vendor/pdfium.esm.js -whitespace
+
+# Preserve vendored Python/third-party license and library bytes without whitespace normalization.
+external_plugins/etch/runtime/LICENSE.txt -whitespace
+external_plugins/etch/runtime/LICENSES/cffi/LICENSE -whitespace
+external_plugins/etch/runtime/LICENSES/pycparser/LICENSE -whitespace
+external_plugins/etch/runtime/site-packages/cffi/recompiler.py -whitespace
+external_plugins/etch/runtime/site-packages/colorama/__init__.py -whitespace
