@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "samefont-ai": {
+      "type": "http",
+      "url": "https://samefontai.com/mcp"
+    }
+  }
+}

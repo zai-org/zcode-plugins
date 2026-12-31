@@ -1,0 +1,25 @@
+{
+  "name": "samefont-ai",
+  "version": "1.0.0",
+  "description": "Remote MCP server and agent skill for SameFont AI (https://samefontai.com). Plan browser image text edits, estimate credits, pick workflows, and verify document compliance.",
+  "description_i18n": {
+    "en": "Remote MCP server and agent skill for SameFont AI (https://samefontai.com). Plan browser image text edits, estimate credits, pick workflows, and verify document compliance.",
+    "zh-CN": "SameFont AI（https://samefontai.com）官方远程 MCP 与 Agent Skill 插件包。用于规划图片同字体改字、估算积分、匹配工作流并校验文档合规边界。"
+  },
+  "author": {
+    "name": "SameFont AI",
+    "email": "support@samefontai.com",
+    "url": "https://samefontai.com"
+  },
+  "homepage": "https://samefontai.com",
+  "repository": "https://github.com/windycylind/samefont-ai-mcp",
+  "license": "MIT",
+  "keywords": [
+    "image-text-editor",
+    "font-matching",
+    "ocr",
+    "screenshot-editor",
+    "privacy-blur",
+    "mcp"
+  ]
+}
