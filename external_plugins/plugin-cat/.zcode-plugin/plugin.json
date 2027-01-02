@@ -1,0 +1,20 @@
+{
+  "name": "plugin-cat",
+  "version": "0.1.0",
+  "description": "Plugin Cat: checks capability gaps before a project starts and recommends best-fit plugins from a cross-market catalog with reasons, install steps and prerequisites.",
+  "description_i18n": {
+    "en": "Plugin Cat: checks capability gaps before a project starts and recommends best-fit plugins from a cross-market catalog with reasons, install steps and prerequisites.",
+    "zh-CN": "插件猫：在项目开工前检查能力缺口，从跨市场目录中推荐最合适的插件，并给出理由、安装方式与前提。"
+  },
+  "author": {
+    "name": "Plugin Cat"
+  },
+  "license": "MIT",
+  "keywords": [
+    "plugins",
+    "marketplace",
+    "recommendation",
+    "selection",
+    "workflow"
+  ]
+}
