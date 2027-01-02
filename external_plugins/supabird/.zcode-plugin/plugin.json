@@ -1,0 +1,32 @@
+{
+  "name": "supabird",
+  "displayName": "SupaBird",
+  "version": "1.0.0",
+  "description": "Find post ideas, write in your own voice, and schedule posts on X, LinkedIn, Threads, Bluesky, Instagram and TikTok with SupaBird. Sign in with your SupaBird account.",
+  "description_i18n": {
+    "en": "Find post ideas, write in your own voice, and schedule posts on X, LinkedIn, Threads, Bluesky, Instagram and TikTok with SupaBird. Sign in with your SupaBird account.",
+    "zh-CN": "使用 SupaBird 寻找帖子灵感、用自己的风格写作，并定时发布到 X、LinkedIn、Threads、Bluesky、Instagram 和 TikTok。使用 SupaBird 账号登录。"
+  },
+  "author": {
+    "name": "SupaBird",
+    "url": "https://supabird.io"
+  },
+  "homepage": "https://supabird.io",
+  "repository": "https://github.com/Farid18baku/supabird-mcp",
+  "license": "MIT",
+  "keywords": [
+    "supabird",
+    "social-media",
+    "scheduling",
+    "content",
+    "marketing",
+    "x",
+    "linkedin",
+    "threads",
+    "bluesky",
+    "instagram",
+    "tiktok"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}
