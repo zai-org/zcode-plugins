@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "adaptorch": {
+      "type": "http",
+      "url": "https://adaptorch.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ADAPTORCH_API_KEY}"
+      }
+    }
+  }
+}
+
+
+
+
+
+
+
+
+
+
+

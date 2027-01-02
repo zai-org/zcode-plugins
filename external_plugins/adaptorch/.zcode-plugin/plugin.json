@@ -1,0 +1,46 @@
+{
+  "name": "adaptorch",
+  "version": "0.1.0",
+  "description": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
+  "description_i18n": {
+    "en": "Hosted review records and run evidence for AI coding agent changes through the AdaptOrch MCP service.",
+    "zh-CN": "通过 AdaptOrch MCP 服务为 AI 编码代理的变更提供托管审查记录和运行证据。"
+  },
+  "author": {
+    "name": "ClassicMate",
+    "url": "https://adaptorch.com"
+  },
+  "homepage": "https://adaptorch.com",
+  "repository": "https://github.com/dmae97/Adaptorch-MCP",
+  "license": "LicenseRef-Proprietary",
+  "keywords": [
+    "adaptorch",
+    "mcp"
+  ],
+  "userConfig": {
+    "apiKey": {
+      "title": "AdaptOrch API key",
+      "description": "Create it at https://adaptorch.com/app/api-keys. It starts with ado_. While it is empty the tools are listed, but calls return a setup error.",
+      "type": "string",
+      "default": ""
+    },
+    "provider": {
+      "title": "Model provider",
+      "description": "Provider name for runs that call a model, for example openai. Set it together with the model ID and the provider key, or leave all three empty.",
+      "type": "string",
+      "default": ""
+    },
+    "providerModel": {
+      "title": "Model ID",
+      "description": "Exact model ID at that provider. The provider bills the tokens separately.",
+      "type": "string",
+      "default": ""
+    },
+    "providerApiKey": {
+      "title": "Model provider API key",
+      "description": "Your own key for that provider. It is sent only with calls that need a model, never as a tool argument.",
+      "type": "string",
+      "default": ""
+    }
+  }
+}
