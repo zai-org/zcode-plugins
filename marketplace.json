@@ -42,6 +42,34 @@
       ]
     },
     {
+      "name": "jolink-runtime",
+      "source": "./external_plugins/jolink-runtime",
+      "displayName": "joLink",
+      "description": "Rerun selected JUnit tests faster with incremental Java compilation in Maven and Gradle projects. Start Spring Boot apps and debug them locally with joLink.",
+      "description_i18n": {
+        "en": "Rerun selected JUnit tests faster with incremental Java compilation in Maven and Gradle projects. Start Spring Boot apps and debug them locally with joLink.",
+        "zh-CN": "通过 joLink 增量编译 Java 代码，加快 Maven 和 Gradle 项目中指定 JUnit 测试的重跑速度。支持在本地启动和调试 Spring Boot 应用。"
+      },
+      "version": "0.1.0-alpha.1",
+      "author": {
+        "name": "L1ch404",
+        "url": "https://github.com/L1ch404"
+      },
+      "homepage": "https://github.com/L1ch404/joLink-runtime",
+      "repository": "https://github.com/L1ch404/joLink-runtime",
+      "keywords": [
+        "java",
+        "junit",
+        "maven",
+        "gradle",
+        "spring-boot",
+        "incremental-compilation",
+        "debugging",
+        "mcp"
+      ],
+      "category": "developer-tools"
+    },
+    {
       "name": "360tianyu",
       "source": "./external_plugins/360tianyu",
       "version": "0.1.18",

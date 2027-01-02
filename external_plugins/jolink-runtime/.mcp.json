@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "jolink-runtime": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "jolink-runtime==0.1.0a15",
+        "jolink-runtime"
+      ],
+      "env": {
+        "JOLINK_DOWNLOAD_MIRROR": "official",
+        "JOLINK_JDT_GC_AFTER_BUILD": "1"
+      },
+      "timeoutMs": 120000
+    }
+  }
+}
