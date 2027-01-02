@@ -2656,5 +2656,13 @@
     "homepage": "https://kling.ai",
     "mimeType": "image/png",
     "sha256": "e5c2657bc2c8ffa39db6e7f80fa7a9546303ec04259d32f942ecb95b90bc95d3"
+  },
+  {
+    "name": "supabird",
+    "icon": "supabird/icon.png",
+    "source": "https://raw.githubusercontent.com/Farid18baku/supabird-mcp/main/assets/supabird-icon-512.png",
+    "homepage": "https://supabird.io",
+    "mimeType": "image/png",
+    "sha256": "744e0880747199ab442da7e1faf3456e35102a58684f4f4c6dc4d0275fd07ee9"
   }
 ]

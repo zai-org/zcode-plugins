@@ -2200,6 +2200,57 @@
         "name": "Z.ai",
         "url": "https://z.ai"
       }
+    },
+    {
+      "name": "supabird",
+      "displayName": "SupaBird",
+      "source": "./external_plugins/supabird",
+      "description": "Find post ideas, write in your own voice, and schedule posts on X, LinkedIn, Threads, Bluesky, Instagram and TikTok with SupaBird. Sign in with your SupaBird account.",
+      "description_i18n": {
+        "en": "Find post ideas, write in your own voice, and schedule posts on X, LinkedIn, Threads, Bluesky, Instagram and TikTok with SupaBird. Sign in with your SupaBird account.",
+        "zh-CN": "使用 SupaBird 寻找帖子灵感、用自己的风格写作，并定时发布到 X、LinkedIn、Threads、Bluesky、Instagram 和 TikTok。使用 SupaBird 账号登录。"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "SupaBird",
+        "url": "https://supabird.io"
+      },
+      "homepage": "https://supabird.io",
+      "license": "MIT",
+      "keywords": [
+        "supabird",
+        "social-media",
+        "scheduling",
+        "content",
+        "marketing",
+        "x",
+        "linkedin",
+        "threads",
+        "bluesky",
+        "instagram",
+        "tiktok"
+      ],
+      "category": "productivity",
+      "privacyPolicy": "https://supabird.io/privacy",
+      "termsOfService": "https://supabird.io/terms",
+      "examplePrompts": [
+        "What is in my posting queue this week?",
+        "Save this as a draft for X and LinkedIn: We just shipped dark mode.",
+        "How did my posts do yesterday?"
+      ],
+      "examplePrompts_i18n": {
+        "en": [
+          "What is in my posting queue this week?",
+          "Save this as a draft for X and LinkedIn: We just shipped dark mode.",
+          "How did my posts do yesterday?"
+        ],
+        "zh-CN": [
+          "我本周的发布队列里有什么？",
+          "把这段内容存为 X 和 LinkedIn 的草稿：We just shipped dark mode.",
+          "我昨天的帖子表现如何？"
+        ]
+      },
+      "icon": "https://cdn-zcode.z.ai/zcode/official-plugin/assets/supabird/icon.png"
     }
   ]
 }
