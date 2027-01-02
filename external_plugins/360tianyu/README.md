@@ -2,7 +2,7 @@
 
 [简体中文](README_CN.md)
 
-Use 360TianYu in ZCode for application hardening, security scans, task tracking, artifact and report retrieval, risk queries, and AI interpretation. Version `0.1.17` is listed under `developer-tools`.
+Use 360TianYu in ZCode for application hardening, security scans, task tracking, artifact and report retrieval, risk queries, and AI interpretation. Version `0.1.19` is listed under `developer-tools`.
 
 ## Contents
 
@@ -80,7 +80,7 @@ The conventional [Windows](skills/360tianyu/references/credential-setup/windows.
 
 ## Dependencies, permissions, and side effects
 
-The Agent in the current ZCode session follows the Skill and command, using the session's existing tools for files and HTTP requests. Execution requires suitable file read/write and command or HTTP permissions, valid 360TianYu product resources, and category-specific APIId/APIKey credentials. See [ZCode setup](ZCODE.md) for configuration; keep both ID and KEY values out of project files and chat.
+The Agent in the current ZCode session follows the Skill and command, using the session's existing tools for files and HTTP requests. Execution requires suitable file read/write and command or HTTP permissions, valid 360TianYu product resources, and APIId/APIKey credentials for the requested operation. Check the API response to determine whether the operation is authorized. See [ZCode setup](ZCODE.md) for configuration; keep both ID and KEY values out of project files and chat.
 
 Confirm a dedicated working directory before execution. If the user has none and agrees, use `.tianyu` in the current project. Keep necessary helper scripts together in the current task's temporary directory and reuse them. The [execution policy](skills/360tianyu/references/execution-environment.md) defines directory boundaries, the Windows PowerShell probe and silent cmd fallback, ordinary privileges by default, and the two privilege exceptions.
 

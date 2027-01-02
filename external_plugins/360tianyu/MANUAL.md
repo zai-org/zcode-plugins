@@ -91,7 +91,7 @@
 | 加固 | `TIANYU_JIAGU_API_ID`、`TIANYU_JIAGU_API_KEY` |
 | 检测及检测结果 AI 解读 | `TIANYU_SCAN_API_ID`、`TIANYU_SCAN_API_KEY` |
 
-只配置所需业务的一组；两类业务都需要时才配置两组。API_ID、API_KEY 的实际值由用户在本机填写，不发送到聊天、附件或 Agent 工具参数中，不写入报告或项目文件。
+按本次业务选择表中的配置项。产品调用权限以对应 API 的实际响应为准。API_ID、API_KEY 的实际值由用户在本机填写，不发送到聊天、附件或 Agent 工具参数中，不写入报告或项目文件。
 
 - 免重启临时方式：按 [临时配置指导](TEMPORARY-CREDENTIALS.md)，使用已有 Shell／PowerShell 工具在独立本机终端私密输入。当前用户的受限临时引用一小时有效，供本次业务进程读取，不强制 Python；工具与权限须可用，任务结束后清理。
 - Windows 常规方式：按 [本机配置步骤](skills/360tianyu/references/credential-setup/windows.md) 设置当前用户环境变量，完整退出并重启 ZCode，再打开新会话。
