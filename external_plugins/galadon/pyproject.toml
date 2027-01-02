@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "galadon"
+version = "0.3.11"
+description = "A five-stage engineering loop for agent-built projects, with a layout/stack scaffold generator."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Lumos-789" }]
+dependencies = ["PyYAML>=6"]
+
+[project.scripts]
+galadon = "galadon.__main__:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# The templates are the scaffold: a pip-installed CLI without them could not
+# run `init`. The dot patterns carry the `.gitkeep` files that keep the empty
+# `.agents/` slots.
+[tool.setuptools.package-data]
+galadon = ["templates/**/*", "templates/**/.*", "templates/**/*/.gitkeep"]
