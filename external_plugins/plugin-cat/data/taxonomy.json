@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "hosts": [
+    {
+      "id": "zcode",
+      "label": "ZCode",
+      "install": "在 ZCode 的「插件市场」搜索插件名安装"
+    },
+    {
+      "id": "claude-code",
+      "label": "Claude Code",
+      "install": "在 Claude Code 中运行 /plugin 浏览或搜索后安装"
+    },
+    {
+      "id": "trae",
+      "label": "Trae",
+      "install": "在 Trae 的插件市场 / MCP 市场中搜索并安装（当前种子数据需在宿主内核实）"
+    },
+    {
+      "id": "deepseek-dsh",
+      "label": "DeepSeek Harness (dsh)",
+      "install": "在 dsh 中配置对应 MCP server（当前种子数据需在宿主内核实）"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "game-dev",
+      "label": "游戏开发",
+      "description": "做可玩的游戏原型、小游戏或完整游戏",
+      "keywords": ["游戏", "小游戏", "game", "可玩", "玩法", "关卡", "射击", "rpg", "roguelike", "塔防", "贪吃蛇", "2048", "消消乐", "独立游戏", "游戏原型"]
+    },
+    {
+      "id": "game-assets",
+      "label": "游戏素材/美术",
+      "description": "游戏画面、角色、贴图、立绘等美术素材",
+      "keywords": ["素材", "贴图", "立绘", "精灵图", "像素画", "游戏美术", "画面", "美术", "角色", "场景", "道具", "图标"]
+    },
+    {
+      "id": "3d-model",
+      "label": "3D 模型/建模",
+      "description": "生成、编辑或预览 3D 模型",
+      "keywords": ["3d模型", "3d 模型", "建模", "3d打印", "三维模型", "低模", "绑骨", "3d生成"]
+    },
+    {
+      "id": "audio",
+      "label": "音频/音效",
+      "description": "生成或编辑音效、配乐、配音",
+      "keywords": ["音效", "音频", "配乐", "音乐", "配音", "声音", "录音", "播客", "降噪"]
+    },
+    {
+      "id": "video",
+      "label": "视频",
+      "description": "生成、剪辑、解说视频",
+      "keywords": ["视频", "剪辑", "短片", "电影解说", "口播", "字幕", "录屏", "解说"]
+    },
+    {
+      "id": "image",
+      "label": "图片生成/编辑",
+      "description": "生成、搜索、编辑图片或矢量图",
+      "keywords": ["图片", "图像", "生图", "配图", "海报", "插画", "修图", "logo", "画图", "绘图", "矢量图", "找图"]
+    },
+    {
+      "id": "design",
+      "label": "设计/原型/排版",
+      "description": "界面设计、原型、排版、白板与图形",
+      "keywords": ["设计", "原型", "ui", "ux", "网页设计", "页面排版", "排版", "白板", "流程图", "figma", "设计稿"]
+    },
+    {
+      "id": "documents-word",
+      "label": "Word 文档",
+      "description": "创建、编辑、排版 Word 文档",
+      "keywords": ["word", "docx", "文档", "公文", "简历", "文档排版", "写文档", "报告排版"]
+    },
+    {
+      "id": "documents-pdf",
+      "label": "PDF 处理",
+      "description": "创建、编辑、审阅 PDF",
+      "keywords": ["pdf"]
+    },
+    {
+      "id": "documents-ppt",
+      "label": "PPT/演示文稿",
+      "description": "制作和编辑 PPT、汇报材料",
+      "keywords": ["ppt", "pptx", "演示文稿", "幻灯片", "汇报", "路演", "演示稿"]
+    },
+    {
+      "id": "spreadsheets",
+      "label": "Excel/电子表格",
+      "description": "制作和处理 Excel 表格、报表",
+      "keywords": ["excel", "xlsx", "表格", "电子表格", "报表", "数据透视", "台账", "数据透视表"]
+    },
+    {
+      "id": "data-analysis",
+      "label": "数据分析/可视化",
+      "description": "数据分析、图表、可视化、Notebook",
+      "keywords": ["数据分析", "图表", "可视化", "统计", "分析数据", "csv", "仪表盘", "数据大屏", "jupyter", "可视化大屏"]
+    },
+    {
+      "id": "web-dev",
+      "label": "网页/前端/网站",
+      "description": "做网页、前端界面、网站或小程序",
+      "keywords": ["网站", "网页", "前端", "落地页", "landing page", "h5", "响应式", "官网", "静态页", "博客", "小程序"]
+    },
+    {
+      "id": "cloud",
+      "label": "云开发/部署/上线",
+      "description": "部署上线、云函数、云托管、域名",
+      "keywords": ["部署", "上线", "云函数", "云托管", "云开发", "服务器", "域名", "https", "发布网站", "托管", "nginx"]
+    },
+    {
+      "id": "browser-testing",
+      "label": "浏览器自动化/测试",
+      "description": "操作浏览器、网页测试、截图、E2E",
+      "keywords": ["浏览器", "网页测试", "自动化测试", "e2e", "playwright", "selenium", "爬网页", "抓取网页", "网页截图", "自动填表", "打开网页"]
+    },
+    {
+      "id": "code",
+      "label": "编码/开发工具",
+      "description": "写代码、调试、重构、接口与数据库",
+      "keywords": ["代码", "编程", "写脚本", "脚本", "重构", "调试", "bug", "接口", "api", "算法", "函数", "后端", "数据库", "sql", "typescript", "python", "javascript"]
+    },
+    {
+      "id": "code-review",
+      "label": "代码审查/重构",
+      "description": "审查代码、提升代码质量",
+      "keywords": ["代码审查", "code review", "评审代码", "检查代码", "代码质量", "简化代码", "代码评审"]
+    },
+    {
+      "id": "security",
+      "label": "安全/合规",
+      "description": "安全检测、漏洞、加固、权限审计",
+      "keywords": ["安全", "漏洞", "渗透", "加固", "加密", "权限检查", "审计", "信息安全", "安全检测", "代码安全"]
+    },
+    {
+      "id": "git",
+      "label": "Git/GitHub",
+      "description": "Git 工作流、PR、Issue、仓库管理",
+      "keywords": ["github", "git", "gitlab", "pr", "pull request", "merge request", "issue", "代码托管", "提交代码", "开源仓库"]
+    },
+    {
+      "id": "office-collab",
+      "label": "办公协作",
+      "description": "飞书、钉钉、企业微信、腾讯会议等",
+      "keywords": ["飞书", "钉钉", "企业微信", "企微", "腾讯会议", "会议", "日程", "日历", "群消息", "审批", "办公协作"]
+    },
+    {
+      "id": "notes",
+      "label": "笔记/知识库",
+      "description": "笔记、Obsidian、知识管理",
+      "keywords": ["笔记", "obsidian", "知识库", "双链", "闪卡", "markdown 笔记"]
+    },
+    {
+      "id": "research",
+      "label": "学术/文献/检索",
+      "description": "论文、文献管理、引用、资料检索",
+      "keywords": ["论文", "文献", "引用", "zotero", "学术", "参考文献", "文献综述", "研究资料", "论文阅读"]
+    },
+    {
+      "id": "finance",
+      "label": "金融/商业数据",
+      "description": "股票、基金、财报、企业信息等",
+      "keywords": ["股票", "基金", "债券", "金融", "财报", "行情", "宏观经济", "上市公司", "美股", "同花顺", "万得", "wind", "企业信息", "查公司", "天眼查", "反洗钱"]
+    },
+    {
+      "id": "legal",
+      "label": "法律/知识产权",
+      "description": "法律法规、合同、专利、商标",
+      "keywords": ["法律", "律师", "合同", "法规", "法条", "案例", "专利", "商标", "诉讼", "知识产权", "合规"]
+    },
+    {
+      "id": "cad-hardware",
+      "label": "CAD/硬件/电路",
+      "description": "CAD 绘图、PCB、电路、射频 EDA",
+      "keywords": ["cad", "电路", "pcb", "原理图", "硬件", "射频", "eda", "芯片", "机械制图", "电路板"]
+    },
+    {
+      "id": "mobile",
+      "label": "移动端开发",
+      "description": "Android / iOS 应用与模拟器",
+      "keywords": ["安卓", "android", "ios", "手机应用", "模拟器", "移动应用", "手机 app"]
+    },
+    {
+      "id": "desktop",
+      "label": "桌面自动化",
+      "description": "操作电脑桌面、鼠标键盘、界面自动化",
+      "keywords": ["操作电脑", "桌面自动化", "鼠标", "键盘", "电脑自动化", "自动点击", "代操作", "桌面应用"]
+    },
+    {
+      "id": "automation",
+      "label": "自动化/工作流",
+      "description": "批量处理、定时任务、重复操作自动化",
+      "keywords": ["自动化", "批量处理", "定时任务", "定时", "工作流", "rpa", "重复操作", "批量", "自动执行"]
+    },
+    {
+      "id": "data-collection",
+      "label": "数据采集/爬虫",
+      "description": "爬虫、采集网页或平台数据",
+      "keywords": ["爬虫", "采集数据", "抓数据", "爬数据", "数据抓取", "apify", "采集", "挖掘数据"]
+    },
+    {
+      "id": "files",
+      "label": "本地文件管理",
+      "description": "整理、读写本地文件与目录",
+      "keywords": ["文件管理", "读写文件", "整理文件", "批量重命名", "文件整理", "整理文件夹"]
+    },
+    {
+      "id": "zcode-dev",
+      "label": "ZCode 插件/技能开发",
+      "description": "开发或诊断 ZCode 插件、技能、MCP、配置",
+      "keywords": ["插件开发", "技能开发", "写插件", "写技能", "skill", "mcp 开发", "mcp开发", "zcode 配置", "zcode插件", "插件诊断", "zcode 插件"]
+    },
+    {
+      "id": "docs-search",
+      "label": "文档/资料检索",
+      "description": "查询开发库文档、API 文档",
+      "keywords": ["文档查询", "查文档", "api 文档", "context7", "资料检索", "库文档"]
+    },
+    {
+      "id": "memory",
+      "label": "项目记忆/规则",
+      "description": "维护 CLAUDE.md / AGENTS.md 等项目约定",
+      "keywords": ["项目记忆", "claude.md", "agents.md", "规则文件", "项目约定"]
+    },
+    {
+      "id": "decision",
+      "label": "决策/评估",
+      "description": "多候选评估、判断校准、结构化打分",
+      "keywords": ["决策", "评估", "多候选", "校准判断", "结构化思考", "分步推理", "评测"]
+    },
+    {
+      "id": "carbon",
+      "label": "碳中和/碳核算",
+      "description": "碳排放因子、碳足迹、碳盘查",
+      "keywords": ["碳", "碳排放", "碳足迹", "碳盘查", "碳排放因子"]
+    }
+  ]
+}

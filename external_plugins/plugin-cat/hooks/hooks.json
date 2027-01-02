@@ -1,0 +1,18 @@
+{
+  "description": "Plugin Cat: on UserPromptSubmit, remind the main model to run a plugin capability check when the user appears to be describing a project or plan.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/trigger-hook.mjs"],
+            "timeoutMs": 3000,
+            "statusMessage": "plugin-cat: checking whether the project needs plugins…"
+          }
+        ]
+      }
+    ]
+  }
+}
